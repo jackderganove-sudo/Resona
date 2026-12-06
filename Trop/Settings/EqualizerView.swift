@@ -131,7 +131,7 @@ private struct ChipFlowLayout: Layout {
 }
 
 /// Interactive band graph: fixed x per band, y from the gain.
-private struct EqualizerGraph: View {
+struct EqualizerGraph: View {
     @Environment(\.m3) private var m3
     @Binding var gains: [Double]
     @Binding var activeDrag: Int?
@@ -237,11 +237,32 @@ private struct EqualizerGraph: View {
         return CGPoint(x: x, y: yFor(gain: gain, in: plot))
     }
 
+    /// Smooth response curve through the band points (round 13, like ArchiveTune
+    /// 16.1's equalizer): Catmull-Rom segments, kept inside the plot.
     private func linePath(_ points: [CGPoint]) -> Path {
         var path = Path()
         path.move(to: points[0])
-        for p in points.dropFirst() { path.addLine(to: p) }
+        for (from, to, control1, control2) in Self.curveSegments(points) {
+            _ = from
+            path.addCurve(to: to, control1: control1, control2: control2)
+        }
         return path
+    }
+
+    /// Bezier segments (start, end, control 1, control 2) of a Catmull-Rom spline
+    /// through `points`; the controls' y stays between the two neighbours so the
+    /// curve never overshoots past a band's value.
+    static func curveSegments(_ points: [CGPoint]) -> [(CGPoint, CGPoint, CGPoint, CGPoint)] {
+        guard points.count >= 2 else { return [] }
+        var segments: [(CGPoint, CGPoint, CGPoint, CGPoint)] = []
+        for i in 0..<(points.count - 1) {
+            let p0 = points[max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[min(points.count - 1, i + 2)]
+            let low = min(p1.y, p2.y), high = max(p1.y, p2.y)
+            let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: min(high, max(low, p1.y + (p2.y - p0.y) / 6)))
+            let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: min(high, max(low, p2.y - (p3.y - p1.y) / 6)))
+            segments.append((p1, p2, c1, c2))
+        }
+        return segments
     }
 
     private func fillPath(_ points: [CGPoint], plot: CGRect) -> Path {
