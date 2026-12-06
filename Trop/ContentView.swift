@@ -61,6 +61,7 @@ struct ContentView: View {
                         onCollapse: { collapse() },
                         onDrag: { translation in
                             isDraggingPlayer = true
+                            CoverMorph.shared.begin()
                             expansion = 1 - max(0, translation) / height
                         },
                         onDragEnded: { translation, predicted in
@@ -73,6 +74,12 @@ struct ContentView: View {
                         }
                     )
                     .zIndex(10)
+                }
+
+                // Mini player cover → player cover (round 13).
+                if CoverMorph.shared.isShowing && CoverMorph.shared.hasFrames {
+                    CoverMorphOverlay(expansion: expansion, sheetOffset: (1 - expansion) * height)
+                        .zIndex(11)
                 }
 
                 if accountMenu.isPresented {
@@ -100,6 +107,7 @@ struct ContentView: View {
                 }
             }
             .ignoresSafeArea(.keyboard)
+            .coordinateSpace(name: CoverMorph.space)
         }
         .environment(scrollState)
         .onAppear {
@@ -213,6 +221,7 @@ struct ContentView: View {
                     onExpand: { expand() },
                     onVerticalDrag: { translation in
                         isDraggingPlayer = true
+                        CoverMorph.shared.begin()
                         expansion = min(1, max(0, -translation / height))
                     },
                     onVerticalDragEnded: { translation, predicted in
@@ -248,15 +257,30 @@ struct ContentView: View {
         // Dismiss the keyboard so the reveal is visible on the first tap.
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         isExpanded = true
-        withAnimation(M3Motion.bottomSheet) { expansion = 1 }
+        // Round 13: the sheet lays out first (its cover reports where it will be),
+        // then the flying cover appears at the mini player, then both animate.
+        DispatchQueue.main.async {
+            CoverMorph.shared.begin()
+            DispatchQueue.main.async {
+                withAnimation(M3Motion.bottomSheet) {
+                    expansion = 1
+                } completion: {
+                    CoverMorph.shared.end()
+                }
+            }
+        }
     }
 
     private func collapse() {
         guard isExpanded || expansion > 0 else { return }
-        withAnimation(M3Motion.bottomSheet) {
-            expansion = 0
-        } completion: {
-            if expansion == 0 { isExpanded = false }
+        CoverMorph.shared.begin()
+        DispatchQueue.main.async {
+            withAnimation(M3Motion.bottomSheet) {
+                expansion = 0
+            } completion: {
+                if expansion == 0 { isExpanded = false }
+                CoverMorph.shared.end()
+            }
         }
     }
 

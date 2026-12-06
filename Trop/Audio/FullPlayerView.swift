@@ -740,6 +740,9 @@ struct FullPlayerView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: M3Shape.large, style: .continuous))
         .matchedGeometryEffect(id: "player-cover", in: coverSpace)
+        // Round 13: target of the mini player → player cover morph; hidden while it flies.
+        .coverMorphFrame(\.playerFrame)
+        .opacity(CoverMorph.shared.isShowing ? 0 : 1)
         .shadow(color: .black.opacity(0.28), radius: 18, y: 8)
         .scaleEffect(np.isPlaying ? 1 : 0.94)
         .animation(M3Motion.slowSpatial, value: np.isPlaying)

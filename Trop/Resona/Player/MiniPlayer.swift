@@ -181,6 +181,7 @@ private struct MiniPlayerInfo: View {
                     .frame(width: 42, height: 42)
                     .clipShape(Circle())
                     .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                    .modifier(MiniCoverMorphSource(isCurrent: isCurrent))
             }
             .frame(width: 52, height: 52)
 
@@ -342,5 +343,21 @@ struct SongArtworkView: View {
             return cropped.preparingForDisplay() ?? cropped
         }.value
         image = prepared
+    }
+}
+
+/// The current song's mini cover reports its frame to the cover morph and hides
+/// while the flying cover is shown (round 13).
+private struct MiniCoverMorphSource: ViewModifier {
+    let isCurrent: Bool
+
+    func body(content: Content) -> some View {
+        if isCurrent {
+            content
+                .coverMorphFrame(\.miniFrame)
+                .opacity(CoverMorph.shared.isShowing ? 0 : 1)
+        } else {
+            content
+        }
     }
 }
