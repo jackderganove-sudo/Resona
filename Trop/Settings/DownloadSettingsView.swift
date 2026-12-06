@@ -23,7 +23,15 @@ struct DownloadSettingsView: View {
 
         M3Form(title: "Download Settings") {
             M3Section {
-                storageCard
+                // Round 13: overview by category like ArchiveTune 16.1's storage screen.
+                StorageOverviewCard(
+                    breakdown: StorageBreakdown(
+                        downloads: storageBytes,
+                        images: cacheSizes[.images] ?? nil,
+                        lyrics: cacheSizes[.lyrics] ?? nil
+                    ),
+                    trackCount: trackCount
+                )
             }
 
             M3Section {

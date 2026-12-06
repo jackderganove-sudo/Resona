@@ -968,3 +968,7 @@
 /* Round 13: sleep timer dial */
 "left" = "übrig";
 "min" = "Min.";
+
+/* Round 13: storage overview */
+"Resona is using" = "Resona belegt";
+"%@ free of %@ on this device" = "%1$@ von %2$@ auf diesem Gerät frei";
