@@ -111,7 +111,8 @@ enum AIMixGenerator {
             if jsonMode { body["response_format"] = ["type": "json_object"] }
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
-            request.timeoutInterval = 120
+            // AI mixes with a thinking model took 65–80 s on Android (round 13).
+            request.timeoutInterval = 180
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue("https://github.com/jackderganove-sudo/Resona", forHTTPHeaderField: "HTTP-Referer")
