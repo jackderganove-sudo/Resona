@@ -20,7 +20,7 @@ final class LyricsRound13Tests: XCTestCase {
                     ["lyricLine": "   "],
                     ["lyricLine": "Humming low\nthrough the morning", "cueRange": ["startTimeMilliseconds": "65430"]]
                 ]
-            ]]]]]]]
+            ]]]]]]]]
         ]
         let lines = YouTubeMusicLyricsProvider.timedLines(in: json)
         XCTAssertEqual(lines?.map(\.text), ["♪", "Paper boats on a silver lake", "Humming low through the morning"])
