@@ -237,12 +237,30 @@ struct LyricsStage<Accessory: View>: View {
         return norm(a) == norm(b)
     }
 
-    private var horizontalAlignment: HorizontalAlignment {
+    private var horizontalAlignment: HorizontalAlignment { Self.horizontal(alignment) }
+
+    static func horizontal(_ alignment: LyricsAlignment) -> HorizontalAlignment {
         switch alignment {
         case .left: .leading
         case .center: .center
         case .right: .trailing
         }
+    }
+
+    // MARK: Singer lanes (round 13, ArchiveTune 16.1)
+
+    /// Singers in order of appearance (TTML ttm:agent).
+    private var laneAgents: [String] { LyricsLanes.agents(lines) }
+
+    private func laneAlignment(for line: LyricLine) -> LyricsAlignment {
+        LyricsLanes.alignment(for: line, agents: laneAgents, base: alignment)
+    }
+
+    /// The singer's name on the first line after a change of singer (only with names and 2+ singers).
+    private func singerChangeName(at index: Int) -> String? {
+        guard laneAgents.count >= 2, lines.indices.contains(index), let name = lines[index].agentName else { return nil }
+        if index > 0, lines[index - 1].agent == lines[index].agent { return nil }
+        return name
     }
 
     // MARK: Row
@@ -252,7 +270,18 @@ struct LyricsStage<Accessory: View>: View {
         let isActive = rel == 0
         let distance = abs(rel)
 
-        return VStack(alignment: horizontalAlignment, spacing: 4) {
+        let rowAlignment = laneAlignment(for: line)
+        return VStack(alignment: Self.horizontal(rowAlignment), spacing: 4) {
+            // Round 13: singer name where the singer changes (singer lanes).
+            if let singer = singerChangeName(at: index) {
+                Text(singer)
+                    .font(.system(size: max(11, fontSize * 0.42), weight: .bold))
+                    .foregroundStyle(.white.opacity(isActive ? 0.9 : 0.6))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .background(.white.opacity(0.14), in: Capsule())
+                    .accessibilityLabel(Text(singer))
+            }
             // Same view and layout for every row; becoming active only
             // switches the renderer on (no identity or height change).
             KaraokeLine(
@@ -261,13 +290,13 @@ struct LyricsStage<Accessory: View>: View {
                 // "Line only" / "Static": no word-by-word highlight.
                 isActive: isActive && style == .karaoke,
                 fontSize: fontSize,
-                alignment: alignment
+                alignment: rowAlignment
             )
             if let roman = romanized(index), !roman.isEmpty, !Self.sameText(roman, line.text) {
                 Text(roman)
                     .font(.system(size: max(12, fontSize * 0.55), weight: .semibold))
                     .foregroundStyle(.white.opacity(isActive ? 0.8 : 0.6))
-                    .multilineTextAlignment(alignment.multilineTextAlignment)
+                    .multilineTextAlignment(rowAlignment.multilineTextAlignment)
                     // Full height, never "…": wraps completely (fixed per
                     // song, so rows don't change height later).
                     .lineLimit(nil)
@@ -278,7 +307,7 @@ struct LyricsStage<Accessory: View>: View {
                 Text(translation)
                     .font(.system(size: max(13, fontSize * 0.55), weight: .medium))
                     .foregroundStyle(.white.opacity(isActive ? 0.75 : 0.55))
-                    .multilineTextAlignment(alignment.multilineTextAlignment)
+                    .multilineTextAlignment(rowAlignment.multilineTextAlignment)
                     // Full height, never "…": wraps completely (fixed per
                     // song, so rows don't change height later).
                     .lineLimit(nil)
@@ -290,7 +319,7 @@ struct LyricsStage<Accessory: View>: View {
                     .font(.system(size: max(13, fontSize * 0.6), weight: .semibold))
                     .italic()
                     .foregroundStyle(.white.opacity(isActive ? 0.7 : 0.5))
-                    .multilineTextAlignment(alignment.multilineTextAlignment)
+                    .multilineTextAlignment(rowAlignment.multilineTextAlignment)
                     // Full height, never "…": wraps completely (fixed per
                     // song, so rows don't change height later).
                     .lineLimit(nil)
@@ -300,11 +329,11 @@ struct LyricsStage<Accessory: View>: View {
             if let pause = gap(after: index) {
                 // Space is always reserved so rows never shift when the
                 // dots appear; they only draw during the pause.
-                InterludeDots(gap: pause, alignment: alignment)
+                InterludeDots(gap: pause, alignment: rowAlignment)
                     .padding(.top, fontSize * 0.5)
             }
         }
-        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: horizontalAlignment, vertical: .center))
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: Self.horizontal(rowAlignment), vertical: .center))
         .padding(.horizontal, 28)
         .padding(.vertical, fontSize * 0.36)
         // Scoped: only opacity/blur animate here. Positions are moved
@@ -701,5 +730,20 @@ enum LyricsStageText {
                 .filter { $0.isLetter || $0.isNumber }
         }
         return norm(a) == norm(b)
+    }
+}
+
+/// Singer lanes (round 13, ArchiveTune 16.1): with two or more singers the first
+/// keeps the chosen side and the others sing from the opposite side; centred
+/// lyrics stay centred.
+enum LyricsLanes {
+    static func agents(_ lines: [LyricLine]) -> [String] {
+        var seen = Set<String>()
+        return lines.compactMap(\.agent).filter { seen.insert($0).inserted }
+    }
+
+    static func alignment(for line: LyricLine, agents: [String], base: LyricsAlignment) -> LyricsAlignment {
+        guard base != .center, agents.count >= 2, let agent = line.agent, agent != agents.first else { return base }
+        return base == .left ? .right : .left
     }
 }

@@ -27,6 +27,9 @@ struct LyricLine: Identifiable, Equatable, Sendable, Codable {
     var backgroundText: String? = nil
     /// Translation supplied by the provider (TTML x-translation).
     var translation: String? = nil
+    /// Singer (TTML ttm:agent id, e.g. "v1") and their name from the TTML head (round 13).
+    var agent: String? = nil
+    var agentName: String? = nil
 
     static let placeholder = LyricLine(text: "♪", startTime: nil)
 

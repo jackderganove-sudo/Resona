@@ -6,7 +6,9 @@
 //  <p begin=… end=…> is a line, timed <span>s inside it are words; text
 //  between spans (spaces) belongs to the preceding word so the words join
 //  back into the exact line text. Spans with ttm:role="x-bg" are background
-//  vocals; translation/romanization spans and the <head> are ignored.
+//  vocals; translation/romanization spans are ignored. Round 13: the singer
+//  of a line (ttm:agent) and the singers' names from <head> are kept for the
+//  singer lanes.
 //  Lines without word spans become line-synced.
 //
 
@@ -20,7 +22,14 @@ enum TTMLLyricsParser {
         parser.delegate = delegate
         parser.shouldProcessNamespaces = false
         guard parser.parse() || !delegate.lines.isEmpty else { return [] }
-        return delegate.lines.sorted { ($0.startTime ?? 0) < ($1.startTime ?? 0) }
+        let names = delegate.agentNames
+        return delegate.lines
+            .map { line in
+                var copy = line
+                if let agent = line.agent, let name = names[agent], !name.isEmpty { copy.agentName = name }
+                return copy
+            }
+            .sorted { ($0.startTime ?? 0) < ($1.startTime ?? 0) }
     }
 
     /// "1:02.345", "00:01:02.345", "62.3s", "62345ms", "1.5m" → seconds.
@@ -41,6 +50,12 @@ enum TTMLLyricsParser {
 
     private final class Delegate: NSObject, XMLParserDelegate {
         var lines: [LyricLine] = []
+        /// ttm:agent xml:id → ttm:name (from <head>).
+        var agentNames: [String: String] = [:]
+        private var currentAgentId: String?
+        private var collectingName = false
+        private var nameText = ""
+        private var lineAgent: String?
 
         private struct SpanFrame {
             var role: String?
@@ -78,8 +93,14 @@ enum TTMLLyricsParser {
             switch local(elementName) {
             case "body":
                 inBody = true
+            case "agent" where !inBody:
+                currentAgentId = attributes.first { local($0.key) == "id" }?.value
+            case "name" where currentAgentId != nil:
+                collectingName = true
+                nameText = ""
             case "p" where inBody:
                 inLine = true
+                lineAgent = attributes.first { local($0.key) == "agent" }?.value
                 lineBegin = TTMLLyricsParser.time(attributes["begin"])
                 lineText = ""
                 background = ""
@@ -99,6 +120,10 @@ enum TTMLLyricsParser {
         }
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
+            if collectingName {
+                nameText += string
+                return
+            }
             guard inLine, !inIgnored else { return }
             if inTranslation {
                 translation += string
@@ -144,10 +169,19 @@ enum TTMLLyricsParser {
                     translation: {
                         let t = translation.trimmingCharacters(in: .whitespacesAndNewlines)
                         return t.isEmpty ? nil : t
-                    }()
+                    }(),
+                    agent: lineAgent
                 ))
             case "body":
                 inBody = false
+            case "name" where collectingName:
+                collectingName = false
+                if let id = currentAgentId {
+                    let name = nameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !name.isEmpty { agentNames[id] = name }
+                }
+            case "agent":
+                currentAgentId = nil
             default:
                 break
             }

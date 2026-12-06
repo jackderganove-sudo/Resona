@@ -75,3 +75,40 @@ final class LyricsRound13Tests: XCTestCase {
         adjustments.setOffset(0, for: "testSongA00")
     }
 }
+
+final class LyricsLanesTests: XCTestCase {
+    private let duet = """
+    <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+      <head><metadata>
+        <ttm:agent type="person" xml:id="v1"><ttm:name type="full">Ghost Atlas</ttm:name></ttm:agent>
+        <ttm:agent type="person" xml:id="v2"><ttm:name type="full">Lumen Hollow</ttm:name></ttm:agent>
+      </metadata></head>
+      <body><div>
+        <p begin="1.0" end="3.0" ttm:agent="v1">Paper boats on a silver lake</p>
+        <p begin="3.0" end="5.0" ttm:agent="v2">Humming low through the morning</p>
+        <p begin="5.0" end="7.0" ttm:agent="v2">Lanterns drifting out of reach</p>
+      </div></body>
+    </tt>
+    """
+
+    func testTTMLKeepsSingersAndNames() {
+        let lines = TTMLLyricsParser.parse(duet)
+        XCTAssertEqual(lines.map(\.agent), ["v1", "v2", "v2"])
+        XCTAssertEqual(lines.map(\.agentName), ["Ghost Atlas", "Lumen Hollow", "Lumen Hollow"])
+    }
+
+    func testSecondSingerOnTheOtherSide() {
+        let lines = TTMLLyricsParser.parse(duet)
+        let agents = LyricsLanes.agents(lines)
+        XCTAssertEqual(agents, ["v1", "v2"])
+        XCTAssertEqual(LyricsLanes.alignment(for: lines[0], agents: agents, base: .left), .left)
+        XCTAssertEqual(LyricsLanes.alignment(for: lines[1], agents: agents, base: .left), .right)
+        XCTAssertEqual(LyricsLanes.alignment(for: lines[1], agents: agents, base: .right), .left)
+        XCTAssertEqual(LyricsLanes.alignment(for: lines[1], agents: agents, base: .center), .center)
+    }
+
+    func testOneSingerNoLanes() {
+        let solo = [LyricLine(text: "Paper boats", startTime: 1, agent: "v1"), LyricLine(text: "Humming low", startTime: 2, agent: "v1")]
+        XCTAssertEqual(LyricsLanes.alignment(for: solo[1], agents: LyricsLanes.agents(solo), base: .left), .left)
+    }
+}
