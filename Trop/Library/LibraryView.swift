@@ -190,6 +190,7 @@ struct LibraryView: View {
 
                 switch selectedFilter {
                 case .playlists:
+                    AIMixesCard { await loadContent() }
                     playlistsSection
                     historyPlaylistsSection
                 case .albums:
@@ -199,6 +200,7 @@ struct LibraryView: View {
                 case .podcasts:
                     if !podcasts.isEmpty { podcastsSection }
                 case nil:
+                    AIMixesCard { await loadContent() }
                     playlistsSection
                     historyPlaylistsSection
                     if !albums.isEmpty { albumsSection }

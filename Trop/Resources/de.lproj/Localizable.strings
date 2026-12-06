@@ -927,3 +927,13 @@
 "Sync and remove" = "Synchronisieren und entfernen";
 "Folders of playlists that are no longer chosen are deleted from the stick (only files Resona copied)." = "Ordner abgewählter Playlists werden vom Stick gelöscht (nur Dateien, die Resona kopiert hat).";
 "%lld songs copied, %lld not downloaded." = "%lld Songs kopiert, %lld nicht heruntergeladen.";
+
+/* Round 13: AI mixes */
+"AI mixes" = "KI-Mixe";
+"Up to five mixes from your recent listening, with similar songs added." = "Bis zu fünf Mixe aus deinem zuletzt Gehörten, ergänzt um ähnliche Songs.";
+"%d mixes with %d songs created – they are in your playlists." = "%d Mixe mit %d Songs erstellt – sie stehen bei deinen Playlists.";
+"Set an OpenRouter API key in Settings → Lyrics → AI translation first." = "Hinterlege zuerst einen OpenRouter-API-Schlüssel unter Einstellungen → Songtext → KI-Übersetzung.";
+"Play a few songs first – the mixes are built from your recent listening." = "Hör zuerst ein paar Songs – die Mixe entstehen aus deinem zuletzt Gehörten.";
+"The AI answered, but no mix could be read from it. Try again or choose another model." = "Die KI hat geantwortet, aber daraus ließ sich kein Mix lesen. Versuch es noch einmal oder wähl ein anderes Modell.";
+"None of the AI's songs could be found on YouTube Music." = "Keiner der Songs der KI wurde auf YouTube Music gefunden.";
+"No connection to the AI provider." = "Keine Verbindung zum KI-Anbieter.";
