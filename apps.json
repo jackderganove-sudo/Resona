@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.26",
+          "buildVersion": "84",
+          "date": "2026-12-06T18:17:18Z",
+          "localizedDescription": "- Docs: round 13 on the iPad (AI mixes, ArchiveTune 16.1 items 1–6, ONNX Runtime from NuGet, German texts), CI results; angleichung same as Resona-Android\n- Tests: raw string with \"#2\" needs ##; cover morph, tempo/pitch, sleep dial and EQ curve tests run on the main actor (their helpers live on main-actor types)\n- Test: missing bracket in the YouTube Music timed lyrics fixture\n- Download overview (round 13, like ArchiveTune 16.1) and German texts that only lived in the generated strings file\n- ONNX Runtime from Microsoft's signed NuGet package (local package Vendor/OnnxRuntime)\n- AI mixes: 180 s request timeout (thinking models took 65–80 s on Android)\n- Lyrics singer lanes (round 13, from ArchiveTune 16.1)\n- Lock screen buttons configurable (round 13, ArchiveTune 16.1's media actions as far as iOS allows)\n- Storage overview (round 13, like ArchiveTune 16.1): what Resona uses in total, a stacked bar by category (downloads, images, lyrics), legend with size and share, the device's free space – replaces the plain storage card in Download Settings\n- Equalizer: smooth response curve through the band points (round 13, like ArchiveTune 16.1) instead of straight segments; no overshoot past a band's value\n- Sleep timer as a dial (round 13, from ArchiveTune 16.1)\n- Tempo and pitch on the iPad (round 13, from ArchiveTune 16.1)\n- Crossfade in the style of a mix (round 13, curves from ArchiveTune 16.1's Smart Mix)\n- Lyrics from ArchiveTune 16.1 (round 13): synced YouTube Music lyrics, LRC.red, global or per-song offset\n- Mini player cover morphs into the player cover (round 13, like ArchiveTune 16.1)\n- AI mixes on the iPad, like Resona-Android (round 13)\n- Docs: angleichung round 13 (same as Resona-Android)",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.26/Resona.ipa",
+          "size": 38351364,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.25",
           "buildVersion": "83",
           "date": "2026-11-15T22:30:49Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.12/Resona.ipa",
           "size": 29282708,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.11",
-          "buildVersion": "69",
-          "date": "2026-11-02T12:21:45Z",
-          "localizedDescription": "- Credits: ArchiveTune (rukamori & contributors) in About and docs/CREDITS.md\n- Lyrics (round 10 / ArchiveTune 15): Binimum provider, enhanced LRC word times on repeated lines, per-song offset ±5 s, AI translation via OpenRouter (own key in Keychain, model, own prompt, test) with fallback, translation source shown; tests\n- Docs: round 10 plan (ArchiveTune canary features, Resona for Android)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.11/Resona.ipa",
-          "size": 28920741,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.25",
-      "versionDate": "2026-11-15T22:30:49Z",
-      "versionDescription": "- Downloads on the iPad like Android: 8 MB range blocks via URLSession instead of one ffmpeg request (throttled to about real time, long mixes broke off and started over); a refused block (403/410, expired link) continues at the same byte with a freshly resolved link, another format starts the file again; MB and percent in the song row; failed blocks in the error log (stage download)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.25/Resona.ipa",
-      "size": 36814482,
+      "version": "0.8.26",
+      "versionDate": "2026-12-06T18:17:18Z",
+      "versionDescription": "- Docs: round 13 on the iPad (AI mixes, ArchiveTune 16.1 items 1–6, ONNX Runtime from NuGet, German texts), CI results; angleichung same as Resona-Android\n- Tests: raw string with \"#2\" needs ##; cover morph, tempo/pitch, sleep dial and EQ curve tests run on the main actor (their helpers live on main-actor types)\n- Test: missing bracket in the YouTube Music timed lyrics fixture\n- Download overview (round 13, like ArchiveTune 16.1) and German texts that only lived in the generated strings file\n- ONNX Runtime from Microsoft's signed NuGet package (local package Vendor/OnnxRuntime)\n- AI mixes: 180 s request timeout (thinking models took 65–80 s on Android)\n- Lyrics singer lanes (round 13, from ArchiveTune 16.1)\n- Lock screen buttons configurable (round 13, ArchiveTune 16.1's media actions as far as iOS allows)\n- Storage overview (round 13, like ArchiveTune 16.1): what Resona uses in total, a stacked bar by category (downloads, images, lyrics), legend with size and share, the device's free space – replaces the plain storage card in Download Settings\n- Equalizer: smooth response curve through the band points (round 13, like ArchiveTune 16.1) instead of straight segments; no overshoot past a band's value\n- Sleep timer as a dial (round 13, from ArchiveTune 16.1)\n- Tempo and pitch on the iPad (round 13, from ArchiveTune 16.1)\n- Crossfade in the style of a mix (round 13, curves from ArchiveTune 16.1's Smart Mix)\n- Lyrics from ArchiveTune 16.1 (round 13): synced YouTube Music lyrics, LRC.red, global or per-song offset\n- Mini player cover morphs into the player cover (round 13, like ArchiveTune 16.1)\n- AI mixes on the iPad, like Resona-Android (round 13)\n- Docs: angleichung round 13 (same as Resona-Android)",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.26/Resona.ipa",
+      "size": 38351364,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
