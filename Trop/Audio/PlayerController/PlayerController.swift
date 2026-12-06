@@ -1430,6 +1430,44 @@ extension PlayerController {
         }
     }
 
+    // MARK: Crossfade styles (round 13)
+
+    /// Adds the crossfade's low-/high-pass (label @xfade) after the instance's own filters.
+    func addCrossfadeFilter(_ filter: CrossfadeFilter, onInstance handle: OpaquePointer) {
+        let spec = "@xfade:lavfi=[\(filter.kind.rawValue)=f=\(Int(filter.hertz.rounded()))]"
+        mpvAccessQueue.async {
+            _ = ["af", "add", spec].withUnsafeCArg { mpv_command(handle, $0) }
+        }
+    }
+
+    /// Moves the crossfade filter's cutoff without rebuilding the chain.
+    func updateCrossfadeFilter(hertz: Double, onInstance handle: OpaquePointer) {
+        let value = String(Int(hertz.rounded()))
+        mpvAccessQueue.async {
+            _ = ["af-command", "xfade", "f", value].withUnsafeCArg { mpv_command(handle, $0) }
+        }
+    }
+
+    func removeCrossfadeFilter(onInstance handle: OpaquePointer) {
+        mpvAccessQueue.async {
+            _ = ["af", "remove", "@xfade"].withUnsafeCArg { mpv_command(handle, $0) }
+        }
+    }
+
+    /// Tape style: playback speed with the pitch following it (pitch correction off).
+    func setTapeSpeed(_ speed: Double, onInstance handle: OpaquePointer) {
+        mpvAccessQueue.async {
+            mpv_set_property_string(handle, "audio-pitch-correction", speed < 0.999 ? "no" : "yes")
+            var v = min(1, max(0.25, speed))
+            mpv_set_property(handle, "speed", MPV_FORMAT_DOUBLE, &v)
+        }
+    }
+
+    /// The active instance's handle (for crossfade filters on the incoming song).
+    var activeInstanceHandle: OpaquePointer? {
+        mpvAccessQueue.sync { _mpv }
+    }
+
     func stopInstance(_ handle: OpaquePointer) {
         mpvAccessQueue.async {
             _ = ["stop"].withUnsafeCArg { mpv_command(handle, $0) }

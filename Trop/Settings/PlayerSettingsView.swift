@@ -38,6 +38,15 @@ struct PlayerSettingsView: View {
                 ) {
                     Label("Crossfade (experimental)", systemImage: "waveform.path")
                 }
+                if settings.crossfadeSeconds >= 1 {
+                    M3DropdownRow(
+                        selection: $settings.crossfadeStyle,
+                        options: CrossfadeStyle.allCases.map { ($0, $0.title) }
+                    ) {
+                        Label("Transition style", systemImage: "dial.medium")
+                    }
+                    .accessibilityIdentifier("settings.crossfadeStyle")
+                }
                 M3DropdownRow(
                     selection: $settings.sleepFadeSeconds,
                     options: [(0.0, String(localized: "Off")), (10.0, "10 s"), (30.0, "30 s"), (60.0, "60 s")]
@@ -47,7 +56,7 @@ struct PlayerSettingsView: View {
             } header: {
                 Text("Audio")
             } footer: {
-                Text("Preloading resolves the next song's stream ahead of time for faster song changes. “Prevent audio interruptions” plays alongside other apps, so their sounds no longer pause Resona — the lock-screen controls may then be missing. Crossfade blends the end of a song into the next one. It is skipped when you skip manually, with repeat one, with the sleep timer set to the end of the song, and between songs of the same album while gapless playback is on.")
+                Text("Preloading resolves the next song's stream ahead of time for faster song changes. “Prevent audio interruptions” plays alongside other apps, so their sounds no longer pause Resona — the lock-screen controls may then be missing. Crossfade blends the end of a song into the next one: Smooth fades evenly, Rise closes the old song with a low-pass sweep, Filter thins out the bass of both, Tape slows the old song down like a stopping tape deck. It is skipped when you skip manually, with repeat one, with the sleep timer set to the end of the song, and between songs of the same album while gapless playback is on.")
             }
 
             M3Section {

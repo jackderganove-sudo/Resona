@@ -36,6 +36,8 @@ final class CrossfadeEngine {
     private var run: Task<Void, Never>?
     /// The instance still playing the outgoing song during a fade.
     private var fading: OpaquePointer?
+    /// The incoming song's instance while it carries a crossfade filter (Filter style).
+    private var incomingFiltered: OpaquePointer?
     private let log = Log.player
 
     private init() {}
@@ -132,15 +134,36 @@ final class CrossfadeEngine {
         let fade = min(length, remaining)
         log.info("CROSSFADE \(PlayerController.stamp()) fading over \(fmt(fade))s (old remaining \(fmt(remaining))s, new pos \(fmt(player.currentTime)))")
         var lastLog = CACurrentMediaTime()
+        // Round 13: transition style (ArchiveTune 16.1 "Smart Mix" curves).
+        let style = SettingsStore.shared.crossfadeStyle
+        let start = CrossfadeCurves.frame(style, progress: 0)
+        if let filter = start.outgoingFilter { player.addCrossfadeFilter(filter, onInstance: old) }
+        if let filter = start.incomingFilter, let incoming = player.activeInstanceHandle {
+            player.addCrossfadeFilter(filter, onInstance: incoming)
+            incomingFiltered = incoming
+        }
+        log.info("CROSSFADE style=\(style.rawValue)")
+        var lastEffectUpdate = 0.0
         let completed = await ramp(duration: fade, while: { newValid() && np.isPlaying }) { t in
             // mpv's software volume is cubic (amplitude = (volume/100)³), so
             // the volume values are the cube roots of the wanted amplitudes:
-            // that way the audible amplitudes really are sin/cos and the
-            // power sum stays constant (measured: −6 dB dip without this).
-            let mainGain = Self.volumeFactor(forAmplitude: sin(t * .pi / 2))
-            let oldVolume = base * Self.volumeFactor(forAmplitude: cos(t * .pi / 2))
+            // that way the audible amplitudes follow the style's curves (Smooth:
+            // sin/cos, constant power — measured −6 dB dip without the roots).
+            let frame = CrossfadeCurves.frame(style, progress: t)
+            let mainGain = Self.volumeFactor(forAmplitude: frame.incomingGain)
+            let oldVolume = base * Self.volumeFactor(forAmplitude: frame.outgoingGain)
             player.crossfadeGain = mainGain
             player.setVolume(oldVolume, onInstance: old)
+            // Filters and tape speed at 20 Hz (enough for a sweep, light on mpv).
+            let nowTime = CACurrentMediaTime()
+            if nowTime - lastEffectUpdate >= 0.05 {
+                lastEffectUpdate = nowTime
+                if let filter = frame.outgoingFilter { player.updateCrossfadeFilter(hertz: filter.hertz, onInstance: old) }
+                if let filter = frame.incomingFilter, let incoming = self.incomingFiltered {
+                    player.updateCrossfadeFilter(hertz: filter.hertz, onInstance: incoming)
+                }
+                if style == .tape { player.setTapeSpeed(frame.outgoingSpeed, onInstance: old) }
+            }
             if CACurrentMediaTime() - lastLog > 0.5 {
                 lastLog = CACurrentMediaTime()
                 let o = player.playbackTimes(ofInstance: old)
@@ -184,10 +207,17 @@ final class CrossfadeEngine {
     /// full volume; afterwards the active instance's audio is revived
     /// (see PlayerController.retireFadedInstance).
     private func finish() {
+        if let incoming = incomingFiltered {
+            incomingFiltered = nil
+            PlayerController.shared.removeCrossfadeFilter(onInstance: incoming)
+        }
         if let fading {
             self.fading = nil
             let player = PlayerController.shared
             player.setVolume(0, onInstance: fading)
+            // The faded instance becomes the spare for the next song: no style effects left on it.
+            player.removeCrossfadeFilter(onInstance: fading)
+            player.setTapeSpeed(1, onInstance: fading)
             Task { await player.retireFadedInstance(fading) }
         }
         PlayerController.shared.crossfadeGain = 1
@@ -196,7 +226,7 @@ final class CrossfadeEngine {
 
     /// Manual skip / pause / seek while a crossfade runs.
     func cancel() {
-        guard run != nil || fading != nil else { return }
+        guard run != nil || fading != nil || incomingFiltered != nil else { return }
         run?.cancel()
         run = nil
         finish()

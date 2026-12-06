@@ -401,6 +401,11 @@ final class SettingsStore {
         didSet { Self.defaults.set(crossfadeSeconds, forKey: Keys.crossfadeSeconds) }
     }
 
+    /// How the crossfade sounds (round 13, ArchiveTune 16.1 "Smart Mix" styles).
+    var crossfadeStyle: CrossfadeStyle {
+        didSet { Self.defaults.set(crossfadeStyle.rawValue, forKey: Keys.crossfadeStyle) }
+    }
+
     /// Slowly flowing mesh gradient behind the player.
     var animatedPlayerBackground: Bool {
         didSet { Self.defaults.set(animatedPlayerBackground, forKey: Keys.animatedPlayerBackground) }
@@ -563,6 +568,7 @@ final class SettingsStore {
         static let playerBackgroundBrightness = "resona.playerBackgroundBrightness"
         static let showAudioDetails = "resona.showAudioDetails"
         static let crossfadeSeconds = "resona.crossfadeSeconds"
+        static let crossfadeStyle = "resona.crossfadeStyle"
         static let sleepFadeSeconds = "resona.sleepFadeSeconds"
         static let lyricsTranslationMode = "resona.lyricsTranslationMode"
         static let smartDownloadsEnabled = "resona.smartDownloadsEnabled"
@@ -653,6 +659,7 @@ final class SettingsStore {
         playerBackgroundBrightness = Self.load(Keys.playerBackgroundBrightness, default: 1.0)
         showAudioDetails = Self.load(Keys.showAudioDetails, default: false)
         crossfadeSeconds = Self.load(Keys.crossfadeSeconds, default: 0.0)
+        crossfadeStyle = Self.loadEnum(Keys.crossfadeStyle, default: .smooth)
         sleepFadeSeconds = Self.load(Keys.sleepFadeSeconds, default: 30.0)
         smartDownloadsEnabled = Self.load(Keys.smartDownloadsEnabled, default: false)
         aiSyncModel = Self.loadEnum(Keys.aiSyncModel, default: AISyncModel.fast)

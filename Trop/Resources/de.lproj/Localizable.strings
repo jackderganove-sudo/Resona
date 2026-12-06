@@ -559,7 +559,7 @@
 "Pop" = "Pop";
 "Preferences" = "Einstellungen";
 "Preload the next song" = "Nächsten Song vorladen";
-"Preloading resolves the next song's stream ahead of time for faster song changes. “Prevent audio interruptions” plays alongside other apps, so their sounds no longer pause Resona — the lock-screen controls may then be missing. Crossfade blends the end of a song into the next one. It is skipped when you skip manually, with repeat one, with the sleep timer set to the end of the song, and between songs of the same album while gapless playback is on." = "Vorladen ermittelt den Stream des nächsten Songs im Voraus für schnellere Songwechsel. „Audio-Unterbrechungen verhindern“ spielt neben anderen Apps weiter, sodass deren Töne Resona nicht mehr pausieren – die Steuerung auf dem Sperrbildschirm kann dann fehlen. Überblenden lässt das Ende eines Songs in den nächsten übergehen. Es entfällt beim manuellen Überspringen, bei „Einen wiederholen“, beim Sleep-Timer „Songende“ und zwischen Songs desselben Albums, solange lückenlose Wiedergabe an ist.";
+"Preloading resolves the next song's stream ahead of time for faster song changes. “Prevent audio interruptions” plays alongside other apps, so their sounds no longer pause Resona — the lock-screen controls may then be missing. Crossfade blends the end of a song into the next one: Smooth fades evenly, Rise closes the old song with a low-pass sweep, Filter thins out the bass of both, Tape slows the old song down like a stopping tape deck. It is skipped when you skip manually, with repeat one, with the sleep timer set to the end of the song, and between songs of the same album while gapless playback is on." = "Vorladen ermittelt den Stream des nächsten Songs im Voraus für schnellere Songwechsel. „Audio-Unterbrechungen verhindern“ spielt neben anderen Apps weiter, sodass deren Töne Resona nicht mehr pausieren – die Steuerung auf dem Sperrbildschirm kann dann fehlen. Überblenden lässt das Ende eines Songs in den nächsten übergehen: Weich blendet gleichmäßig, Anstieg schließt den alten Song mit einem Tiefpass, Filter dünnt die Bässe beider aus, Band bremst den alten Song wie ein stoppendes Tonband. Es entfällt beim manuellen Überspringen, bei „Einen wiederholen“, beim Sleep-Timer „Songende“ und zwischen Songs desselben Albums, solange lückenlose Wiedergabe an ist.";
 "Preparing the audio…" = "Audio wird vorbereitet …";
 "Presence" = "Präsenz";
 "Prevent audio interruptions" = "Audio-Unterbrechungen verhindern";
@@ -941,3 +941,10 @@
 /* Round 13: lyrics offset mode */
 "Same offset for all songs" = "Gleicher Versatz für alle Songs";
 "Off: each song keeps its own offset." = "Aus: Jeder Song behält seinen eigenen Versatz.";
+
+/* Round 13: crossfade styles */
+"Transition style" = "Übergangsstil";
+"Smooth" = "Weich";
+"Rise" = "Anstieg";
+"Filter" = "Filter";
+"Tape" = "Band";
