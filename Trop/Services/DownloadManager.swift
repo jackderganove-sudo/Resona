@@ -887,6 +887,44 @@ extension DownloadManager {
         .sorted { $0.progress > $1.progress }
     }
 
+    /// File size of every downloaded song (round 13: download overview).
+    func fileSizes() async -> [String: Int64] {
+        var sizes: [String: Int64] = [:]
+        for track in tracksById.values {
+            guard let url = resolvedURL(for: track) else { continue }
+            sizes[track.id] = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return sizes
+    }
+
+    /// Running, waiting and failed downloads for the overview card.
+    var queueOverview: DownloadOverview.Queue {
+        var running: [String: Double] = [:]
+        var waiting = 0
+        var failed = 0
+        for (id, state) in downloads {
+            switch state {
+            case .downloading(let progress): running[id] = progress
+            case .queued: waiting += 1
+            case .failed: failed += 1
+            case .notStarted, .completed: break
+            }
+        }
+        var bytes: [String: (done: Int64, total: Int64?)] = [:]
+        for (id, progress) in downloadBytes { bytes[id] = (progress.done, progress.total) }
+        return DownloadOverview.queue(running: running, waiting: waiting, failed: failed, bytes: bytes)
+    }
+
+    /// Ids of everything queued or running (for "Cancel all").
+    var pendingDownloadIds: [String] {
+        downloads.compactMap { id, state in
+            switch state {
+            case .queued, .downloading: return id
+            default: return nil
+            }
+        }
+    }
+
     func totalStorageBytes() async -> Int64 {
         var total: Int64 = 0
         for track in tracksById.values {

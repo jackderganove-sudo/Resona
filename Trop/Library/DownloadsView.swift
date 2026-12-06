@@ -10,8 +10,23 @@ struct DownloadsView: View {
     @ObservedObject private var downloadManager = DownloadManager.shared
     @State private var pendingRoute: DetailRoute?
     @State private var showMoreSheet = false
+    // Round 13 download overview (like ArchiveTune 16.1).
+    @State private var sizes: [String: Int64] = [:]
+    @State private var tab: DownloadOverviewTab = .downloaded
+    @AppStorage("resona.downloads.sortField") private var sortFieldRaw = DownloadSortField.date.rawValue
+    @AppStorage("resona.downloads.sortAscending") private var sortAscending = false
 
-    private var tracks: [DownloadedTrackEntity] { downloadManager.tracks }
+    private var sortField: DownloadSortField { DownloadSortField(rawValue: sortFieldRaw) ?? .date }
+    private var sortFieldBinding: Binding<DownloadSortField> {
+        Binding(get: { sortField }, set: { sortFieldRaw = $0.rawValue })
+    }
+    private var tracks: [DownloadedTrackEntity] {
+        DownloadOverview.sorted(downloadManager.tracks, sizes: sizes, field: sortField, ascending: sortAscending)
+    }
+    private var queue: DownloadOverview.Queue { downloadManager.queueOverview }
+    private var totalBytes: Int64? {
+        sizes.isEmpty && !downloadManager.tracks.isEmpty ? nil : sizes.values.reduce(0, +)
+    }
     private var songs: [SongItem] { tracks.map { SongItem(entity: $0) } }
     private var activeDownloads: [(videoId: String, progress: Double)] {
         downloadManager.activeDownloads
@@ -22,7 +37,7 @@ struct DownloadsView: View {
             if !downloadManager.isLoaded {
                 LoadingStateView("Loading downloads…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if tracks.isEmpty && activeDownloads.isEmpty {
+            } else if downloadManager.tracks.isEmpty && queue.isEmpty {
                 emptyView
             } else {
                 contentView
@@ -36,11 +51,17 @@ struct DownloadsView: View {
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
         }
-        .refreshable { await downloadManager.reload() }
+        .refreshable {
+            await downloadManager.reload()
+            sizes = await downloadManager.fileSizes()
+        }
         .task {
             if !downloadManager.isLoaded {
                 await downloadManager.reload()
             }
+        }
+        .task(id: downloadManager.tracks.count) {
+            sizes = await downloadManager.fileSizes()
         }
         .detailRouteSheet(item: $pendingRoute)
     }
@@ -69,11 +90,38 @@ struct DownloadsView: View {
                 header
                     .padding(.bottom, 8)
 
-                if !activeDownloads.isEmpty {
-                    activeDownloadsSection
+                DownloadOverviewBar(
+                    trackCount: downloadManager.tracks.count,
+                    totalBytes: totalBytes,
+                    field: sortFieldBinding,
+                    ascending: $sortAscending
+                )
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+
+                if !queue.isEmpty {
+                    Picker("Downloads", selection: $tab) {
+                        Text(String(format: String(localized: "Downloaded (%lld)"), Int64(downloadManager.tracks.count)))
+                            .tag(DownloadOverviewTab.downloaded)
+                        Text(String(format: String(localized: "In progress (%lld)"), Int64(queue.running + queue.waiting)))
+                            .tag(DownloadOverviewTab.inProgress)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+                    .accessibilityIdentifier("downloads.tabs")
                 }
 
-                if !songs.isEmpty {
+                if !queue.isEmpty && (tab == .inProgress || downloadManager.tracks.isEmpty) {
+                    DownloadQueueCard(queue: queue) {
+                        downloadManager.cancel(videoIds: downloadManager.pendingDownloadIds)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+                    if !activeDownloads.isEmpty {
+                        activeDownloadsSection
+                    }
+                } else if !songs.isEmpty {
                     songList
                 }
             }
