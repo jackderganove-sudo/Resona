@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 WORKING_LOCATION="$(pwd)"
 
+"$WORKING_LOCATION/scripts/fetch_onnxruntime.sh"
+
 echo "Generating iOS localization files..."
 python3 "$WORKING_LOCATION/scripts/generate_localizations.py"
 

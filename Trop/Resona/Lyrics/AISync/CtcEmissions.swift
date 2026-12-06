@@ -4,6 +4,8 @@
 //
 //  Per-frame log probabilities from the CTC model with ONNX Runtime (CPU,
 //  4 threads, like Android): 30 s windows, zero mean / unit variance input.
+//  The runtime is the local package Vendor/OnnxRuntime (Microsoft's NuGet
+//  build, see scripts/fetch_onnxruntime.sh).
 //
 
 import Foundation
@@ -13,13 +15,7 @@ enum CtcEmissions {
     static let window = 30 * 16_000
 
     static func compute(modelPath: String, audio: [Float], threads: Int, onWindow: (Int, Int) -> Void = { _, _ in }) throws -> [[Float]] {
-        let env = try ORTEnv(loggingLevel: .warning)
-        let options = try ORTSessionOptions()
-        try options.setIntraOpNumThreads(Int32(threads))
-        let session = try ORTSession(env: env, modelPath: modelPath, sessionOptions: options)
-        guard let input = try session.inputNames().first, let output = try session.outputNames().first else {
-            throw NSError(domain: "CtcEmissions", code: 1)
-        }
+        let session = try OrtCtcSession(modelPath: modelPath, threads: threads)
         let windows = (audio.count + window - 1) / window
         var frames: [[Float]] = []
         frames.reserveCapacity(audio.count / 320 + 1)
@@ -28,15 +24,9 @@ enum CtcEmissions {
         while offset < audio.count {
             try Task.checkCancellation()
             let piece = normalized(audio, from: offset, to: min(audio.count, offset + window))
-            let data = piece.withUnsafeBufferPointer { NSMutableData(bytes: $0.baseAddress, length: $0.count * MemoryLayout<Float>.size) }
-            let tensor = try ORTValue(tensorData: data, elementType: .float, shape: [1, NSNumber(value: piece.count)])
-            let result = try session.run(withInputs: [input: tensor], outputNames: [output], runOptions: nil)
-            guard let logits = result[output] else { throw NSError(domain: "CtcEmissions", code: 2) }
-            let shape = try logits.tensorTypeAndShapeInfo().shape.map(\.intValue)
-            let raw = try logits.tensorData() as Data
-            let count = shape[1], vocabulary = shape[2]
-            raw.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
-                let values = buffer.bindMemory(to: Float.self)
+            let logits = try session.run(piece)
+            let count = logits.frames, vocabulary = logits.vocabulary
+            logits.values.withUnsafeBufferPointer { values in
                 for t in 0..<count {
                     frames.append(logSoftmax(Array(values[(t * vocabulary)..<((t + 1) * vocabulary)])))
                 }

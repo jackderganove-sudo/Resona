@@ -17,3 +17,8 @@ Trop.xcodeproj/xcshareddata/xcschemes/Trop.xcscheme
 /build
 __pycache__/
 reference/frames/
+
+# ONNX Runtime from NuGet (scripts/fetch_onnxruntime.sh)
+Vendor/OnnxRuntime/onnxruntime.xcframework/
+Vendor/OnnxRuntime/.build/
+Vendor/OnnxRuntime/.swiftpm/
