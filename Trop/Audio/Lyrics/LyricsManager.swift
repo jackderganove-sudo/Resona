@@ -50,6 +50,7 @@ enum LyricsProviderRegistry {
         QQMusicLyricsProvider(),
         MegalobizLyricsProvider(),
         DeezerLyricsProvider(),
+        LrcRedProvider(),
         YouTubeMusicLyricsProvider()
     ]
 
@@ -60,6 +61,7 @@ enum LyricsProviderRegistry {
         "binimum",
         "simpmusic",
         "unison",
+        "lrcred",
         "lrclib",
         "deezer",
         "musixmatch",

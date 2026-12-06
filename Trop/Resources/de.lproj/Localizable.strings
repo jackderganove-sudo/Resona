@@ -937,3 +937,7 @@
 "The AI answered, but no mix could be read from it. Try again or choose another model." = "Die KI hat geantwortet, aber daraus ließ sich kein Mix lesen. Versuch es noch einmal oder wähl ein anderes Modell.";
 "None of the AI's songs could be found on YouTube Music." = "Keiner der Songs der KI wurde auf YouTube Music gefunden.";
 "No connection to the AI provider." = "Keine Verbindung zum KI-Anbieter.";
+
+/* Round 13: lyrics offset mode */
+"Same offset for all songs" = "Gleicher Versatz für alle Songs";
+"Off: each song keeps its own offset." = "Aus: Jeder Song behält seinen eigenen Versatz.";

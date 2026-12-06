@@ -241,6 +241,12 @@ struct YouTubeMusicLyricsProvider: LyricsProvider {
         guard let videoId = query.videoId else { throw LyricsError.notFound }
         let next = try await InnerTubeClient.tropShared.next(videoId: videoId)
         guard let browseId = Self.lyricsBrowseId(in: next) else { throw LyricsError.notFound }
+        // Round 13 (ArchiveTune 16.1): the Android Music client gets line-synced lyrics
+        // (timedLyricsData) where the web client only has plain text.
+        if let timed = try? await InnerTubeClient.tropShared.browse(browseId: browseId, client: .androidMusicLyrics),
+           let lines = Self.timedLines(in: timed) {
+            return lines
+        }
         let page = try await InnerTubeClient.tropShared.browse(browseId: browseId)
         guard let text = Self.descriptionText(in: page), !text.isEmpty else { throw LyricsError.notFound }
         let lines = LyricsText.plainLines(text)
@@ -268,6 +274,39 @@ struct YouTubeMusicLyricsProvider: LyricsProvider {
         return nil
     }
 
+    /// timedLyricsModel.lyricsData.timedLyricsData[]: lyricLine + cueRange.startTimeMilliseconds.
+    /// Nil when absent or not synced.
+    static func timedLines(in value: Any) -> [LyricLine]? {
+        guard let entries = timedLyricsData(in: value) else { return nil }
+        let lines: [(text: String, start: Double?)] = entries.compactMap { entry in
+            guard let raw = entry["lyricLine"] as? String else { return nil }
+            let text = raw.replacingOccurrences(of: "\r", with: " ").replacingOccurrences(of: "\n", with: " ")
+                .trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { return nil }
+            let cue = entry["cueRange"] as? [String: Any]
+            let start = (cue?["startTimeMilliseconds"] as? String).flatMap(Double.init)
+                ?? (cue?["startTimeMilliseconds"] as? NSNumber)?.doubleValue
+            return (text, start.map { $0 / 1000 })
+        }
+        let synced = !lines.isEmpty && lines.allSatisfy { $0.start != nil } && lines.contains { ($0.start ?? 0) > 0 }
+        guard synced else { return nil }
+        return lines.map { LyricLine(text: $0.text, startTime: $0.start) }
+    }
+
+    private static func timedLyricsData(in value: Any) -> [[String: Any]]? {
+        if let dict = value as? [String: Any] {
+            if let data = dict["timedLyricsData"] as? [[String: Any]] { return data }
+            for nested in dict.values {
+                if let found = timedLyricsData(in: nested) { return found }
+            }
+        } else if let array = value as? [Any] {
+            for nested in array {
+                if let found = timedLyricsData(in: nested) { return found }
+            }
+        }
+        return nil
+    }
+
     /// musicDescriptionShelfRenderer.description.runs[].text
     static func descriptionText(in value: Any) -> String? {
         if let dict = value as? [String: Any] {
@@ -284,5 +323,127 @@ struct YouTubeMusicLyricsProvider: LyricsProvider {
             }
         }
         return nil
+    }
+}
+
+extension YouTubeClient {
+    /// YouTube Music for Android: its lyrics browse answers with line timings.
+    static let androidMusicLyrics = YouTubeClient(
+        clientName: "ANDROID_MUSIC",
+        clientVersion: "7.27.52",
+        clientId: 21,
+        userAgent: "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002; Cronet/132.0.6834.79) gzip",
+        osName: "Android",
+        osVersion: "15",
+        deviceMake: "Google",
+        deviceModel: "Pixel 9 Pro",
+        androidSdkVersion: "35"
+    )
+}
+
+// MARK: - LRC.red
+
+/// lrc.red (round 13, from ArchiveTune 16.1): search by title + main artist,
+/// matched by title, artist and duration (±3 s), lyrics as TTML by ISRC.
+struct LrcRedProvider: LyricsProvider {
+    let id = "lrcred"
+    let name = "LRC.red"
+
+    struct Hit: Equatable {
+        let isrc: String
+        let title: String
+        let artist: String
+        let duration: Double?
+        let byModel: Bool
+    }
+
+    func fetch(query: LyricsQuery) async throws -> [LyricLine] {
+        for hit in try await hits(query).prefix(3) {
+            guard let url = URL(string: "https://lrc.red/s/\(hit.isrc).ttml"),
+                  let data = await LyricsRequest.get(url, headers: ["Accept": "application/ttml+xml, application/xml, text/xml"]),
+                  let ttml = String(data: data, encoding: .utf8) else { continue }
+            let lines = TTMLLyricsParser.parse(ttml)
+            if !lines.isEmpty { return lines }
+        }
+        throw LyricsError.notFound
+    }
+
+    private func hits(_ query: LyricsQuery) async throws -> [Hit] {
+        let title = query.title.trimmingCharacters(in: .whitespaces)
+        let artist = query.artist.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty, !artist.isEmpty,
+              let url = LyricsRequest.url("https://lrc.red/search.json", ["q": "\(Self.cleanTitle(title)) \(Self.primaryArtist(artist))"]),
+              let data = await LyricsRequest.get(url, headers: ["Accept": "application/json"]),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let raw = json["hits"] as? [[String: Any]] else { throw LyricsError.notFound }
+        let hits = raw.compactMap { item -> Hit? in
+            guard let isrc = item["isrc"] as? String, let t = item["title"] as? String, let a = item["artist"] as? String else { return nil }
+            return Hit(isrc: isrc, title: t, artist: a, duration: (item["duration"] as? NSNumber)?.doubleValue,
+                       byModel: (item["byModel"] as? Bool) ?? false)
+        }
+        return Self.rank(hits, title: title, artist: artist, duration: query.durationSeconds)
+    }
+
+    /// Matching hits, best first: exact title before contained, human before model, closest duration.
+    static func rank(_ hits: [Hit], title: String, artist: String, duration: Int) -> [Hit] {
+        let wantedTitle = normalize(cleanTitle(title))
+        let wantedArtists = splitArtists(artist)
+        guard !wantedTitle.isEmpty, !wantedArtists.isEmpty else { return [] }
+        var seen = Set<String>()
+        return hits
+            .filter { $0.isrc.range(of: "^[A-Z0-9]{12}$", options: .regularExpression) != nil }
+            .compactMap { hit -> (Hit, Int, Double)? in
+                let candidate = normalize(cleanTitle(hit.title))
+                let score = candidate.isEmpty ? 0 : candidate == wantedTitle ? 2
+                    : (candidate.contains(wantedTitle) || wantedTitle.contains(candidate)) ? 1 : 0
+                guard score > 0, artistMatches(wantedArtists, hit.artist) else { return nil }
+                var delta = Double.greatestFiniteMagnitude
+                if duration > 0, let d = hit.duration {
+                    delta = abs(d - Double(duration))
+                    if delta > 3 { return nil }
+                }
+                return (hit, score, delta)
+            }
+            .sorted { a, b in
+                if a.1 != b.1 { return a.1 > b.1 }
+                if a.0.byModel != b.0.byModel { return !a.0.byModel }
+                return a.2 < b.2
+            }
+            .map(\.0)
+            .filter { seen.insert($0.isrc).inserted }
+    }
+
+    private static let separator = #"\s*(?:,|&|/|\band\b|\bx\b|\bwith\b|\bfeat\.?|\bft\.?)\s*"#
+
+    static func cleanTitle(_ title: String) -> String {
+        var t = title.replacingOccurrences(of: #"\s*[(\[【][^)\]】]*[)\]】]"#, with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"\s+(?:feat\.?|ft\.?|featuring)\s+.*$"#, with: "", options: [.regularExpression, .caseInsensitive])
+        if let dash = t.range(of: " - ") { t = String(t[..<dash.lowerBound]) }
+        t = t.trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? title.trimmingCharacters(in: .whitespaces) : t
+    }
+
+    static func primaryArtist(_ artist: String) -> String {
+        artist.replacingOccurrences(of: separator, with: "\u{1F}", options: [.regularExpression, .caseInsensitive])
+            .split(separator: "\u{1F}").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? artist
+    }
+
+    static func splitArtists(_ artist: String) -> [String] {
+        var seen = Set<String>()
+        return artist.replacingOccurrences(of: separator, with: "\u{1F}", options: [.regularExpression, .caseInsensitive])
+            .split(separator: "\u{1F}").map { normalize(String($0)) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    static func normalize(_ value: String) -> String {
+        value.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil)
+            .lowercased()
+            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+            .map(String.init).joined()
+    }
+
+    private static func artistMatches(_ wanted: [String], _ candidate: String) -> Bool {
+        let candidates = splitArtists(candidate)
+        let joined = normalize(candidate)
+        return wanted.contains { w in joined.contains(w) || candidates.contains { $0.contains(w) || w.contains($0) } }
     }
 }

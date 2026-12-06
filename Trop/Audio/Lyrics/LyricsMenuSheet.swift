@@ -495,6 +495,29 @@ struct LyricsOffsetSheet: View {
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.m3OnSurfaceVariant)
                 .padding(.horizontal, 48)
+
+                // Round 13 (ArchiveTune 16.1): one offset for all songs or one per song.
+                Toggle(isOn: Binding(
+                    get: { LyricsSongAdjustments.shared.useGlobalOffset },
+                    set: { global in
+                        LyricsSongAdjustments.shared.useGlobalOffset = global
+                        let value = LyricsSongAdjustments.shared.offset(for: NowPlaying.shared.videoId)
+                        settings.lyricsOffsetSeconds = value
+                        textFieldValue = trimmedDecimalString(value)
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Same offset for all songs")
+                            .font(.body.weight(.medium))
+                        Text("Off: each song keeps its own offset.")
+                            .font(.footnote)
+                            .foregroundStyle(.m3OnSurfaceVariant)
+                    }
+                }
+                .tint(settings.accentColor)
+                .padding(.horizontal, 8)
+                .padding(.top, 8)
+                .accessibilityIdentifier("lyrics.offset.global")
             }
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
