@@ -133,15 +133,11 @@ struct SleepTimerDialog: View {
                     .animation(M3Motion.fastEffects, value: minutes)
                     .padding(.top, 2)
 
-                ExpressiveSlider(
-                    value: $minutes,
-                    range: 5...120,
-                    steps: 23,
-                    activeColor: m3.primary,
-                    inactiveColor: m3.primaryContainer
-                )
-                .padding(.top, 24)
-                .padding(.horizontal, 12)
+                // Round 13 (ArchiveTune 16.1): a draggable dial instead of the slider.
+                SleepTimerDial(minutes: $minutes, activeColor: m3.primary, trackColor: m3.primaryContainer,
+                               textColor: m3.onSurface, remaining: timer.isActive ? timer.remaining : nil)
+                    .frame(width: 220, height: 220)
+                    .padding(.top, 20)
 
                 Button {
                     timer.startUntilSongEnd()
@@ -281,5 +277,113 @@ struct PlayerToast: View {
                 ResonaGlassBackground(shape: Capsule())
             }
             .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
+// MARK: - Dial
+
+/// Circular dial for the sleep timer: 5–120 minutes in 5-minute steps, dragged
+/// around the ring (12 o'clock = 5 min). While a timer runs the centre counts
+/// down live; VoiceOver adjusts it in steps.
+struct SleepTimerDial: View {
+    @Binding var minutes: Double
+    let activeColor: Color
+    let trackColor: Color
+    let textColor: Color
+    let remaining: TimeInterval?
+
+    static let range: ClosedRange<Double> = 5...120
+    static let step: Double = 5
+
+    /// 0…1 around the ring for a number of minutes.
+    static func fraction(for minutes: Double) -> Double {
+        (min(range.upperBound, max(range.lowerBound, minutes)) - range.lowerBound) / (range.upperBound - range.lowerBound)
+    }
+
+    /// Minutes for a touch point relative to the centre (angle from 12 o'clock, clockwise).
+    static func minutes(forDX dx: Double, dy: Double) -> Double {
+        var angle = atan2(dx, -dy)
+        if angle < 0 { angle += 2 * .pi }
+        let raw = range.lowerBound + angle / (2 * .pi) * (range.upperBound - range.lowerBound)
+        return min(range.upperBound, max(range.lowerBound, (raw / step).rounded() * step))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = min(geo.size.width, geo.size.height)
+            let line: CGFloat = 16
+            let radius = (size - line) / 2
+            let fraction = Self.fraction(for: minutes)
+            let angle = Angle.degrees(fraction * 360 - 90)
+            ZStack {
+                Circle().stroke(trackColor, lineWidth: line)
+                Circle()
+                    .trim(from: 0, to: max(0.001, fraction))
+                    .stroke(activeColor, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(M3Motion.fastSpatial, value: fraction)
+                Circle()
+                    .fill(activeColor)
+                    .frame(width: line + 12, height: line + 12)
+                    .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    .offset(x: cos(angle.radians) * radius, y: sin(angle.radians) * radius)
+                    .animation(M3Motion.fastSpatial, value: fraction)
+                center
+            }
+            .frame(width: size, height: size)
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let dx = value.location.x - size / 2
+                        let dy = value.location.y - size / 2
+                        let next = Self.minutes(forDX: dx, dy: dy)
+                        if next != minutes {
+                            minutes = next
+                            UISelectionFeedbackGenerator().selectionChanged()
+                        }
+                    }
+            )
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text("Sleep timer"))
+        .accessibilityValue(Text(String(format: NSLocalizedString("%d minutes", comment: "Sleep timer duration"), Int(minutes))))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: minutes = min(Self.range.upperBound, minutes + Self.step)
+            case .decrement: minutes = max(Self.range.lowerBound, minutes - Self.step)
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("sleepTimer.dial")
+    }
+
+    @ViewBuilder
+    private var center: some View {
+        if let remaining {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let left = max(0, Int(SleepTimer.shared.remaining ?? remaining))
+                VStack(spacing: 2) {
+                    Text(String(format: "%d:%02d", left / 60, left % 60))
+                        .font(.m3(.displaySmall).monospacedDigit())
+                        .foregroundStyle(textColor)
+                        .contentTransition(.numericText(countsDown: true))
+                    Text("left")
+                        .font(.m3(.labelMedium))
+                        .foregroundStyle(textColor.opacity(0.7))
+                }
+            }
+        } else {
+            VStack(spacing: 0) {
+                Text("\(Int(minutes))")
+                    .font(.m3(.displayMedium).monospacedDigit())
+                    .foregroundStyle(textColor)
+                    .contentTransition(.numericText())
+                    .animation(M3Motion.fastEffects, value: minutes)
+                Text("min")
+                    .font(.m3(.labelLarge))
+                    .foregroundStyle(textColor.opacity(0.7))
+            }
+        }
     }
 }

@@ -964,3 +964,7 @@
 "Applies to every song until you reset it." = "Gilt für alle Songs, bis du es zurücksetzt.";
 "Lower" = "Niedriger";
 "Higher" = "Höher";
+
+/* Round 13: sleep timer dial */
+"left" = "übrig";
+"min" = "Min.";
