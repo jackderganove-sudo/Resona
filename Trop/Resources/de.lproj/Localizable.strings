@@ -948,3 +948,19 @@
 "Rise" = "Anstieg";
 "Filter" = "Filter";
 "Tape" = "Band";
+
+/* Round 13: tempo and pitch */
+"Tempo and pitch" = "Tempo und Tonhöhe";
+"Pitch" = "Tonhöhe";
+"Original" = "Original";
+"Slowed" = "Slowed";
+"Daycore" = "Daycore";
+"Practice" = "Üben";
+"Sped up" = "Sped up";
+"Nightcore" = "Nightcore";
+"Chipmunk" = "Chipmunk";
+"Deep" = "Tief";
+"Plays as recorded." = "Spielt wie aufgenommen.";
+"Applies to every song until you reset it." = "Gilt für alle Songs, bis du es zurücksetzt.";
+"Lower" = "Niedriger";
+"Higher" = "Höher";

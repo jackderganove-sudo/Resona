@@ -162,7 +162,7 @@ final class CrossfadeEngine {
                 if let filter = frame.incomingFilter, let incoming = self.incomingFiltered {
                     player.updateCrossfadeFilter(hertz: filter.hertz, onInstance: incoming)
                 }
-                if style == .tape { player.setTapeSpeed(frame.outgoingSpeed, onInstance: old) }
+                if style == .tape { player.setTapeSpeed(frame.outgoingSpeed * TempoPitch.shared.tempo, onInstance: old) }
             }
             if CACurrentMediaTime() - lastLog > 0.5 {
                 lastLog = CACurrentMediaTime()
@@ -217,7 +217,7 @@ final class CrossfadeEngine {
             player.setVolume(0, onInstance: fading)
             // The faded instance becomes the spare for the next song: no style effects left on it.
             player.removeCrossfadeFilter(onInstance: fading)
-            player.setTapeSpeed(1, onInstance: fading)
+            player.restoreSpeed(onInstance: fading)
             Task { await player.retireFadedInstance(fading) }
         }
         PlayerController.shared.crossfadeGain = 1

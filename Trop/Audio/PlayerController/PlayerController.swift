@@ -341,6 +341,8 @@ extension PlayerController {
         let eqGains = settings.equalizerGains
         let gapless = settings.gaplessPlayback
         let norm = settings.audioNormalization
+        let tempo = TempoPitch.shared.tempo
+        let pitch = TempoPitch.shared.pitch
 
         let chain: String = {
             var filters: [String] = []
@@ -356,11 +358,18 @@ extension PlayerController {
                 let gain = max(-12, min(12, -14 - loudness))
                 filters.append("volume=\(Self.fmt(gain))dB")
             }
+            // Round 13: pitch from the tempo/pitch sheet (tempo is mpv's speed below).
+            if let pitchFilter = TempoPitch.pitchFilter(pitch) {
+                filters.append(pitchFilter)
+            }
             return filters.joined(separator: ",")
         }()
 
         withMpv { mpv in
             mpv_set_property_string(mpv, "gapless-audio", gapless ? "yes" : "no")
+            mpv_set_property_string(mpv, "audio-pitch-correction", "yes")
+            var speed = tempo
+            mpv_set_property(mpv, "speed", MPV_FORMAT_DOUBLE, &speed)
             let result = mpv_set_property_string(mpv, "af", chain.isEmpty ? "" : chain)
             if result < 0 { Log.player.error("Failed to set af chain '\(chain)': mpv error \(result)") }
         }
@@ -1451,6 +1460,16 @@ extension PlayerController {
     func removeCrossfadeFilter(onInstance handle: OpaquePointer) {
         mpvAccessQueue.async {
             _ = ["af", "remove", "@xfade"].withUnsafeCArg { mpv_command(handle, $0) }
+        }
+    }
+
+    /// Back to the user's tempo with pitch correction (after a tape transition).
+    func restoreSpeed(onInstance handle: OpaquePointer) {
+        let tempo = TempoPitch.shared.tempo
+        mpvAccessQueue.async {
+            mpv_set_property_string(handle, "audio-pitch-correction", "yes")
+            var v = tempo
+            mpv_set_property(handle, "speed", MPV_FORMAT_DOUBLE, &v)
         }
     }
 

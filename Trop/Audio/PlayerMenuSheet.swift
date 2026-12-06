@@ -30,6 +30,7 @@ struct PlayerMenuSheet: View {
     @State private var showRadioOptions = false
     @State private var isResolvingArtist = false
     @State private var showEqualizer = false
+    @State private var showTempoPitch = false
     @ObservedObject private var downloadManager = DownloadManager.shared
     @Environment(\.openURL) private var openURL
 
@@ -87,6 +88,10 @@ struct PlayerMenuSheet: View {
             }
             .navigationDestination(isPresented: $showEqualizer) {
                 EqualizerView()
+            }
+            .sheet(isPresented: $showTempoPitch) {
+                TempoPitchSheet()
+                    .presentationDetents([.medium, .large])
             }
             .navigationDestination(for: Destination.self) { dest in
                 switch dest {
@@ -194,6 +199,7 @@ struct PlayerMenuSheet: View {
                 dismiss()
             },
             M3ActionTile(icon: "slider.vertical.3", title: "Equalizer") { showEqualizer = true },
+            M3ActionTile(icon: "speedometer", title: "Tempo and pitch") { showTempoPitch = true },
             M3ActionTile(icon: "bolt.fill", title: "Jump to the drop") {
                 guard let dropTime else { return }
                 PlayerController.shared.seek(to: dropTime)
