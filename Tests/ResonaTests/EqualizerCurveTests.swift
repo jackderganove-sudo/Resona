@@ -9,6 +9,7 @@
 import XCTest
 @testable import Trop
 
+@MainActor
 final class EqualizerCurveTests: XCTestCase {
     func testSegmentsJoinTheBandPoints() {
         let points = [CGPoint(x: 0, y: 50), CGPoint(x: 10, y: 10), CGPoint(x: 20, y: 90), CGPoint(x: 30, y: 50)]

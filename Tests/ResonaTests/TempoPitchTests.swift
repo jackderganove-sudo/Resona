@@ -9,6 +9,7 @@
 import XCTest
 @testable import Trop
 
+@MainActor
 final class TempoPitchTests: XCTestCase {
     func testSemitonesRoundTrip() {
         XCTAssertEqual(TempoPitch.pitch(forSemitones: 12), 2, accuracy: 1e-9)

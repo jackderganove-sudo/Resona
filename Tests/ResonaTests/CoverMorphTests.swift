@@ -9,6 +9,7 @@
 import XCTest
 @testable import Trop
 
+@MainActor
 final class CoverMorphTests: XCTestCase {
     private let mini = CGRect(x: 30, y: 900, width: 42, height: 42)
     private let playerOpen = CGRect(x: 48, y: 120, width: 300, height: 300)

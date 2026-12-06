@@ -57,7 +57,7 @@ final class AIMixResponseParserTests: XCTestCase {
     }
 
     func testTopLevelArrayOfMixesAndNumbersAsStrings() {
-        let answer = #"[{"title":"Rain Window Mix","tracks":["5","#2",{"n":7}]}]"#
+        let answer = ##"[{"title":"Rain Window Mix","tracks":["5","#2",{"n":7}]}]"##
         let mixes = AIMixResponseParser.parse(answer)
         XCTAssertEqual(mixes.count, 1)
         XCTAssertEqual(mixes[0].tracks.map(\.candidateNumber), [5, 2, 7])

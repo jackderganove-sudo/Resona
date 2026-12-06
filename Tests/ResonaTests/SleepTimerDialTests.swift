@@ -8,6 +8,7 @@
 import XCTest
 @testable import Trop
 
+@MainActor
 final class SleepTimerDialTests: XCTestCase {
     func testTwelveOClockIsTheMinimum() {
         XCTAssertEqual(SleepTimerDial.minutes(forDX: 0, dy: -100), 5)
