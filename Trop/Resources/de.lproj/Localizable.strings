@@ -972,3 +972,11 @@
 /* Round 13: storage overview */
 "Resona is using" = "Resona belegt";
 "%@ free of %@ on this device" = "%1$@ von %2$@ auf diesem Gerät frei";
+
+/* Round 13: lock screen */
+"Lock screen buttons" = "Tasten auf dem Sperrbildschirm";
+"Like button on the lock screen" = "Gefällt-mir-Taste auf dem Sperrbildschirm";
+"Lock screen" = "Sperrbildschirm";
+"Lock screen, Control Center and headphones. With 15-second jumps the song buttons are replaced; the like button is in the long-press menu." = "Sperrbildschirm, Kontrollzentrum und Kopfhörer. Mit 15-Sekunden-Sprüngen entfallen die Song-Tasten; die Gefällt-mir-Taste steckt im Menü bei langem Drücken.";
+"Previous / next song" = "Vorheriger / nächster Song";
+"15 s back / forward" = "15 s zurück / vor";

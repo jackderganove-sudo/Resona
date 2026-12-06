@@ -401,6 +401,16 @@ final class SettingsStore {
         didSet { Self.defaults.set(crossfadeSeconds, forKey: Keys.crossfadeSeconds) }
     }
 
+    /// Lock screen / Control Center buttons (round 13).
+    var lockScreenButtons: LockScreenButtons {
+        didSet { Self.defaults.set(lockScreenButtons.rawValue, forKey: Keys.lockScreenButtons) }
+    }
+
+    /// Like button in the lock screen's long-press menu (round 13).
+    var lockScreenLike: Bool {
+        didSet { Self.defaults.set(lockScreenLike, forKey: Keys.lockScreenLike) }
+    }
+
     /// How the crossfade sounds (round 13, ArchiveTune 16.1 "Smart Mix" styles).
     var crossfadeStyle: CrossfadeStyle {
         didSet { Self.defaults.set(crossfadeStyle.rawValue, forKey: Keys.crossfadeStyle) }
@@ -569,6 +579,8 @@ final class SettingsStore {
         static let showAudioDetails = "resona.showAudioDetails"
         static let crossfadeSeconds = "resona.crossfadeSeconds"
         static let crossfadeStyle = "resona.crossfadeStyle"
+        static let lockScreenButtons = "resona.lockScreenButtons"
+        static let lockScreenLike = "resona.lockScreenLike"
         static let sleepFadeSeconds = "resona.sleepFadeSeconds"
         static let lyricsTranslationMode = "resona.lyricsTranslationMode"
         static let smartDownloadsEnabled = "resona.smartDownloadsEnabled"
@@ -660,6 +672,8 @@ final class SettingsStore {
         showAudioDetails = Self.load(Keys.showAudioDetails, default: false)
         crossfadeSeconds = Self.load(Keys.crossfadeSeconds, default: 0.0)
         crossfadeStyle = Self.loadEnum(Keys.crossfadeStyle, default: .smooth)
+        lockScreenButtons = Self.loadEnum(Keys.lockScreenButtons, default: .tracks)
+        lockScreenLike = Self.load(Keys.lockScreenLike, default: true)
         sleepFadeSeconds = Self.load(Keys.sleepFadeSeconds, default: 30.0)
         smartDownloadsEnabled = Self.load(Keys.smartDownloadsEnabled, default: false)
         aiSyncModel = Self.loadEnum(Keys.aiSyncModel, default: AISyncModel.fast)
@@ -709,5 +723,20 @@ extension EnvironmentValues {
     var settingsStore: SettingsStore {
         get { self[SettingsStoreKey.self] }
         set { self[SettingsStoreKey.self] = newValue }
+    }
+}
+
+/// Lock screen / Control Center buttons (round 13).
+enum LockScreenButtons: String, CaseIterable, Identifiable, SettingsOption {
+    case tracks
+    case skip
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .tracks: return String(localized: "Previous / next song")
+        case .skip: return String(localized: "15 s back / forward")
+        }
     }
 }

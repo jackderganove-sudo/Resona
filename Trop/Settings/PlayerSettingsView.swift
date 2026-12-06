@@ -59,6 +59,18 @@ struct PlayerSettingsView: View {
                 Text("Preloading resolves the next song's stream ahead of time for faster song changes. “Prevent audio interruptions” plays alongside other apps, so their sounds no longer pause Resona — the lock-screen controls may then be missing. Crossfade blends the end of a song into the next one: Smooth fades evenly, Rise closes the old song with a low-pass sweep, Filter thins out the bass of both, Tape slows the old song down like a stopping tape deck. It is skipped when you skip manually, with repeat one, with the sleep timer set to the end of the song, and between songs of the same album while gapless playback is on.")
             }
 
+            // Round 13 (ArchiveTune 16.1's configurable media actions, as far as iOS allows).
+            M3Section {
+                SettingsPickerRow("Lock screen buttons", icon: "lock.iphone", selection: $settings.lockScreenButtons)
+                SettingsToggleRow("Like button on the lock screen", icon: "heart", isOn: $settings.lockScreenLike)
+            } header: {
+                Text("Lock screen")
+            } footer: {
+                Text("Lock screen, Control Center and headphones. With 15-second jumps the song buttons are replaced; the like button is in the long-press menu.")
+            }
+            .onChange(of: settings.lockScreenButtons) { _, _ in PlayerController.shared.setupRemoteCommands() }
+            .onChange(of: settings.lockScreenLike) { _, _ in PlayerController.shared.setupRemoteCommands() }
+
             M3Section {
                 SettingsToggleRow("Autoplay Similar", icon: "infinity", isOn: $settings.autoplaySimilar)
                 SettingsToggleRow("Persist Queue", icon: "clock.arrow.circlepath", isOn: $settings.persistQueue)

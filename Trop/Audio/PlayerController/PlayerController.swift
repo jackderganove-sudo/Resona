@@ -1243,7 +1243,7 @@ extension PlayerController {
         }
     }
 
-    fileprivate func setupRemoteCommands() {
+    func setupRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
 
         center.playCommand.removeTarget(nil)
@@ -1255,6 +1255,12 @@ extension PlayerController {
         center.likeCommand.removeTarget(nil)
         center.changeShuffleModeCommand.removeTarget(nil)
         center.changeRepeatModeCommand.removeTarget(nil)
+        center.skipForwardCommand.removeTarget(nil)
+        center.skipBackwardCommand.removeTarget(nil)
+        // Round 13 (ArchiveTune 16.1's configurable notification actions, as far as
+        // iOS allows): next/previous or 15-second jumps, like button on or off.
+        let lockScreen = SettingsStore.shared
+        let useSkip = lockScreen.lockScreenButtons == .skip
 
         center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
@@ -1277,14 +1283,39 @@ extension PlayerController {
             return .success
         }
 
-        center.nextTrackCommand.isEnabled = true
+        center.skipForwardCommand.isEnabled = useSkip
+        center.skipBackwardCommand.isEnabled = useSkip
+        if useSkip {
+            center.skipForwardCommand.preferredIntervals = [15]
+            center.skipBackwardCommand.preferredIntervals = [15]
+            center.skipForwardCommand.addTarget { [weak self] event in
+                let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 15
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.seek(to: self.currentTime + interval)
+                    self.updateNowPlayingProgress()
+                }
+                return .success
+            }
+            center.skipBackwardCommand.addTarget { [weak self] event in
+                let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 15
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.seek(to: max(0, self.currentTime - interval))
+                    self.updateNowPlayingProgress()
+                }
+                return .success
+            }
+        }
+
+        center.nextTrackCommand.isEnabled = !useSkip
         center.nextTrackCommand.addTarget { _ in
             Log.player.info("REMOTE_COMMAND next fired")
             Task { @MainActor in NowPlaying.shared.playNext() }
             return .success
         }
 
-        center.previousTrackCommand.isEnabled = true
+        center.previousTrackCommand.isEnabled = !useSkip
         center.previousTrackCommand.addTarget { _ in
             Log.player.info("REMOTE_COMMAND previous fired")
             Task { @MainActor in NowPlaying.shared.playPrevious() }
@@ -1304,7 +1335,7 @@ extension PlayerController {
         }
 
         // "Like" (lock screen / Control Center long-press menu).
-        center.likeCommand.isEnabled = true
+        center.likeCommand.isEnabled = lockScreen.lockScreenLike
         center.likeCommand.localizedTitle = String(localized: "Like")
         center.likeCommand.localizedShortTitle = String(localized: "Like")
         center.likeCommand.addTarget { _ in
