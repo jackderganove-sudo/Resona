@@ -682,7 +682,6 @@
   "Chill/Sad": "Chill/Sad",
   "Genre and mood come from Last.fm tags (YouTube Music has none). Rename groups, drag songs between them, then create the playlists.": "Genre and mood come from Last.fm tags (YouTube Music has none). Rename groups, drag songs between them, then create the playlists.",
   "Loading Last.fm tags… %d/%d": "Loading Last.fm tags… %d/%d",
-  "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way.": "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way.",
   "Hide controls automatically": "Hide controls automatically",
   "Tempo adjusted %@ (original %@, this version %@)": "Tempo adjusted %@ (original %@, this version %@)",
   "Tempo not adjusted: same length as the original": "Tempo not adjusted: same length as the original",
@@ -975,5 +974,14 @@
   "Downloaded (%lld)": "Downloaded (%lld)",
   "In progress (%lld)": "In progress (%lld)",
   "Syllable-synced": "Syllable-synced",
-  "Syllable-synced, hand-made by the community (CC0)": "Syllable-synced, hand-made by the community (CC0)"
+  "Syllable-synced, hand-made by the community (CC0)": "Syllable-synced, hand-made by the community (CC0)",
+  "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win.": "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win.",
+  "Word animation": "Word animation",
+  "Fill": "Fill",
+  "Glow": "Glow",
+  "Bounce": "Bounce",
+  "Wave": "Wave",
+  "Off (line only)": "Off (line only)",
+  "Word timing estimated": "Word timing estimated",
+  "These lyrics only have line times; real word times are used as soon as a source has them.": "These lyrics only have line times; real word times are used as soon as a source has them."
 }

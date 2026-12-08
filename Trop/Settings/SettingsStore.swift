@@ -81,6 +81,33 @@ enum PlayerLayoutStyle: String, CaseIterable, Identifiable, SettingsOption {
     }
 }
 
+/// Word animation of the active line (round 15; same names as Android's
+/// `ResonaWordStyle`). Line-synced lyrics get estimated word timing.
+enum LyricsWordStyle: String, CaseIterable, Identifiable, SettingsOption {
+    /// Soft, feathered fill edge; no glow, no movement (default).
+    case fill
+    /// Each syllable flashes and settles to calm white; no afterglow.
+    case glow
+    /// Each syllable hops up once when it starts.
+    case bounce
+    /// A crest runs along the line with the singing.
+    case wave
+    /// Whole line only.
+    case off
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .fill: return "Fill"
+        case .glow: return "Glow"
+        case .bounce: return "Bounce"
+        case .wave: return "Wave"
+        case .off: return "Off (line only)"
+        }
+    }
+}
+
 /// How the current lyric line is animated.
 enum LyricsAnimationStyle: String, CaseIterable, Identifiable, SettingsOption {
     case karaoke
@@ -352,6 +379,10 @@ final class SettingsStore {
         didSet { Self.defaults.set(lyricsAnimationStyle.rawValue, forKey: Keys.lyricsAnimationStyle) }
     }
 
+    var lyricsWordStyle: LyricsWordStyle {
+        didSet { Self.defaults.set(lyricsWordStyle.rawValue, forKey: Keys.lyricsWordStyle) }
+    }
+
     var playerLayoutStyle: PlayerLayoutStyle {
         didSet { Self.defaults.set(playerLayoutStyle.rawValue, forKey: Keys.playerLayoutStyle) }
     }
@@ -589,6 +620,7 @@ final class SettingsStore {
         static let smartDownloadsLimitGB = "resona.smartDownloadsLimitGB"
         static let removeDeletedPlaylistSongs = "resona.removeDeletedPlaylistSongs"
         static let lyricsAnimationStyle = "resona.lyricsAnimationStyle"
+        static let lyricsWordStyle = "resona.lyricsWordStyle"
         static let playerLayoutStyle = "resona.playerLayoutStyle"
         static let glassStrength = "resona.glassStrength"
         static let showLyricsTranslation = "resona.showLyricsTranslation"
@@ -682,6 +714,7 @@ final class SettingsStore {
         lyricsTranslationMode = Self.loadEnum(Keys.lyricsTranslationMode, default: LyricsTranslationMode.onRequest)
         removeDeletedPlaylistSongs = Self.load(Keys.removeDeletedPlaylistSongs, default: false)
         lyricsAnimationStyle = Self.loadEnum(Keys.lyricsAnimationStyle, default: LyricsAnimationStyle.karaoke)
+        lyricsWordStyle = Self.loadEnum(Keys.lyricsWordStyle, default: LyricsWordStyle.fill)
         playerLayoutStyle = Self.loadEnum(Keys.playerLayoutStyle, default: PlayerLayoutStyle.largeCover)
         glassStrength = Self.load(Keys.glassStrength, default: 1.0)
         showLyricsTranslation = Self.load(Keys.showLyricsTranslation, default: true)

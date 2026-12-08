@@ -58,6 +58,9 @@ struct LyricsSettingsView: View {
 
             M3Section {
                 SettingsPickerRow("Animation", icon: "sparkles", selection: $settings.lyricsAnimationStyle)
+                if settings.lyricsAnimationStyle == .karaoke {
+                    SettingsPickerRow("Word animation", icon: "textformat.characters", selection: $settings.lyricsWordStyle)
+                }
                 SettingsPickerRow("Translation", icon: "character.bubble", selection: $settings.lyricsTranslationMode)
                 SettingsPickerRow("Translation engine", icon: "cpu", selection: $settings.lyricsTranslationEngine)
                 if settings.lyricsTranslationEngine == .openRouter {
@@ -74,7 +77,7 @@ struct LyricsSettingsView: View {
             } header: {
                 Text("Display")
             } footer: {
-                Text("Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way.")
+                Text("Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win.")
             }
 
             M3Section {

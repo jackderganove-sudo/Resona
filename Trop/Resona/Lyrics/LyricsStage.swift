@@ -556,6 +556,7 @@ private struct KaraokeLine: View {
                 .textRenderer(KaraokeRenderer(
                     time: isActive ? PlaybackClock.shared.now() + settings.lyricsOffsetSeconds : 0,
                     words: isActive ? words : [],
+                    style: settings.lyricsWordStyle,
                     glowEnabled: !LyricsDebugOptions.shared.glowOff,
                     growthEnabled: !LyricsDebugOptions.shared.growthOff
                 ))
@@ -563,17 +564,21 @@ private struct KaraokeLine: View {
     }
 }
 
-/// Word-by-word karaoke, matched to reference/lyrics-original.mp4:
-/// • unsung words at 40 %, sung words full white without glow
-/// • the word being sung fills left→right with a ~1-character soft edge,
-///   is full opacity, glows strongly (stacked shadows r 4 + 12 + 24), grows
-///   to 1.08× and lifts 2.5 pt; after it ends it settles back in 0.25 s
+/// Word-by-word karaoke (round 15: selectable `LyricsWordStyle`, same curves
+/// as Android's `ResonaWordStyles`):
+/// • unsung words at 40 %, sung words full white
+/// • the word being sung fills left→right with a ~1-character soft edge
+/// • Fill: only that edge. Glow: a short flash (80 ms rise, 220 ms decay,
+///   0 at the word's end – no afterglow). Bounce: one hop of 420 ms.
+///   Wave: a crest 140 ms behind the word start. Off: the line lights at once.
 /// The glow is generated from an already-masked layer, so it radiates freely
-/// instead of being cut off at the word's box (the old bug), and the
-/// renderer reserves display padding larger than the glow radius.
+/// instead of being cut off at the word's box, and the renderer reserves
+/// display padding larger than the glow radius. All values are computed in
+/// `draw` – nothing in the view tree changes per frame.
 private struct KaraokeRenderer: TextRenderer {
     var time: TimeInterval
     var words: [LyricWord]
+    var style: LyricsWordStyle = .fill
     var dimOpacity: Double = 0.4
     /// Developer switches (Songtext settings → Developer).
     var glowEnabled = true
@@ -593,42 +598,24 @@ private struct KaraokeRenderer: TextRenderer {
                 let p = min(max((time - word.start) / duration, 0), 1)
                 let rect = run.typographicBounds.rect
 
-                // Glow intensity (unchanged): rises quickly with the word,
-                // fades over 0.25 s after it ends.
-                let emphasis: Double
-                if p > 0 && p < 1 {
-                    emphasis = Self.easeOut(min(1, p * 4))
-                } else if p >= 1 {
-                    emphasis = Self.easeOut(max(0, 1 - (time - word.end) / 0.25))
-                } else {
-                    emphasis = 0
+                if style == .off {
+                    // Line only: the active line is simply bright.
+                    ctx.draw(run)
+                    continue
                 }
 
-                // Growth (Better Lyrics style): follows the progress through
-                // the word with an ease-in-out, so the word swells evenly
-                // while it is sung; held words grow a little more (1.02 for
-                // short words up to 1.05 from ~1 s), then it eases back over
-                // 0.35 s. Draw-only transform — the layout never changes.
-                let hold = min(max((duration - 0.25) / 0.75, 0), 1)
-                let growth: Double
-                if p > 0 && p < 1 {
-                    growth = Self.easeInOut(p)
-                } else if p >= 1 {
-                    growth = 1 - Self.easeInOut(min(1, (time - word.end) / 0.35))
-                } else {
-                    growth = 0
-                }
+                // Style curves (shared with Android, see LyricsWordCurves).
+                let elapsed = time - word.start
+                let emphasis = style == .glow ? LyricsWordCurves.glow(time: time, start: word.start, end: word.end) : 0
+                // "Word growth off" (developer) also stops Bounce/Wave movement.
+                let lift = growthEnabled ? LyricsWordCurves.lift(style, elapsed: elapsed) * rect.height : 0
 
                 var c = ctx
-                if growthEnabled, growth > 0.001 {
-                    let scale = 1 + (0.02 + 0.03 * hold) * growth
-                    let lift = (0.5 + 1.0 * hold) * growth
-                    c.translateBy(x: rect.midX, y: rect.midY - lift)
-                    c.scaleBy(x: scale, y: scale)
-                    c.translateBy(x: -rect.midX, y: -rect.midY)
+                if lift > 0.001 {
+                    c.translateBy(x: 0, y: -lift)
                 }
 
-                if p >= 1 && emphasis <= 0.001 && growth <= 0.001 {
+                if p >= 1 && emphasis <= 0.001 && lift <= 0.001 {
                     // Sung and settled: bright, no glow.
                     c.draw(run)
                     continue
@@ -667,7 +654,7 @@ private struct KaraokeRenderer: TextRenderer {
                 // …then the glow is derived from that layer (unclipped):
                 // three stacked shadows for a tight core and a wide halo.
                 if glowEnabled, emphasis > 0.01 {
-                    for (radius, alpha) in [(4.0, 0.9), (12.0, 0.6), (24.0, 0.35)] {
+                    for (radius, alpha) in [(4.0, 0.8), (12.0, 0.45), (24.0, 0.25)] {
                         var glow = c
                         // .shadowOnly: the default shadow filter draws the
                         // content as well — the lit text was stacked 4× on
@@ -680,45 +667,95 @@ private struct KaraokeRenderer: TextRenderer {
             }
         }
     }
+}
 
-    private static func easeOut(_ x: Double) -> Double {
-        1 - pow(1 - min(max(x, 0), 1), 3)
+/// Simulator benchmark (round 15): renders one active karaoke line offscreen
+/// for `frames` frames across its singing time and returns the average cost
+/// per frame in ms. Offscreen CPU rendering is slower than the GPU path on a
+/// device, so the numbers compare styles rather than predict device frames.
+@MainActor
+enum KaraokeRenderBench {
+    static func averageFrameMs(style: LyricsWordStyle, frames: Int = 90, fontSize: Double = 40) -> Double {
+        let words = WordTimingEstimator.estimate(
+            text: "lantern light over the quiet river, follow the paper glow",
+            start: 0, nextStart: 4
+        ).map { LyricWord(text: $0.text, start: $0.start, end: $0.end) }
+        let text = words.enumerated().reduce(Text(verbatim: "")) { partial, item in
+            partial + Text(verbatim: item.element.text).customAttribute(WordIndexAttribute(index: item.offset))
+        }
+        let begin = Date()
+        for frame in 0..<frames {
+            let time = 4.0 * Double(frame) / Double(frames)
+            let view = text
+                .font(.system(size: fontSize, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 900, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .textRenderer(KaraokeRenderer(time: time, words: words, style: style))
+                .padding(40)
+                .background(Color.black)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            _ = renderer.cgImage
+        }
+        return Date().timeIntervalSince(begin) * 1000 / Double(frames)
+    }
+}
+
+/// Word style curves (seconds). Same constants as Android's
+/// `ResonaWordStyles` (third_party/accompanist-lyrics-ui/…/ResonaWordStyle.kt).
+enum LyricsWordCurves {
+    static let glowAttack = 0.080
+    static let glowDecay = 0.220
+    static let glowTail = 0.060
+    static let bounceDuration = 0.420
+    static let bounceHeight = 0.10
+    static let wavePeak = 0.140
+    static let waveWidth = 0.190
+    static let waveHeight = 0.08
+    static let motionWindow = 0.700
+
+    /// Glow 0…1: linear rise, exponential decay, 0 from the word's end on.
+    static func glow(time: Double, start: Double, end: Double) -> Double {
+        let t = time - start
+        if t <= 0 || time >= end { return 0 }
+        if t < glowAttack { return t / glowAttack }
+        let decay = exp(-(t - glowAttack) / glowDecay)
+        let tail = min(max((end - time) / glowTail, 0), 1)
+        return decay * tail
     }
 
-    private static func easeInOut(_ x: Double) -> Double {
-        let t = min(max(x, 0), 1)
-        return t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+    /// Upward offset as a share of the text height, `elapsed` s after the word starts.
+    static func lift(_ style: LyricsWordStyle, elapsed t: Double) -> Double {
+        switch style {
+        case .bounce:
+            guard t > 0, t < bounceDuration else { return 0 }
+            let u = t / bounceDuration
+            return bounceHeight * sin(.pi * u) * (1 - 0.35 * u)
+        case .wave:
+            guard t > 0, t < motionWindow else { return 0 }
+            let x = (t - wavePeak) / waveWidth
+            return waveHeight * exp(-x * x) * min(t / wavePeak, 1)
+        default:
+            return 0
+        }
     }
 }
 
 // MARK: - Word timing
 
 enum KaraokeTiming {
-    private static let wordRegex = try! NSRegularExpression(pattern: #"\S+\s*"#)
-
-    /// Real word timings when available; otherwise words are spread over the
-    /// line's singing time, weighted by length (vowel-heavy words take longer).
+    /// Real word timings when available; otherwise estimated by
+    /// `WordTimingEstimator` (syllables, pauses at punctuation).
     static func words(for line: LyricLine, nextStart: TimeInterval?) -> [LyricWord] {
         if let words = line.words, !words.isEmpty { return words }
         let text = line.text.isEmpty ? "\u{266A}" : line.text
-        let ns = text as NSString
-        let tokens = wordRegex.matches(in: text, range: NSRange(location: 0, length: ns.length))
-            .map { ns.substring(with: $0.range) }
-        guard let start = line.startTime, !tokens.isEmpty else {
-            return [LyricWord(text: text, start: line.startTime ?? 0, end: (line.startTime ?? 0) + 1)]
+        guard let start = line.startTime else {
+            return [LyricWord(text: text, start: 0, end: 1)]
         }
-        let available = (nextStart ?? start + 6) - start
-        let letters = tokens.reduce(0) { $0 + $1.trimmingCharacters(in: .whitespaces).count }
-        // Natural singing pace (~13 chars/s), never longer than ~90 % of the
-        // gap so the line finishes before the next one starts.
-        let singing = min(max(0.4, available * 0.9), max(0.6, Double(letters) / 13))
-        var t = start
-        return tokens.map { token in
-            let weight = Double(max(1, token.trimmingCharacters(in: .whitespaces).count)) / Double(max(1, letters))
-            let d = singing * weight
-            defer { t += d }
-            return LyricWord(text: token, start: t, end: t + d)
-        }
+        let estimated = WordTimingEstimator.estimate(text: text, start: start, nextStart: nextStart)
+        guard !estimated.isEmpty else { return [LyricWord(text: text, start: start, end: start + 1)] }
+        return estimated.map { LyricWord(text: $0.text, start: $0.start, end: $0.end) }
     }
 }
 

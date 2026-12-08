@@ -126,6 +126,7 @@
 "Blur off" = "Blur off";
 "Blur strength" = "Blur strength";
 "Blurred cover" = "Blurred cover";
+"Bounce" = "Bounce";
 "Button 1" = "Button 1";
 "Button 2" = "Button 2";
 "Buttons" = "Buttons";
@@ -308,6 +309,7 @@
 "Featured playlists for you" = "Featured playlists for you";
 "February" = "February";
 "Feel Good" = "Feel Good";
+"Fill" = "Fill";
 "Filter" = "Filter";
 "Find songs that are in this playlist twice" = "Find songs that are in this playlist twice";
 "Finding similar tracks…" = "Finding similar tracks…";
@@ -332,6 +334,7 @@
 "Get new episodes for your library" = "Get new episodes for your library";
 "Get new episodes in your library" = "Get new episodes in your library";
 "GitHub" = "GitHub";
+"Glow" = "Glow";
 "Glow off" = "Glow off";
 "Go" = "Go";
 "Group by" = "Group by";
@@ -440,7 +443,7 @@
 "Lyrics database, also per YouTube upload and its variants" = "Lyrics database, also per YouTube upload and its variants";
 "Lyrics from %@" = "Lyrics from %@";
 "Lyrics from many sources" = "Lyrics from many sources";
-"Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way." = "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way.";
+"Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win." = "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win.";
 "Lyrics not found" = "Lyrics not found";
 "Lyrics options" = "Lyrics options";
 "Lyrics providers, alignment and romanization" = "Lyrics providers, alignment and romanization";
@@ -532,6 +535,7 @@
 "OK" = "OK";
 "October" = "October";
 "Off" = "Off";
+"Off (line only)" = "Off (line only)";
 "Off: each song keeps its own offset." = "Off: each song keeps its own offset.";
 "Often played, not in 30 days" = "Often played, not in 30 days";
 "On" = "On";
@@ -866,6 +870,7 @@
 "Theme" = "Theme";
 "Theme Mode" = "Theme Mode";
 "Themes, colors and visual style" = "Themes, colors and visual style";
+"These lyrics only have line times; real word times are used as soon as a source has them." = "These lyrics only have line times; real word times are used as soon as a source has them.";
 "This device" = "This device";
 "This login was not accepted. Please check it and try again." = "This login was not accepted. Please check it and try again.";
 "This permanently deletes all offline tracks from your device." = "This permanently deletes all offline tracks from your device.";
@@ -939,6 +944,7 @@
 "Waiting for login…" = "Waiting for login…";
 "Waiting to download" = "Waiting to download";
 "Watching" = "Watching";
+"Wave" = "Wave";
 "Welcome to Resona" = "Welcome to Resona";
 "What Resona does" = "What Resona does";
 "What's new in Resona" = "What's new in Resona";
@@ -946,7 +952,9 @@
 "When off, searches and playback are not recorded locally." = "When off, searches and playback are not recorded locally.";
 "Wi-Fi Only" = "Wi-Fi Only";
 "Wider mix around this song" = "Wider mix around this song";
+"Word animation" = "Word animation";
 "Word growth off" = "Word growth off";
+"Word timing estimated" = "Word timing estimated";
 "Word-synced" = "Word-synced";
 "Word-synced where available; AI sync and translation for the rest." = "Word-synced where available; AI sync and translation for the rest.";
 "Word-synced, incl. background vocals" = "Word-synced, incl. background vocals";
