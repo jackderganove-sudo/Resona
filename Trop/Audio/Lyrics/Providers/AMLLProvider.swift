@@ -7,7 +7,7 @@
 //  (metadata/raw-lyrics-index.jsonl, ~2 MB) is kept in Application Support
 //  and revalidated at most once a day with its ETag; matching runs locally,
 //  only the matched TTML file is downloaded. Same rules and test cases as
-//  Android (lyrics/amll/…/AmllTtmlDb.kt).
+//  Android (app/…/resona/amll/AmllTtmlDb.kt).
 //
 
 import Foundation
