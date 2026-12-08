@@ -7,7 +7,7 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 | Punkt | Inhalt | Stand |
 |---|---|---|
 | 1 | AMLL-TTML-DB als Lyrics-Quelle | Release Android v1.0.19, iPad v0.8.27; Pixel-Test offen |
-| 2 | Wort-Animationen für alle synchronisierten Songs | in Arbeit |
+| 2 | Wort-Animationen für alle synchronisierten Songs | iPad v0.8.28; Android fertig auf `wip`, Release wartet auf die gfxinfo-Messung am Pixel |
 | 3 | Lyrics-Editor | offen |
 | 4 | Radio ohne Wiederholungen | offen |
 | 5 | Animierter Cover-Hintergrund | offen |
@@ -46,6 +46,31 @@ Zeitstempel als die AMLL-Datei. Darum ein eigener Anbieter.
 - **CI:** Android Build + Unit-Tests grün; iPad 236 Unit-Tests grün, nur die drei
   bekannten datenabhängigen UI-Tests rot.
 - **Offen:** Test auf dem Pixel (war beim Release nicht im WLAN erreichbar).
+
+## 2. Wort-Animationen mit geschätztem Timing
+
+- **Schätzung** (`WordTimingEstimator`, gleiche Regeln, Konstanten und Testfälle auf
+  beiden): nur für Zeilen mit Start (und evtl. Ende), aber ohne Wörter; echte
+  Wort-Zeiten gewinnen immer. Gewicht pro Wort = Silben (Vokalgruppen, ein Zeichen
+  CJK/Kana/Hangul = eine Silbe, Ziffern halb), mindestens 1. Pausen nach `, ; :` 0,5
+  und nach `. ! ? …` 0,8 Silben. Natürliches Tempo 0,28 s pro Silbe mit 25 % Luft,
+  höchstens 92 % der Lücke bis zur nächsten Zeile; ein bekanntes Zeilenende wird genau
+  ausgefüllt.
+- **Kennzeichnung:** Im Lyrics-Menü steht „Wortzeiten geschätzt“, wenn die Wörter
+  geschätzt sind.
+- **Stile:** Füllen (Standard) / Glow / Bounce / Wave / Aus, in den Lyrics-Einstellungen.
+  Android: der Karaoke-Renderer von Accompanist Lyrics UI (Apache-2.0) liegt jetzt als
+  Quellcode unter `third_party/` (Änderungen in `RESONA_CHANGES.md`), damit die Stile in
+  der Draw-Phase laufen – keine Recomposition pro Frame. iPad: eigener `KaraokeRenderer`.
+- **Tests:** iPad 13, Android 8 Unit-Tests mit erfundenen Platzhalterzeilen (Silben,
+  CJK, Pausen, Lücke/Zeilenende, echte Zeiten bleiben).
+- **Messung iPad (Simulator-CI, Render-Benchmark pro Stil, Mittel pro Frame):**
+  Füllen 2,29 ms, Glow 3,24 ms, Bounce 0,96 ms, Wave 2,11 ms, Aus 4,03 ms – alle weit
+  unter 16,7 ms (60 Hz).
+- **CI:** iPad 275 Unit-Tests grün, nur die bekannten UI-Tests rot (Portrait-Sprung zur
+  Drop-Stelle, Landscape-Start-Timeout). Android Build + Unit-Tests grün.
+- **Offen:** Android-Release erst nach der gfxinfo-Messung am Pixel (Ziel ≤ 0,5 %
+  janky Frames mit Blur und Canvas) – das Pixel war im WLAN nicht erreichbar.
 
 ## Nicht in dieser Runde (nächste Schritte)
 
