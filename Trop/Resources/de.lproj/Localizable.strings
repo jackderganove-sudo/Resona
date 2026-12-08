@@ -3,6 +3,7 @@
 "%@ can't be played" = "%@ kann nicht abgespielt werden";
 "%@ free of %@ on this device" = "%1$@ von %2$@ auf diesem Gerät frei";
 "%@ in music" = "%@ in Musik";
+"%@ left" = "noch %@";
 "%@ of %@" = "%1$@ von %2$@";
 "%@ subscribers" = "%@ Abonnenten";
 "%d episodes" = "%d Folgen";
@@ -12,6 +13,7 @@
 "%d min" = "%d Min.";
 "%d minutes" = "%d Minuten";
 "%d mixes with %d songs created – they are in your playlists." = "%d Mixe mit %d Songs erstellt – sie stehen bei deinen Playlists.";
+"%d ms" = "%d ms";
 "%d offline tracks" = "%d Titel offline";
 "%d plays" = "%d Wiedergaben";
 "%d plays, %d different songs" = "%d Wiedergaben, %d verschiedene Songs";
@@ -34,7 +36,7 @@
 "5 seconds back" = "5 Sekunden zurück";
 "5 seconds forward" = "5 Sekunden vor";
 "7 days" = "7 Tage";
-"A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch." = "Eine weiche Welle hinter dem Fortschrittsbalken zeigt, welche Stellen des Songs am häufigsten wiederholt werden. Den gleichen Schalter gibt es per langem Druck auf den Blitz-Button im Player.";
+"A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly." = "Eine sanfte Welle hinter der Fortschrittsleiste zeigt, welche Stellen des Songs am häufigsten wiederholt werden. Langes Drücken auf den Blitz-Knopf im Player schaltet sie ebenfalls um. Wische irgendwo im Player nach links für den nächsten Song, nach rechts für den vorherigen. Solange du Weiter gedrückt hältst, läuft der Song mit doppeltem Tempo; kurz tippen überspringt weiterhin. Pause und Fortsetzen blenden den Ton sanft aus und ein.";
 "AI calibration: only %d reliable anchor points — the calculated tempo stays." = "KI-Kalibrierung: nur %d sichere Ankerpunkte – der berechnete Tempo-Faktor bleibt.";
 "AI mixes" = "KI-Mixe";
 "AI sync model" = "KI-Modell für die Synchronisation";
@@ -157,6 +159,7 @@
 "Choose artist" = "Künstler wählen";
 "Choose how the app follows your device appearance." = "Lege fest, wie die App dem Erscheinungsbild deines Geräts folgt.";
 "Choose output" = "Ausgabe wählen";
+"Choose the place in the queue" = "Platz in der Warteschlange wählen";
 "Choose the top folder of the USB stick. Songs go to Music/<Playlist>/ as .m4a with title, artist and cover, the same as Resona for Android. Only files Resona put there are moved or deleted. The PS5 does not show covers for USB music." = "Wähle den obersten Ordner des USB-Sticks. Die Songs kommen als .m4a mit Titel, Künstler und Cover nach Music/<Playlist>/, wie bei Resona für Android. Verschoben oder gelöscht werden nur Dateien, die Resona dort abgelegt hat. Die PS5 zeigt bei USB-Musik keine Cover an.";
 "Choose which library sections sync from your YouTube Music account." = "Wähle, welche Bibliotheksbereiche aus deinem YouTube-Music-Konto synchronisiert werden.";
 "Choose…" = "Auswählen …";
@@ -360,6 +363,7 @@
 "Higher" = "Höher";
 "Hip-Hop" = "Hip-Hop";
 "History" = "Verlauf";
+"Hold next for 2× speed" = "Weiter halten für 2× Tempo";
 "Hold your iPad close to the music." = "Halte dein iPad nah an die Musik.";
 "Home" = "Start";
 "Home Feed" = "Startseite";
@@ -376,6 +380,8 @@
 "In progress (%lld)" = "Läuft (%lld)";
 "Include explicit" = "Explizite Inhalte einschließen";
 "Indie & alternative" = "Indie und Alternative";
+"Insert" = "Einfügen";
+"Insert at position…" = "An Position einfügen…";
 "Install in Feather" = "In Feather installieren";
 "Integrations" = "Integration";
 "January" = "Januar";
@@ -387,6 +393,7 @@
 "June" = "Juni";
 "Karaoke word by word" = "Karaoke Wort für Wort";
 "Keep Listening" = "Weiterhören";
+"Keep playing after this song" = "Nach diesem Song weiterspielen";
 "Keep running" = "Im Hintergrund weiter";
 "LRC files (line-synced)" = "LRC-Dateien (zeilen-synchron)";
 "Label" = "Bezeichnung";
@@ -625,6 +632,8 @@
 "Podcast" = "Podcast";
 "Podcasts" = "Podcasts";
 "Pop" = "Pop";
+"Position" = "Position";
+"Position 1–%d" = "Position 1–%d";
 "Practice" = "Üben";
 "Preferences" = "Einstellungen";
 "Preload the next song" = "Nächsten Song vorladen";
@@ -781,6 +790,7 @@
 "Smart downloads" = "Smart Downloads";
 "Smooth" = "Weich";
 "Smooth transitions and a jump straight to the drop." = "Weiche Übergänge und ein Sprung direkt zum Drop.";
+"Soft pause and resume" = "Sanftes Pausieren und Fortsetzen";
 "Solid" = "Einfarbig";
 "Song" = "Song";
 "Song count" = "Anzahl Titel";
@@ -826,6 +836,7 @@
 "Stats" = "Statistiken";
 "Status" = "Status";
 "Stick" = "Stick";
+"Stop after this song" = "Nach diesem Song stoppen";
 "Storage" = "Speicher";
 "Stories for %@ – tap to play" = "Stories für %@ – zum Abspielen tippen";
 "Stream" = "Stream";
@@ -836,6 +847,7 @@
 "Subscribed" = "Abonniert";
 "Suggestions" = "Vorschläge";
 "Swipe Artwork to Skip" = "Zum Überspringen über das Cover wischen";
+"Swipe in the player to skip" = "Im Player wischen zum Überspringen";
 "Swipe left or right on the artwork in the full player to play the next or previous song." = "Wische im Player über das Cover, um zum nächsten oder vorherigen Song zu wechseln.";
 "Switches single lyrics effects off to find what causes a visual problem. The overlay shows the scroll offset, its target and retargets per second." = "Schaltet einzelne Lyrics-Effekte ab, um herauszufinden, was ein Darstellungsproblem verursacht. Das Overlay zeigt Scroll-Offset, Zielwert und Retargets pro Sekunde.";
 "Syllable-synced" = "Silben-synchron";

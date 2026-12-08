@@ -91,10 +91,15 @@ struct PlayerSettingsView: View {
 
             M3Section {
                 SettingsToggleRow("Show most-replayed curve", icon: "waveform.path.ecg", isOn: $settings.showMostReplayedCurve)
+                SettingsToggleRow("Swipe in the player to skip", icon: "hand.draw", isOn: $settings.playerSwipeAnywhere)
+                SettingsToggleRow("Hold next for 2× speed", icon: "forward.fill", isOn: $settings.holdNextFastForward)
+                SettingsStepperRow("Soft pause and resume", icon: "speaker.wave.2", value: Binding(
+                    get: { Double(settings.playPauseFadeMs) }, set: { settings.playPauseFadeMs = Int($0.rounded()) }
+                ), in: 0...1000, step: 50, format: { $0 == 0 ? String(localized: "Off") : String(format: String(localized: "%d ms"), Int($0)) })
             } header: {
                 Text("Player")
             } footer: {
-                Text("A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch.")
+                Text("A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.")
             }
 
             M3Section {

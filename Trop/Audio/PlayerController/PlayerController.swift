@@ -65,6 +65,17 @@ final class PlayerController {
     nonisolated(unsafe) var crossfadeGain: Double = 1
     /// Volume factor while the sleep timer fades out (SleepTimer).
     nonisolated(unsafe) var sleepFadeGain: Double = 1
+    /// Round 15: soft fade on pause/resume (0…1, see PlayPauseFade).
+    nonisolated(unsafe) var pauseFadeGain: Double = 1
+    lazy var playPauseFade = PlayPauseFade(
+        durationMs: { SettingsStore.shared.playPauseFadeMs },
+        now: { CACurrentMediaTime() },
+        schedule: { delay, step in DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: step) },
+        setFactor: { [weak self] gain in
+            self?.pauseFadeGain = gain
+            self?.applyPlayerVolume()
+        }
+    )
     private var wasPlayingBeforeInterruption = false
 
     /// Video-mode state. Reads happen on the event loop thread from event handlers;
@@ -309,10 +320,17 @@ extension PlayerController {
             updateNowPlayingProgress()
             return
         }
-        // Optimistic: the UI flips immediately, mpv follows asynchronously.
+        // Optimistic: the UI flips immediately, mpv follows asynchronously
+        // (round 15: after a short volume fade, see PlayPauseFade).
         playState.send(paused ? .paused : .playing)
         NowPlaying.shared.isPlaying = !paused
         if !paused { assertAudioSession() }
+        playPauseFade.request(playWhenReady: !paused, playing: !currentlyPaused) { [weak self] play in
+            self?.sendMpvPause(!play)
+        }
+    }
+
+    private func sendMpvPause(_ paused: Bool) {
         withMpvAsync({ mpv in
             var flag: Int32 = paused ? 1 : 0
             mpv_set_property(mpv, "pause", MPV_FORMAT_FLAG, &flag)
@@ -321,13 +339,22 @@ extension PlayerController {
         })
     }
 
+    /// Round 15: double speed while the next button is held (false = back to the user's tempo).
+    func setHoldSpeed(_ held: Bool) {
+        let tempo = TempoPitch.shared.tempo * (held ? 2 : 1)
+        withMpvAsync { mpv in
+            var speed = tempo
+            mpv_set_property(mpv, "speed", MPV_FORMAT_DOUBLE, &speed)
+        }
+    }
+
     func togglePlayPause() {
         setPaused(playState.value == .playing)
     }
 
     func applyPlayerVolume() {
         let vol = SettingsStore.shared.playerVolume
-        let gain = crossfadeGain * sleepFadeGain
+        let gain = crossfadeGain * sleepFadeGain * pauseFadeGain
         withMpvAsync { mpv in
             var val = Double(vol * 100) * gain
             mpv_set_property(mpv, "volume", MPV_FORMAT_DOUBLE, &val)

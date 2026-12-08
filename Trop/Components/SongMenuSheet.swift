@@ -28,6 +28,9 @@ struct SongMenuSheet: View {
     @State private var showArtistPicker = false
     @State private var showRadioOptions = false
     @State private var isResolvingArtist = false
+    /// Round 15: "Insert at position".
+    @State private var showInsertAt = false
+    @State private var insertPositionText = ""
 
     private var isLiked: Bool {
         likeStore.isLiked(videoId: song.videoId)
@@ -59,6 +62,23 @@ struct SongMenuSheet: View {
                         title: "Add to Queue",
                         subtitle: "Add to the end of the queue"
                     ) { addToQueue() }
+                    M3RowDivider()
+                    MenuRow(
+                        icon: "list.number",
+                        title: "Insert at position…",
+                        subtitle: "Choose the place in the queue"
+                    ) {
+                        insertPositionText = ""
+                        showInsertAt = true
+                    }
+                    .alert("Insert at position…", isPresented: $showInsertAt) {
+                        TextField("Position", text: $insertPositionText)
+                            .keyboardType(.numberPad)
+                        Button("Insert") { insertAt() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(String(format: String(localized: "Position 1–%d"), NowPlaying.shared.queueSongs.count + 1))
+                    }
                     M3RowDivider()
                     MenuRow(
                         icon: pin.isPinned ? "pin.fill" : "pin",
@@ -210,6 +230,18 @@ struct SongMenuSheet: View {
         let insertIndex = min(np.queueIndex + 1, np.queueSongs.count)
         np.queueSongs.insert(song, at: insertIndex)
         np.repairQueueIndex()
+        np.persistQueueState()
+        dismiss()
+    }
+
+    private func insertAt() {
+        let np = NowPlaying.shared
+        guard let position = Int(insertPositionText.trimmingCharacters(in: .whitespaces)) else { return }
+        let index = QueueExtras.insertIndex(position: position, queueSize: np.queueSongs.count)
+        let hadCurrent = !np.queueSongs.isEmpty
+        np.queueSongs.insert(song, at: index)
+        // Keep the current song current (also when the same song is inserted before it).
+        if hadCurrent, index <= np.queueIndex { np.queueIndex += 1 }
         np.persistQueueState()
         dismiss()
     }

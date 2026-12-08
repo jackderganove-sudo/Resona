@@ -689,7 +689,6 @@
   "Tempo not checked: song length unknown": "Tempo not checked: song length unknown",
   "Tempo not adjusted": "Tempo not adjusted",
   "Show most-replayed curve": "Show most-replayed curve",
-  "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch.": "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch.",
   "Lyrics transcribed with AI": "Lyrics transcribed with AI",
   "Calibrating the tempo with AI…": "Calibrating the tempo with AI…",
   "AI calibration: only %d reliable anchor points — the calculated tempo stays.": "AI calibration: only %d reliable anchor points — the calculated tempo stays.",
@@ -1013,5 +1012,18 @@
   "%d h": "%d h",
   "Bass pulse": "Bass pulse",
   "Animated cover": "Animated cover",
-  "Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically.": "Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically."
+  "Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically.": "Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically.",
+  "Stop after this song": "Stop after this song",
+  "Keep playing after this song": "Keep playing after this song",
+  "%@ left": "%@ left",
+  "Insert at position…": "Insert at position…",
+  "Choose the place in the queue": "Choose the place in the queue",
+  "Position": "Position",
+  "Insert": "Insert",
+  "Position 1–%d": "Position 1–%d",
+  "Swipe in the player to skip": "Swipe in the player to skip",
+  "Hold next for 2× speed": "Hold next for 2× speed",
+  "Soft pause and resume": "Soft pause and resume",
+  "%d ms": "%d ms",
+  "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.": "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly."
 }

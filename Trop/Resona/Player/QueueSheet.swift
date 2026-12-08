@@ -150,7 +150,7 @@ struct QueueSheet: View {
 
     private var infoBar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(summary)
+            QueueSummaryText(base: summary)
                 .font(.m3(.bodyLarge))
                 .foregroundStyle(m3.onSurfaceVariant)
                 .lineLimit(1)
@@ -736,5 +736,25 @@ struct QueueDragState: Equatable {
     /// The glass tint of the side panel / sheet, but fully opaque.
     static func panelColor(m3: M3Scheme, cover: Color) -> Color {
         m3.surfaceContainerHighest.mix(with: cover, by: ResonaGlass.coverMix)
+    }
+}
+
+/// Round 15: song count + total, plus how long the queue still runs (rest of
+/// this song + the ones after it). Own view, so the playback clock only
+/// re-renders this line, not the whole queue.
+private struct QueueSummaryText: View {
+    let base: String
+    private var np: NowPlaying { NowPlaying.shared }
+
+    var body: some View {
+        Text(text)
+    }
+
+    private var text: String {
+        guard np.videoId != nil, np.queueSongs.indices.contains(np.queueIndex) else { return base }
+        let after = QueueExtras.afterCurrentSeconds(durations: np.queueSongs.map(\.duration), currentIndex: np.queueIndex)
+        let left = QueueExtras.remaining(afterCurrent: TimeInterval(after), currentDuration: np.duration,
+                                         position: np.currentTime, speed: TempoPitch.shared.tempo)
+        return "\(base) • " + String(format: String(localized: "%@ left"), QueueExtras.clock(left))
     }
 }

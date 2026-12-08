@@ -3,6 +3,7 @@
 "%@ can't be played" = "%@ can't be played";
 "%@ free of %@ on this device" = "%@ free of %@ on this device";
 "%@ in music" = "%@ in music";
+"%@ left" = "%@ left";
 "%@ of %@" = "%@ of %@";
 "%@ subscribers" = "%@ subscribers";
 "%d episodes" = "%d episodes";
@@ -12,6 +13,7 @@
 "%d min" = "%d min";
 "%d minutes" = "%d minutes";
 "%d mixes with %d songs created – they are in your playlists." = "%d mixes with %d songs created – they are in your playlists.";
+"%d ms" = "%d ms";
 "%d offline tracks" = "%d offline tracks";
 "%d plays" = "%d plays";
 "%d plays, %d different songs" = "%d plays, %d different songs";
@@ -34,7 +36,7 @@
 "5 seconds back" = "5 seconds back";
 "5 seconds forward" = "5 seconds forward";
 "7 days" = "7 days";
-"A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch." = "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch.";
+"A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly." = "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.";
 "AI calibration: only %d reliable anchor points — the calculated tempo stays." = "AI calibration: only %d reliable anchor points — the calculated tempo stays.";
 "AI mixes" = "AI mixes";
 "AI sync model" = "AI sync model";
@@ -157,6 +159,7 @@
 "Choose artist" = "Choose artist";
 "Choose how the app follows your device appearance." = "Choose how the app follows your device appearance.";
 "Choose output" = "Choose output";
+"Choose the place in the queue" = "Choose the place in the queue";
 "Choose the top folder of the USB stick. Songs go to Music/<Playlist>/ as .m4a with title, artist and cover, the same as Resona for Android. Only files Resona put there are moved or deleted. The PS5 does not show covers for USB music." = "Choose the top folder of the USB stick. Songs go to Music/<Playlist>/ as .m4a with title, artist and cover, the same as Resona for Android. Only files Resona put there are moved or deleted. The PS5 does not show covers for USB music.";
 "Choose which library sections sync from your YouTube Music account." = "Choose which library sections sync from your YouTube Music account.";
 "Choose…" = "Choose…";
@@ -360,6 +363,7 @@
 "Higher" = "Higher";
 "Hip-Hop" = "Hip-Hop";
 "History" = "History";
+"Hold next for 2× speed" = "Hold next for 2× speed";
 "Hold your iPad close to the music." = "Hold your iPad close to the music.";
 "Home" = "Home";
 "Home Feed" = "Home Feed";
@@ -376,6 +380,8 @@
 "In progress (%lld)" = "In progress (%lld)";
 "Include explicit" = "Include explicit";
 "Indie & alternative" = "Indie & alternative";
+"Insert" = "Insert";
+"Insert at position…" = "Insert at position…";
 "Install in Feather" = "Install in Feather";
 "Integrations" = "Integrations";
 "January" = "January";
@@ -387,6 +393,7 @@
 "June" = "June";
 "Karaoke word by word" = "Karaoke word by word";
 "Keep Listening" = "Keep Listening";
+"Keep playing after this song" = "Keep playing after this song";
 "Keep running" = "Keep running";
 "LRC files (line-synced)" = "LRC files (line-synced)";
 "Label" = "Label";
@@ -625,6 +632,8 @@
 "Podcast" = "Podcast";
 "Podcasts" = "Podcasts";
 "Pop" = "Pop";
+"Position" = "Position";
+"Position 1–%d" = "Position 1–%d";
 "Practice" = "Practice";
 "Preferences" = "Preferences";
 "Preload the next song" = "Preload the next song";
@@ -781,6 +790,7 @@
 "Smart downloads" = "Smart downloads";
 "Smooth" = "Smooth";
 "Smooth transitions and a jump straight to the drop." = "Smooth transitions and a jump straight to the drop.";
+"Soft pause and resume" = "Soft pause and resume";
 "Solid" = "Solid";
 "Song" = "Song";
 "Song count" = "Song count";
@@ -826,6 +836,7 @@
 "Stats" = "Stats";
 "Status" = "Status";
 "Stick" = "Stick";
+"Stop after this song" = "Stop after this song";
 "Storage" = "Storage";
 "Stories for %@ – tap to play" = "Stories for %@ – tap to play";
 "Stream" = "Stream";
@@ -836,6 +847,7 @@
 "Subscribed" = "Subscribed";
 "Suggestions" = "Suggestions";
 "Swipe Artwork to Skip" = "Swipe Artwork to Skip";
+"Swipe in the player to skip" = "Swipe in the player to skip";
 "Swipe left or right on the artwork in the full player to play the next or previous song." = "Swipe left or right on the artwork in the full player to play the next or previous song.";
 "Switches single lyrics effects off to find what causes a visual problem. The overlay shows the scroll offset, its target and retargets per second." = "Switches single lyrics effects off to find what causes a visual problem. The overlay shows the scroll offset, its target and retargets per second.";
 "Syllable-synced" = "Syllable-synced";
