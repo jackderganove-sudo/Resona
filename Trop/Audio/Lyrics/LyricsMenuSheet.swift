@@ -409,6 +409,28 @@ struct LyricsMenuSheet: View {
         if s.hasSuffix(".") { s.removeLast() }
         return s
     }
+
+    /// Round 15: the word animation of line-synced lyrics is estimated.
+    private var estimatedTimingRow: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "waveform.badge.magnifyingglass")
+                .font(.system(size: 18))
+                .foregroundStyle(settings.accentColor)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Word timing estimated")
+                    .font(.body)
+                    .foregroundStyle(.m3OnSurface)
+                Text("These lyrics only have line times; real word times are used as soon as a source has them.")
+                    .font(.footnote)
+                    .foregroundStyle(.m3OnSurfaceVariant)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 /// Type-a-number offset editor laid out like Metrolist's ShowOffsetDialog:
@@ -783,28 +805,6 @@ struct SearchLyricsSheet: View {
             }
             .padding(.vertical, 4)
         }
-    }
-
-    /// Round 15: the word animation of line-synced lyrics is estimated.
-    private var estimatedTimingRow: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "waveform.badge.magnifyingglass")
-                .font(.system(size: 18))
-                .foregroundStyle(settings.accentColor)
-                .frame(width: 26)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Word timing estimated")
-                    .font(.body)
-                    .foregroundStyle(.m3OnSurface)
-                Text("These lyrics only have line times; real word times are used as soon as a source has them.")
-                    .font(.footnote)
-                    .foregroundStyle(.m3OnSurfaceVariant)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
     }
 
     private func syncLabel(_ quality: LyricsQuality) -> LocalizedStringKey {
