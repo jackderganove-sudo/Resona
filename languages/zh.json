@@ -180,7 +180,6 @@
   "Percentage of track to play before scrobbling.": "播放歌曲达到此百分比后记录。",
   "Period": "时间段",
   "Persist Queue": "保持队列",
-  "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches.": "重新打开应用时恢复队列、随机播放和循环状态。",
   "Pin to Quick Picks": "置顶到快捷精选",
   "Play All": "全部播放",
   "Play Next": "下一首播放",
