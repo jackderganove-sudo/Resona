@@ -17,6 +17,7 @@ enum PlaybackQueue {
         guard !songs.isEmpty else { return }
         let index = min(max(startIndex, 0), songs.count - 1)
         let first = songs[index]
+        RadioNoRepeat.session = .init()  // a playlist/album ends any radio session
         NowPlaying.shared.setQueue(songs, startIndex: index)
         loggedTask(log, "\(context) failed") {
             try await PlaybackManager.shared.resolveAndPlay(videoId: first.videoId)
@@ -51,8 +52,11 @@ enum PlaybackQueue {
             guard let radio = try? await PersonalizationService.shared.fetchRadio(videoId: song.videoId, options: options),
                   radio.songs.count > 1 else { return }
             guard NowPlaying.shared.videoId == song.videoId else { return }
-            NowPlaying.shared.queueSongs = preservingArtists(radio.songs, over: NowPlaying.shared.queueSongs)
-            NowPlaying.shared.queueIndex = radio.currentIndex
+            // Round 15: radio without repeats.
+            RadioNoRepeat.startSession(seed: song.videoId)
+            let filtered = RadioNoRepeat.filterRadio(radio.songs, keepIndex: radio.currentIndex)
+            NowPlaying.shared.queueSongs = preservingArtists(filtered.songs, over: NowPlaying.shared.queueSongs)
+            NowPlaying.shared.queueIndex = filtered.index
         }
     }
 
@@ -70,8 +74,11 @@ enum PlaybackQueue {
             guard let radio = try? await PersonalizationService.shared.fetchRadio(videoId: song.videoId),
                   radio.songs.count > 1,
                   NowPlaying.shared.videoId == song.videoId else { return }
-            NowPlaying.shared.queueSongs = preservingArtists(radio.songs, over: NowPlaying.shared.queueSongs)
-            NowPlaying.shared.queueIndex = radio.currentIndex
+            // Round 15: radio without repeats.
+            RadioNoRepeat.startSession(seed: song.videoId)
+            let filtered = RadioNoRepeat.filterRadio(radio.songs, keepIndex: radio.currentIndex)
+            NowPlaying.shared.queueSongs = preservingArtists(filtered.songs, over: NowPlaying.shared.queueSongs)
+            NowPlaying.shared.queueIndex = filtered.index
         }
     }
 

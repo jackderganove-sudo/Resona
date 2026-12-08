@@ -465,6 +465,19 @@ final class SettingsStore {
         didSet { Self.defaults.set(autoplaySimilar, forKey: Keys.autoplaySimilar) }
     }
 
+    /// Round 15: radio without repeats (songs of the last hours / last songs are skipped).
+    var radioNoRepeat: Bool {
+        didSet { Self.defaults.set(radioNoRepeat, forKey: Keys.radioNoRepeat) }
+    }
+
+    var radioNoRepeatHours: Int {
+        didSet { Self.defaults.set(radioNoRepeatHours, forKey: Keys.radioNoRepeatHours) }
+    }
+
+    var radioNoRepeatSongs: Int {
+        didSet { Self.defaults.set(radioNoRepeatSongs, forKey: Keys.radioNoRepeatSongs) }
+    }
+
     var persistQueue: Bool {
         didSet { Self.defaults.set(persistQueue, forKey: Keys.persistQueue) }
     }
@@ -625,6 +638,9 @@ final class SettingsStore {
         static let glassStrength = "resona.glassStrength"
         static let showLyricsTranslation = "resona.showLyricsTranslation"
         static let autoplaySimilar = "settings.autoplaySimilar"
+        static let radioNoRepeat = "resona.radioNoRepeat"
+        static let radioNoRepeatHours = "resona.radioNoRepeatHours"
+        static let radioNoRepeatSongs = "resona.radioNoRepeatSongs"
         static let persistQueue = "settings.persistQueue"
         static let lastRadioStyle = "settings.lastRadioStyle"
         static let lastRadioLimit = "settings.lastRadioLimit"
@@ -719,6 +735,9 @@ final class SettingsStore {
         glassStrength = Self.load(Keys.glassStrength, default: 1.0)
         showLyricsTranslation = Self.load(Keys.showLyricsTranslation, default: true)
         autoplaySimilar = Self.load(Keys.autoplaySimilar, default: true)
+        radioNoRepeat = Self.load(Keys.radioNoRepeat, default: true)
+        radioNoRepeatHours = Self.load(Keys.radioNoRepeatHours, default: RadioNoRepeat.defaultHours)
+        radioNoRepeatSongs = Self.load(Keys.radioNoRepeatSongs, default: RadioNoRepeat.defaultSongs)
         persistQueue = Self.load(Keys.persistQueue, default: false)
         lastRadioStyle = Self.loadEnum(Keys.lastRadioStyle, default: .similar)
         lastRadioLimit = Self.load(Keys.lastRadioLimit, default: 25)

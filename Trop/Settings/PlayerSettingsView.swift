@@ -74,10 +74,19 @@ struct PlayerSettingsView: View {
             M3Section {
                 SettingsToggleRow("Autoplay Similar", icon: "infinity", isOn: $settings.autoplaySimilar)
                 SettingsToggleRow("Persist Queue", icon: "clock.arrow.circlepath", isOn: $settings.persistQueue)
+                SettingsToggleRow("Radio without repeats", icon: "dot.radiowaves.left.and.right", isOn: $settings.radioNoRepeat)
+                if settings.radioNoRepeat {
+                    SettingsStepperRow("Skip songs played in the last", value: Binding(
+                        get: { Double(settings.radioNoRepeatHours) }, set: { settings.radioNoRepeatHours = Int($0.rounded()) }
+                    ), in: 0...48, step: 1, format: { String(format: String(localized: "%d h"), Int($0)) })
+                    SettingsStepperRow("Skip the last songs played", value: Binding(
+                        get: { Double(settings.radioNoRepeatSongs) }, set: { settings.radioNoRepeatSongs = Int($0.rounded()) }
+                    ), in: 0...300, step: 10, format: { String(Int($0)) })
+                }
             } header: {
                 Text("Queue")
             } footer: {
-                Text("Persist Queue restores your queue, shuffle, and repeat state when the app relaunches.")
+                Text("Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns.")
             }
 
             M3Section {

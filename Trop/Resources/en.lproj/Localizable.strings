@@ -7,6 +7,7 @@
 "%@ subscribers" = "%@ subscribers";
 "%d episodes" = "%d episodes";
 "%d files could not be imported." = "%d files could not be imported.";
+"%d h" = "%d h";
 "%d lines" = "%d lines";
 "%d min" = "%d min";
 "%d minutes" = "%d minutes";
@@ -588,7 +589,7 @@
 "Percentage of track to play before scrobbling." = "Percentage of track to play before scrobbling.";
 "Period" = "Period";
 "Persist Queue" = "Persist Queue";
-"Persist Queue restores your queue, shuffle, and repeat state when the app relaunches." = "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches.";
+"Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns." = "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns.";
 "Personal" = "Personal";
 "Pin" = "Pin";
 "Pin to Quick Picks" = "Pin to Quick Picks";
@@ -641,6 +642,7 @@
 "Queue" = "Queue";
 "Queue is empty" = "Queue is empty";
 "Quick Picks" = "Quick Picks";
+"Radio without repeats" = "Radio without repeats";
 "Rating" = "Rating";
 "Re-sync" = "Re-sync";
 "Recap & listening time" = "Recap & listening time";
@@ -761,6 +763,8 @@
 "Skip" = "Skip";
 "Skip Segments" = "Skip Segments";
 "Skip non-music part" = "Skip non-music part";
+"Skip songs played in the last" = "Skip songs played in the last";
+"Skip the last songs played" = "Skip the last songs played";
 "Skips non-music parts of music videos, like talking intros, skits and long outros." = "Skips non-music parts of music videos, like talking intros, skits and long outros.";
 "Sleep" = "Sleep";
 "Sleep timer" = "Sleep timer";
