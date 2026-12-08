@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.27",
+          "buildVersion": "85",
+          "date": "2026-12-08T16:30:15Z",
+          "localizedDescription": "- docs: Runde 15 Punkt 1 (AMLL-TTML-DB) – Fortschritt und Angleichung\n- AMLL: body dur is the end of the last line, not the track length\n- AMLL: path of the Android twin in the header\n- Lyrics: AMLL TTML DB as provider (syllable-synced, CC0)\n- docs: Recherche Runde 14 (Ideen anderer Musik-Apps)",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.27/Resona.ipa",
+          "size": 38373982,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.26",
           "buildVersion": "84",
           "date": "2026-12-06T18:17:18Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.13/Resona.ipa",
           "size": 29328171,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.12",
-          "buildVersion": "70",
-          "date": "2026-11-02T16:37:34Z",
-          "localizedDescription": "- Fix: lastSeenKey nonisolated\n- Fix: OnboardingState.isExistingInstall nonisolated for unit tests\n- Fix: PlaybackErrorCenter.describe nonisolated (unit tests call it synchronously)\n- Stats (round 10 / ArchiveTune 15): listening statistics per period (minutes, plays, streak, top artists / songs / albums, time of day + listener type, weekdays), recap stories with artwork wall and count-up, share the summary as image, non-destructive undoable reset; tests\n- Home (round 10 / ArchiveTune 15): staggered genre tiles with their own shapes, 'Discover genres' on Home (daily pick), genre pages with colour header, featured cards for the first playlist shelf and the community shelf, more varied Quick Picks; tests\n- Player (round 10 / ArchiveTune 15): Editorial style (die-cut cover morphing squircle ↔ scalloped disc, serif headline, bento controls), Immersive style (full-screen canvas or turning cover disc), 'Blurred cover' background, rotate-cover switch, artist picker for several artists, codec + sample rate in the audio details, artwork placeholder; docs; tests\n- App (round 10 / ArchiveTune 15): 'What's new' after an update from the GitHub release notes (New / Improved / Fixed, all versions since the last seen one, also in Settings → About), first-launch onboarding with optional YouTube Music sign-in, update banner shows the sorted notes; tests\n- Queue (round 10 / ArchiveTune 15): YouTube recommendation chips replace the upcoming songs, 'Play next' moves the song (swipe right or row menu), multi-select with play next / remove, empty state; tests\n- Playback (round 10 / ArchiveTune 15): playback stream resolution before downloads, 'preload next song' switch, 'prevent audio interruptions' (mix with other apps, session + mpv consistent), SponsorBlock skip button mode + per-song switch in the player menu, visible playback error banner with cause hint and copyable details; tests",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.12/Resona.ipa",
-          "size": 29282708,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.26",
-      "versionDate": "2026-12-06T18:17:18Z",
-      "versionDescription": "- Docs: round 13 on the iPad (AI mixes, ArchiveTune 16.1 items 1–6, ONNX Runtime from NuGet, German texts), CI results; angleichung same as Resona-Android\n- Tests: raw string with \"#2\" needs ##; cover morph, tempo/pitch, sleep dial and EQ curve tests run on the main actor (their helpers live on main-actor types)\n- Test: missing bracket in the YouTube Music timed lyrics fixture\n- Download overview (round 13, like ArchiveTune 16.1) and German texts that only lived in the generated strings file\n- ONNX Runtime from Microsoft's signed NuGet package (local package Vendor/OnnxRuntime)\n- AI mixes: 180 s request timeout (thinking models took 65–80 s on Android)\n- Lyrics singer lanes (round 13, from ArchiveTune 16.1)\n- Lock screen buttons configurable (round 13, ArchiveTune 16.1's media actions as far as iOS allows)\n- Storage overview (round 13, like ArchiveTune 16.1): what Resona uses in total, a stacked bar by category (downloads, images, lyrics), legend with size and share, the device's free space – replaces the plain storage card in Download Settings\n- Equalizer: smooth response curve through the band points (round 13, like ArchiveTune 16.1) instead of straight segments; no overshoot past a band's value\n- Sleep timer as a dial (round 13, from ArchiveTune 16.1)\n- Tempo and pitch on the iPad (round 13, from ArchiveTune 16.1)\n- Crossfade in the style of a mix (round 13, curves from ArchiveTune 16.1's Smart Mix)\n- Lyrics from ArchiveTune 16.1 (round 13): synced YouTube Music lyrics, LRC.red, global or per-song offset\n- Mini player cover morphs into the player cover (round 13, like ArchiveTune 16.1)\n- AI mixes on the iPad, like Resona-Android (round 13)\n- Docs: angleichung round 13 (same as Resona-Android)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.26/Resona.ipa",
-      "size": 38351364,
+      "version": "0.8.27",
+      "versionDate": "2026-12-08T16:30:15Z",
+      "versionDescription": "- docs: Runde 15 Punkt 1 (AMLL-TTML-DB) – Fortschritt und Angleichung\n- AMLL: body dur is the end of the last line, not the track length\n- AMLL: path of the Android twin in the header\n- Lyrics: AMLL TTML DB as provider (syllable-synced, CC0)\n- docs: Recherche Runde 14 (Ideen anderer Musik-Apps)",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.27/Resona.ipa",
+      "size": 38373982,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
