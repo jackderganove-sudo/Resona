@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.28",
+          "buildVersion": "86",
+          "date": "2026-12-08T21:45:54Z",
+          "localizedDescription": "- docs: Runde 15 Punkt 2 (Wort-Animationen) – Fortschritt und Angleichung\n- Lyrics menu: estimated-timing row belongs to LyricsMenuSheet (build fix)\n- Lyrics: selectable word animation (Fill/Glow/Bounce/Wave/Off) + estimated word timing",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.28/Resona.ipa",
+          "size": 38385036,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.27",
           "buildVersion": "85",
           "date": "2026-12-08T16:30:15Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.14/Resona.ipa",
           "size": 29342340,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.13",
-          "buildVersion": "71",
-          "date": "2026-11-02T17:15:40Z",
-          "localizedDescription": "- Podcasts (round 10 / ArchiveTune 15): episode search on podcast pages; docs A8; tests\n- Library (round 10 / ArchiveTune 15): export playlists as CSV (share sheet, Excel-safe UTF-8), local music imported from the Files app with metadata and cover, playing offline like downloads; tests",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.13/Resona.ipa",
-          "size": 29328171,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.27",
-      "versionDate": "2026-12-08T16:30:15Z",
-      "versionDescription": "- docs: Runde 15 Punkt 1 (AMLL-TTML-DB) – Fortschritt und Angleichung\n- AMLL: body dur is the end of the last line, not the track length\n- AMLL: path of the Android twin in the header\n- Lyrics: AMLL TTML DB as provider (syllable-synced, CC0)\n- docs: Recherche Runde 14 (Ideen anderer Musik-Apps)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.27/Resona.ipa",
-      "size": 38373982,
+      "version": "0.8.28",
+      "versionDate": "2026-12-08T21:45:54Z",
+      "versionDescription": "- docs: Runde 15 Punkt 2 (Wort-Animationen) – Fortschritt und Angleichung\n- Lyrics menu: estimated-timing row belongs to LyricsMenuSheet (build fix)\n- Lyrics: selectable word animation (Fill/Glow/Bounce/Wave/Off) + estimated word timing",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.28/Resona.ipa",
+      "size": 38385036,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
