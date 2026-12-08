@@ -33,6 +33,9 @@ struct PlayerBackground: View {
     @State private var from: [RGB] = []
     @State private var to: [RGB] = []
     @State private var changedAt = Date.distantPast
+    /// Round 15: no canvas clip for this song (canvas style → animated cover).
+    @State private var canvasMissing = false
+    @State private var blurredCover: UIImage?
 
     private static let fadeDuration = 0.9
     /// Brightest pulse of a mesh blob (see `shade`).
@@ -40,17 +43,30 @@ struct PlayerBackground: View {
 
     var body: some View {
         let style = settings.playerBackgroundStyle.effective
-        // Moves only while music plays (round 11); static style never moves.
+        // Moves only while music plays (round 11); static style never moves;
+        // round 15: also still in Low Power Mode.
         let animate = style != .staticGradient && np.isPlaying && !reduceMotion && scenePhase == .active
+            && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        let wantsCover = style == .animatedCover || (style == .canvasGradient && canvasMissing)
+        let coverShown = wantsCover && blurredCover != nil
+        let pulsing = settings.playerBassPulse && animate
         ZStack {
-            if animate {
-                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            if animate && !coverShown {
+                TimelineView(.animation(minimumInterval: pulsing ? 1 / 60 : 1 / 30)) { context in
                     let date = context.date
                     mesh(colors: blended(at: date), time: date.timeIntervalSinceReferenceDate)
+                        // Round 15: bass pulse swells the gradient slightly (like Android's blobs).
+                        .scaleEffect(1 + 0.05 * bassPulse(pulsing))
                 }
             } else {
                 mesh(colors: target, time: 0)
                     .animation(.easeInOut(duration: Self.fadeDuration), value: target)
+            }
+
+            // Round 15: the slowly turning, blurred cover.
+            if coverShown, let blurredCover {
+                AnimatedCoverLayer(image: blurredCover, animate: animate, pulseKey: pulsing ? np.videoId : nil)
+                    .transition(.opacity)
             }
 
             // WCAG AA guard for white text (uniform, only when needed).
@@ -64,6 +80,7 @@ struct PlayerBackground: View {
                 Color.black.opacity(0.35)
             }
         }
+        .animation(.easeInOut(duration: Self.fadeDuration), value: coverShown)
         .ignoresSafeArea()
         .onAppear {
             to = target
@@ -77,17 +94,50 @@ struct PlayerBackground: View {
         .task(id: "\(np.videoId ?? "")|\(style.rawValue)|\(settings.canvasEnabled)") {
             guard style == .canvasGradient, settings.canvasEnabled, let videoId = np.videoId else {
                 canvasColors.stop()
+                canvasMissing = true
                 return
             }
+            // canvasMissing keeps its value while loading (no cover → gradient → cover flicker).
             let clip = await CanvasRepository.shared.canvasFor(
                 videoId: videoId, title: np.title, artist: np.artist, album: np.albumTitle.isEmpty ? nil : np.albumTitle
             )
             guard !Task.isCancelled, np.videoId == videoId else { return }
             if let clip {
+                canvasMissing = false
                 canvasColors.start(url: clip.url)
                 canvasColors.setActive(np.isPlaying && scenePhase == .active)
             } else {
                 canvasColors.stop()
+                canvasMissing = true
+            }
+        }
+        // Round 15: blurred cover, made once per artwork (only when shown).
+        .task(id: "\(np.thumbnailVersion)|\(wantsCover)") {
+            guard wantsCover, let image = np.thumbnailUIImage else { return }
+            let blurred = await Task.detached(priority: .utility) { BlurredCover.make(from: image) }.value
+            guard !Task.isCancelled else { return }
+            blurredCover = blurred
+        }
+        // Round 15: bass pulse — decode the song once more, silently, for its bass timeline.
+        .task(id: "\(np.videoId ?? "")|\(pulsing)") {
+            guard pulsing, let videoId = np.videoId else { return }
+            PlaybackClock.shared.retain()
+            defer {
+                PlaybackClock.shared.release()
+                BassPulse.shared.cancel(key: videoId)
+            }
+            var attempts = 0
+            while !Task.isCancelled, BassPulse.shared.timeline(for: videoId) == nil, attempts < 20 {
+                let player = PlayerController.shared
+                if player.currentVideoId == videoId, let source = player.currentSource?.path {
+                    BassPulse.shared.prepare(key: videoId, source: source)
+                    break
+                }
+                attempts += 1
+                try? await Task.sleep(for: .seconds(1))
+            }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3600))
             }
         }
         .onChange(of: target) { _, new in
@@ -96,6 +146,12 @@ struct PlayerBackground: View {
             to = new
             changedAt = now
         }
+    }
+
+    /// Current bass pulse 0…1 of the playing song (0 without a timeline).
+    private func bassPulse(_ pulsing: Bool) -> Double {
+        guard pulsing, let videoId = np.videoId else { return 0 }
+        return Double(BassPulse.shared.level(for: videoId, at: PlaybackClock.shared.now()))
     }
 
     /// Palette (canvas colours when available) with the user's brightness applied.
