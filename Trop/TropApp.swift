@@ -22,6 +22,8 @@ struct TropApp: App {
         Task { @MainActor in CrossfadeEngine.shared.start() }
         observePlaybackSettings()
         Task { await InnerTubeClient.tropShared.syncTropLocale() }
+        // AMLL TTML DB index (round 15): loaded / revalidated in the background.
+        Task.detached(priority: .utility) { await AMLLIndexStore.shared.warmUp() }
         Task { @MainActor in DiscordIntegration.shared.start() }
         Task { @MainActor in LastFMIntegration.shared.start() }
         #if DEBUG

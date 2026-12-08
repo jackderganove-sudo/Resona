@@ -93,7 +93,7 @@ struct LyricsMenuSheet: View {
         .task(id: np.videoId) {
             guard let id = np.videoId else { return }
             let lines = await LyricsService.shared.currentLines(videoId: id)
-            canAISync = !lines.isEmpty && LyricsQuality.of(lines) != .wordSynced
+            canAISync = !lines.isEmpty && LyricsQuality.of(lines) < .wordSynced
         }
         .sheet(isPresented: $showSyncSheet) {
             LyricsSyncSheet(videoId: np.videoId ?? "", songTitle: np.title)
@@ -780,6 +780,7 @@ struct SearchLyricsSheet: View {
 
     private func syncLabel(_ quality: LyricsQuality) -> LocalizedStringKey {
         switch quality {
+        case .syllableSynced: return "Syllable-synced"
         case .wordSynced: return "Word-synced"
         case .lineSynced: return "Line-synced"
         case .plain: return "Text only"

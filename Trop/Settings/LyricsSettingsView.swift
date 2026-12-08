@@ -172,6 +172,7 @@ struct LyricsSettingsView: View {
     /// Short hint under a provider's name.
     static func note(for id: String) -> LocalizedStringKey? {
         switch id {
+        case "amll": "Syllable-synced, hand-made by the community (CC0)"
         case "betterlyrics", "youlyplus": "Word-synced, incl. background vocals"
         case "spotify": "Requires Spotify sign-in"
         case "paxsenix": "Requires an API key (below)"
@@ -189,6 +190,7 @@ struct LyricsSettingsView: View {
 
     static func icon(for id: String) -> String {
         switch id {
+        case "amll": "textformat.characters"
         case "betterlyrics", "youlyplus": "text.word.spacing"
         case "spotify": "dot.radiowaves.left.and.right"
         case "youtube": "play.rectangle"

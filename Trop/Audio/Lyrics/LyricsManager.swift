@@ -21,8 +21,16 @@ final class LyricsSettings {
         if let data = UserDefaults.standard.data(forKey: orderKey),
            let decoded = try? JSONDecoder().decode([String].self, from: data),
            !decoded.isEmpty {
-            providerOrder = decoded + LyricsProviderRegistry.defaultOrder.filter { !decoded.contains($0) }
+            providerOrder = Self.mergedOrder(decoded)
         }
+    }
+
+    /// Saved order plus providers added since: AMLL (round 15) goes first,
+    /// other new providers are appended.
+    nonisolated static func mergedOrder(_ saved: [String]) -> [String] {
+        let missing = LyricsProviderRegistry.defaultOrder.filter { !saved.contains($0) }
+        let front = missing.filter { $0 == "amll" }
+        return front + saved + missing.filter { $0 != "amll" }
     }
 
     func saveProviderOrder(_ order: [String]) {
@@ -35,6 +43,7 @@ final class LyricsSettings {
 /// Registry of all available providers.
 enum LyricsProviderRegistry {
     static let all: [LyricsProvider] = [
+        AMLLProvider(),
         BetterLyricsProvider(),
         YouLyPlusProvider(),
         LRCLIBProvider(),
@@ -54,8 +63,9 @@ enum LyricsProviderRegistry {
         YouTubeMusicLyricsProvider()
     ]
 
-    /// Word-synced sources first, YouTube Music's plain text last.
+    /// Syllable- and word-synced sources first, YouTube Music's plain text last.
     static let defaultOrder: [String] = [
+        "amll",
         "betterlyrics",
         "youlyplus",
         "binimum",
@@ -141,7 +151,7 @@ actor LyricsManager {
         }
     }
 
-    /// Ranking: quality (word > line > text) first; a synced result for
+    /// Ranking: quality (syllable > word > line > text) first; a synced result for
     /// exactly this upload (video id) beats the original's lyrics of the
     /// same quality — and for remixes / edits / slowed even word-synced
     /// ones; title naming the version, matching duration and artist add a
@@ -199,7 +209,10 @@ actor LyricsManager {
         }
         guard !candidates.isEmpty else { throw LyricsError.notFound }
 
-        let results = await withTaskGroup(of: ProviderHit?.self) { group in
+        // AMLL is the only source of syllable-timed lyrics; an exact-upload
+        // word-synced hit may end the search early only once it answered.
+        let amllIndex = candidates.first { $0.provider.id == "amll" }?.index
+        let results = await withTaskGroup(of: (Int, ProviderHit?).self) { group in
             for (index, provider) in candidates {
                 group.addTask {
                     do {
@@ -214,18 +227,20 @@ actor LyricsManager {
                             return ProviderHit(order: index, lines: lines, providerName: provider.name, quality: quality,
                                                score: Self.score(quality: quality, order: index, candidate: candidate, query: query))
                         }
-                        return hits.max { $0.score < $1.score }
+                        return (index, hits.max { $0.score < $1.score })
                     } catch {
-                        return nil
+                        return (index, nil)
                     }
                 }
             }
             var collected: [ProviderHit] = []
-            for await item in group {
-                guard let item else { continue }
-                collected.append(item)
-                // Unbeatable: word-synced lyrics for exactly this upload.
-                if item.quality == .wordSynced, item.score >= 26 {
+            var amllDone = amllIndex == nil
+            for await (index, item) in group {
+                if index == amllIndex { amllDone = true }
+                if let item { collected.append(item) }
+                // Unbeatable: word-synced lyrics for exactly this upload, once AMLL answered.
+                if amllDone, let best = collected.max(by: { $0.score < $1.score }),
+                   best.quality >= .wordSynced, best.score >= Double(best.quality.rawValue) * 10 + 6 {
                     group.cancelAll()
                     break
                 }

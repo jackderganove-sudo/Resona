@@ -104,16 +104,34 @@ struct LyricLine: Identifiable, Equatable, Sendable, Codable {
     }
 }
 
-/// How good a lyrics result is: word-synced > line-synced > plain text.
+/// How good a lyrics result is: syllable-synced > word-synced > line-synced > plain text.
 enum LyricsQuality: Int, Comparable, Sendable {
     case plain = 0
     case lineSynced = 1
     case wordSynced = 2
+    /// Word-synced where words are split into timed syllables (AMLL, many
+    /// Apple TTMLs, char-timed CJK): round 15.
+    case syllableSynced = 3
 
     static func of(_ lines: [LyricLine]) -> LyricsQuality {
         guard lines.contains(where: { $0.startTime != nil }) else { return .plain }
         let wordLines = lines.filter { ($0.words?.count ?? 0) > 1 }.count
-        return wordLines * 2 >= lines.filter { $0.startTime != nil }.count ? .wordSynced : .lineSynced
+        guard wordLines * 2 >= lines.filter({ $0.startTime != nil }).count else { return .lineSynced }
+        return syllableJoins(lines) >= 3 ? .syllableSynced : .wordSynced
+    }
+
+    /// Timed parts that follow each other without a space, i.e. pieces of
+    /// one word (spaces belong to the preceding part).
+    static func syllableJoins(_ lines: [LyricLine]) -> Int {
+        var joins = 0
+        for line in lines {
+            guard let words = line.words, words.count > 1 else { continue }
+            for i in 0..<(words.count - 1) {
+                guard let last = words[i].text.last, let next = words[i + 1].text.first else { continue }
+                if !last.isWhitespace, !next.isWhitespace { joins += 1 }
+            }
+        }
+        return joins
     }
 
     static func < (a: LyricsQuality, b: LyricsQuality) -> Bool { a.rawValue < b.rawValue }

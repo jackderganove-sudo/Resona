@@ -973,5 +973,7 @@
   "%lld failed": "%lld failed",
   "Cancel all": "Cancel all",
   "Downloaded (%lld)": "Downloaded (%lld)",
-  "In progress (%lld)": "In progress (%lld)"
+  "In progress (%lld)": "In progress (%lld)",
+  "Syllable-synced": "Syllable-synced",
+  "Syllable-synced, hand-made by the community (CC0)": "Syllable-synced, hand-made by the community (CC0)"
 }
