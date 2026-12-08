@@ -42,8 +42,6 @@ enum AMLLMatching {
         "nightcore", "cover", "karaoke", "demo", "unplugged", "orchestral",
         "reverb", "inst", "off vocal", "tv size", "short",
     ]
-    /// Seconds that the TTML body length may differ from the song.
-    static let maxDurationDelta: Double = 6
     /// Timestamps may run past the end of the song by this much.
     static let endTolerance: Double = 3
 
@@ -200,13 +198,13 @@ enum AMLLMatching {
             .compactMap { parseTime(ns.substring(with: $0.range(at: 1))) }.max()
     }
 
-    /// The TTML fits the song: body length (when given) within 6 s, no
-    /// timestamp more than 3 s past the end. Unknown song length: accepted.
+    /// The TTML fits the song: neither the body end (AMLL writes the end of
+    /// the last line there, not the track length) nor any timestamp lies more
+    /// than 3 s past the end. Unknown song length: accepted.
     static func fitsDuration(_ ttml: String, duration: Double) -> Bool {
         guard duration > 0 else { return true }
-        if let body = bodyDuration(ttml), abs(body - duration) > maxDurationDelta { return false }
-        if let last = lastTimestamp(ttml), last > duration + endTolerance { return false }
-        return true
+        guard let end = [bodyDuration(ttml), lastTimestamp(ttml)].compactMap({ $0 }).max() else { return true }
+        return end <= duration + endTolerance
     }
 }
 
@@ -318,8 +316,8 @@ struct AMLLProvider: LyricsProvider {
                   AMLLMatching.fitsDuration(ttml, duration: query.duration) else { continue }
             let lines = TTMLLyricsParser.parse(ttml)
             guard !lines.isEmpty else { continue }
-            results.append(LyricsCandidate(lines: lines, title: entry.titles.first, artist: entry.artists.first,
-                                           duration: AMLLMatching.bodyDuration(ttml)))
+            // No duration: AMLL's body length is the end of the last line, not the track length.
+            results.append(LyricsCandidate(lines: lines, title: entry.titles.first, artist: entry.artists.first))
         }
         guard !results.isEmpty else { throw LyricsError.notFound }
         return results

@@ -80,7 +80,9 @@ final class AMLLMatchingTests: XCTestCase {
     func testDurationCheck() {
         XCTAssertTrue(AMLLMatching.fitsDuration(syllableTTML, duration: 30))
         XCTAssertTrue(AMLLMatching.fitsDuration(syllableTTML, duration: 0))
-        XCTAssertFalse(AMLLMatching.fitsDuration(syllableTTML, duration: 45))
+        // The body ends at 30 s (end of the last line, AMLL style): a longer song fits, a 25 s one not.
+        XCTAssertTrue(AMLLMatching.fitsDuration(syllableTTML, duration: 45))
+        XCTAssertFalse(AMLLMatching.fitsDuration(syllableTTML, duration: 25))
         let noBody = syllableTTML.replacingOccurrences(of: #" dur="0:30.000""#, with: "")
         XCTAssertFalse(AMLLMatching.fitsDuration(noBody, duration: 5))
         XCTAssertTrue(AMLLMatching.fitsDuration(noBody, duration: 20))
