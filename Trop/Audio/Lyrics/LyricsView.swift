@@ -462,7 +462,9 @@ struct LyricsView<ProgressSlider: View>: View {
 
     private func providerLabel(_ provider: String) -> some View {
         VStack(alignment: settings.lyricsAlignment.textAlignment.horizontal, spacing: 2) {
-            Text(provider == AILyricsSync.transcribedProviderName ? String(localized: "Lyrics transcribed with AI") : String(format: String(localized: "Lyrics from %@"), provider))
+            Text(provider == AILyricsSync.transcribedProviderName ? String(localized: "Lyrics transcribed with AI")
+                 : provider == LyricsService.ownVersionProvider ? String(localized: "Lyrics: your own version")
+                 : String(format: String(localized: "Lyrics from %@"), provider))
             if let note = tempoNote {
                 Text(note)
             }

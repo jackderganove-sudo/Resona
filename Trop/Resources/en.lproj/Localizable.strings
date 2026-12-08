@@ -30,6 +30,8 @@
 "15 s back / forward" = "15 s back / forward";
 "2010s" = "2010s";
 "30 days" = "30 days";
+"5 seconds back" = "5 seconds back";
+"5 seconds forward" = "5 seconds forward";
 "7 days" = "7 days";
 "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch." = "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch.";
 "AI calibration: only %d reliable anchor points — the calculated tempo stays." = "AI calibration: only %d reliable anchor points — the calculated tempo stays.";
@@ -248,6 +250,8 @@
 "Developer options hidden." = "Developer options hidden.";
 "Did you mean:" = "Did you mean:";
 "Disabled providers are skipped when fetching lyrics." = "Disabled providers are skipped when fetching lyrics.";
+"Discard" = "Discard";
+"Discard changes?" = "Discard changes?";
 "Discord" = "Discord";
 "Discord Rich Presence uses Discord's Social SDK. Token stays encrypted in Keychain." = "Discord Rich Presence uses Discord's Social SDK. Token stays encrypted in Keychain.";
 "Discover genres" = "Discover genres";
@@ -280,6 +284,7 @@
 "Each tap sets the start of the highlighted line to the current playback time and moves on to the next line. Use Undo or −2 s if you were off." = "Each tap sets the start of the highlighted line to the current playback time and moves on to the next line. Use Undo or −2 s if you were off.";
 "Early bird" = "Early bird";
 "Edit" = "Edit";
+"Edit lyrics" = "Edit lyrics";
 "Edit playlist" = "Edit playlist";
 "Edit search" = "Edit search";
 "Editorial" = "Editorial";
@@ -302,6 +307,8 @@
 "Explore" = "Explore";
 "Explore failed" = "Explore failed";
 "Export as CSV" = "Export as CSV";
+"Export as LRC…" = "Export as LRC…";
+"Export as TTML…" = "Export as TTML…";
 "Fans Also Like" = "Fans Also Like";
 "Fast (small, ~150 MB)" = "Fast (small, ~150 MB)";
 "Featured" = "Featured";
@@ -357,6 +364,7 @@
 "Idle" = "Idle";
 "Images" = "Images";
 "Immersive" = "Immersive";
+"Import LRC/TTML…" = "Import LRC/TTML…";
 "Import audio files (MP3, M4A, FLAC, WAV …) from the Files app. They play offline like downloads." = "Import audio files (MP3, M4A, FLAC, WAV …) from the Files app. They play offline like downloads.";
 "Import files" = "Import files";
 "Improved" = "Improved";
@@ -368,6 +376,7 @@
 "Integrations" = "Integrations";
 "January" = "January";
 "Jazz" = "Jazz";
+"Join next" = "Join next";
 "July" = "July";
 "Jump to the drop" = "Jump to the drop";
 "Jumped to the drop" = "Jumped to the drop";
@@ -401,6 +410,7 @@
 "Line only" = "Line only";
 "Line- and word-synced — needs a free Deezer login (below)" = "Line- and word-synced — needs a free Deezer login (below)";
 "Line-synced" = "Line-synced";
+"Lines" = "Lines";
 "Links" = "Links";
 "Listen again" = "Listen again";
 "Listen together" = "Listen together";
@@ -448,6 +458,7 @@
 "Lyrics options" = "Lyrics options";
 "Lyrics providers, alignment and romanization" = "Lyrics providers, alignment and romanization";
 "Lyrics transcribed with AI" = "Lyrics transcribed with AI";
+"Lyrics: your own version" = "Lyrics: your own version";
 "March" = "March";
 "Matching words to the lyrics…" = "Matching words to the lyrics…";
 "Maximum delay before scrobbling (30–360s)." = "Maximum delay before scrobbling (30–360s).";
@@ -485,6 +496,7 @@
 "New albums & singles" = "New albums & singles";
 "New builds are published on GitHub and in the app source for Feather: %@" = "New builds are published on GitHub and in the app source for Feather: %@";
 "New discoveries" = "New discoveries";
+"New line" = "New line";
 "New playlist" = "New playlist";
 "New releases" = "New releases";
 "Next" = "Next";
@@ -509,6 +521,7 @@
 "No listening data yet" = "No listening data yet";
 "No local music yet" = "No local music yet";
 "No lyrics found" = "No lyrics found";
+"No lyrics found in this file" = "No lyrics found in this file";
 "No lyrics text to align." = "No lyrics text to align.";
 "No match found" = "No match found";
 "No other output found yet" = "No other output found yet";
@@ -591,6 +604,7 @@
 "Play episodes from the top" = "Play episodes from the top";
 "Play mix" = "Play mix";
 "Play some music and your stats appear here." = "Play some music and your stats appear here.";
+"Play the song and tap when each line starts. ±10 ms moves the line you tapped last." = "Play the song and tap when each line starts. ±10 ms moves the line you tapped last.";
 "Playback" = "Playback";
 "Playback & Offline" = "Playback & Offline";
 "Player" = "Player";
@@ -660,6 +674,7 @@
 "Reset offset" = "Reset offset";
 "Reset statistics" = "Reset statistics";
 "Reset statistics?" = "Reset statistics?";
+"Reset to original" = "Reset to original";
 "Resona is up to date." = "Resona is up to date.";
 "Resona is using" = "Resona is using";
 "Results" = "Results";
@@ -777,6 +792,8 @@
 "Speakers" = "Speakers";
 "Sped up" = "Sped up";
 "Speed Dial" = "Speed Dial";
+"Split" = "Split";
+"Split before which word?" = "Split before which word?";
 "Split into several new playlists" = "Split into several new playlists";
 "Split playlist" = "Split playlist";
 "SponsorBlock" = "SponsorBlock";
@@ -839,6 +856,9 @@
 "TTML, often word-synced" = "TTML, often word-synced";
 "Tap" = "Tap";
 "Tap along with the song" = "Tap along with the song";
+"Tap when each word starts; the next line follows on its own. Tap a word to continue from there." = "Tap when each word starts; the next line follows on its own. Tap a word to continue from there.";
+"Tap: line starts" = "Tap: line starts";
+"Tap: word starts" = "Tap: word starts";
 "Tape" = "Tape";
 "Template" = "Template";
 "Tempo" = "Tempo";
@@ -925,6 +945,7 @@
 "Updates" = "Updates";
 "Use cellular data" = "Use cellular data";
 "Use default EQ" = "Use default EQ";
+"Use own version" = "Use own version";
 "Use suggestion" = "Use suggestion";
 "User Status" = "User Status";
 "User token" = "User token";
@@ -958,6 +979,7 @@
 "Word-synced" = "Word-synced";
 "Word-synced where available; AI sync and translation for the rest." = "Word-synced where available; AI sync and translation for the rest.";
 "Word-synced, incl. background vocals" = "Word-synced, incl. background vocals";
+"Words" = "Words";
 "Workout" = "Workout";
 "Works" = "Works";
 "Yesterday" = "Yesterday";
@@ -970,7 +992,9 @@
 "Your Spotify “Liked Songs” appear here." = "Your Spotify “Liked Songs” appear here.";
 "Your all-time favourites" = "Your all-time favourites";
 "Your daily discover" = "Your daily discover";
+"Your edited lyrics for this song" = "Your edited lyrics for this song";
 "Your own OpenRouter key; it is stored in the Keychain only. The lyrics lines of a song are sent to the chosen model to translate them into German. Costs depend on the model on your OpenRouter account." = "Your own OpenRouter key; it is stored in the Keychain only. The lyrics lines of a song are sent to the chosen model to translate them into German. Costs depend on the model on your OpenRouter account.";
+"Your own version is deleted and the lyrics are loaded from the sources again." = "Your own version is deleted and the lyrics are loaded from the sources again.";
 "Your queue is empty" = "Your queue is empty";
 "Your recap" = "Your recap";
 "Your recent searches will appear here." = "Your recent searches will appear here.";
