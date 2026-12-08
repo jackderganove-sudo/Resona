@@ -7,6 +7,7 @@
 "%@ subscribers" = "%@ 位订阅者";
 "%d episodes" = "%d episodes";
 "%d files could not be imported." = "%d files could not be imported.";
+"%d h" = "%d h";
 "%d lines" = "%d lines";
 "%d min" = "%d min";
 "%d minutes" = "%d minutes";
@@ -77,6 +78,7 @@
 "Always" = "Always";
 "Animated" = "Animated";
 "Animated artwork sources and cache" = "Animated artwork sources and cache";
+"Animated cover" = "Animated cover";
 "Animated gradient (canvas)" = "Animated gradient (canvas)";
 "Animated gradient (cover)" = "Animated gradient (cover)";
 "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on." = "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on.";
@@ -123,6 +125,7 @@
 "Background brightness" = "Background brightness";
 "Bass Boost" = "增强低音";
 "Bass Reducer" = "降低低音";
+"Bass pulse" = "Bass pulse";
 "Better with your own free login (below)" = "Better with your own free login (below)";
 "Bitrate" = "比特率";
 "Blur off" = "Blur off";
@@ -143,6 +146,7 @@
 "Cancel all" = "Cancel all";
 "Cancel download" = "Cancel download";
 "Canvas" = "画布";
+"Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically." = "Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically.";
 "Center" = "居中";
 "Changelog" = "Changelog";
 "Check for updates" = "Check for updates";
@@ -588,7 +592,7 @@
 "Percentage of track to play before scrobbling." = "播放歌曲达到此百分比后记录。";
 "Period" = "时间段";
 "Persist Queue" = "保持队列";
-"Persist Queue restores your queue, shuffle, and repeat state when the app relaunches." = "重新打开应用时恢复队列、随机播放和循环状态。";
+"Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns." = "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns.";
 "Personal" = "Personal";
 "Pin" = "Pin";
 "Pin to Quick Picks" = "置顶到快捷精选";
@@ -641,6 +645,7 @@
 "Queue" = "播放队列";
 "Queue is empty" = "队列为空";
 "Quick Picks" = "快捷精选";
+"Radio without repeats" = "Radio without repeats";
 "Rating" = "评分";
 "Re-sync" = "重新同步";
 "Recap & listening time" = "Recap & listening time";
@@ -761,6 +766,8 @@
 "Skip" = "Skip";
 "Skip Segments" = "跳过片段";
 "Skip non-music part" = "Skip non-music part";
+"Skip songs played in the last" = "Skip songs played in the last";
+"Skip the last songs played" = "Skip the last songs played";
 "Skips non-music parts of music videos, like talking intros, skits and long outros." = "跳过音乐视频中的非音乐部分，例如聊天式开场、短剧和较长的片尾。";
 "Sleep" = "睡眠";
 "Sleep timer" = "Sleep timer";
@@ -881,7 +888,6 @@
 "The AI returned no text." = "The AI returned no text.";
 "The audio could not be converted." = "The audio could not be converted.";
 "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”)." = "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”).";
-"The player background is always a colour gradient. Canvas: it follows the colours of the song's animated canvas (the video itself stays hidden); without a canvas the cover colours flow slowly. Pauses with the music and stays still when Reduce Motion is on. Text contrast is kept readable automatically." = "The player background is always a colour gradient. Canvas: it follows the colours of the song's animated canvas (the video itself stays hidden); without a canvas the cover colours flow slowly. Pauses with the music and stays still when Reduce Motion is on. Text contrast is kept readable automatically.";
 "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally." = "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally.";
 "The song is transcribed on this device (WhisperKit). Synced lyrics are kept and only their tempo and offset are fitted to this recording; if that doesn't fit, they are synced word by word." = "The song is transcribed on this device (WhisperKit). Synced lyrics are kept and only their tempo and offset are fitted to this recording; if that doesn't fit, they are synced word by word.";
 "The songs stay in the playlist and stream again when online." = "The songs stay in the playlist and stream again when online.";
