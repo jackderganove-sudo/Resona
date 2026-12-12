@@ -143,7 +143,7 @@ struct SleepTimerDialog: View {
                     timer.startUntilSongEnd()
                     dismiss()
                 } label: {
-                    Text("End of song")
+                    Text("Stop after this song")
                         .font(.m3(.labelLarge, weight: .regular))
                         .foregroundStyle(m3.onSurfaceVariant)
                         .padding(.horizontal, 24)

@@ -474,6 +474,21 @@ final class SettingsStore {
         didSet { Self.defaults.set(playerBassPulse, forKey: Keys.playerBassPulse) }
     }
 
+    /// Round 15: soft fade on pause/resume in ms (0 = off).
+    var playPauseFadeMs: Int {
+        didSet { Self.defaults.set(playPauseFadeMs, forKey: Keys.playPauseFadeMs) }
+    }
+
+    /// Round 15: swipe left/right anywhere in the player for next/previous.
+    var playerSwipeAnywhere: Bool {
+        didSet { Self.defaults.set(playerSwipeAnywhere, forKey: Keys.playerSwipeAnywhere) }
+    }
+
+    /// Round 15: holding the next button plays at double speed.
+    var holdNextFastForward: Bool {
+        didSet { Self.defaults.set(holdNextFastForward, forKey: Keys.holdNextFastForward) }
+    }
+
     /// Round 15: radio without repeats (songs of the last hours / last songs are skipped).
     var radioNoRepeat: Bool {
         didSet { Self.defaults.set(radioNoRepeat, forKey: Keys.radioNoRepeat) }
@@ -648,6 +663,9 @@ final class SettingsStore {
         static let showLyricsTranslation = "resona.showLyricsTranslation"
         static let autoplaySimilar = "settings.autoplaySimilar"
         static let playerBassPulse = "resona.playerBassPulse"
+        static let playPauseFadeMs = "resona.playPauseFadeMs"
+        static let playerSwipeAnywhere = "resona.playerSwipeAnywhere"
+        static let holdNextFastForward = "resona.holdNextFastForward"
         static let radioNoRepeat = "resona.radioNoRepeat"
         static let radioNoRepeatHours = "resona.radioNoRepeatHours"
         static let radioNoRepeatSongs = "resona.radioNoRepeatSongs"
@@ -746,6 +764,9 @@ final class SettingsStore {
         showLyricsTranslation = Self.load(Keys.showLyricsTranslation, default: true)
         autoplaySimilar = Self.load(Keys.autoplaySimilar, default: true)
         playerBassPulse = Self.load(Keys.playerBassPulse, default: false)
+        playPauseFadeMs = Self.load(Keys.playPauseFadeMs, default: 200)
+        playerSwipeAnywhere = Self.load(Keys.playerSwipeAnywhere, default: true)
+        holdNextFastForward = Self.load(Keys.holdNextFastForward, default: true)
         radioNoRepeat = Self.load(Keys.radioNoRepeat, default: true)
         radioNoRepeatHours = Self.load(Keys.radioNoRepeatHours, default: RadioNoRepeat.defaultHours)
         radioNoRepeatSongs = Self.load(Keys.radioNoRepeatSongs, default: RadioNoRepeat.defaultSongs)

@@ -3,6 +3,7 @@
 "%@ can't be played" = "%@ can't be played";
 "%@ free of %@ on this device" = "%@ free of %@ on this device";
 "%@ in music" = "%@ in music";
+"%@ left" = "%@ left";
 "%@ of %@" = "%@ of %@";
 "%@ subscribers" = "%@ 位订阅者";
 "%d episodes" = "%d episodes";
@@ -12,6 +13,7 @@
 "%d min" = "%d min";
 "%d minutes" = "%d minutes";
 "%d mixes with %d songs created – they are in your playlists." = "%d mixes with %d songs created – they are in your playlists.";
+"%d ms" = "%d ms";
 "%d offline tracks" = "%d offline tracks";
 "%d plays" = "%d plays";
 "%d plays, %d different songs" = "%d plays, %d different songs";
@@ -34,7 +36,7 @@
 "5 seconds back" = "5 seconds back";
 "5 seconds forward" = "5 seconds forward";
 "7 days" = "7 days";
-"A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch." = "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch.";
+"A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly." = "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.";
 "AI calibration: only %d reliable anchor points — the calculated tempo stays." = "AI calibration: only %d reliable anchor points — the calculated tempo stays.";
 "AI mixes" = "AI mixes";
 "AI sync model" = "AI sync model";
@@ -157,6 +159,7 @@
 "Choose artist" = "Choose artist";
 "Choose how the app follows your device appearance." = "选择应用如何跟随设备外观。";
 "Choose output" = "Choose output";
+"Choose the place in the queue" = "Choose the place in the queue";
 "Choose the top folder of the USB stick. Songs go to Music/<Playlist>/ as .m4a with title, artist and cover, the same as Resona for Android. Only files Resona put there are moved or deleted. The PS5 does not show covers for USB music." = "Choose the top folder of the USB stick. Songs go to Music/<Playlist>/ as .m4a with title, artist and cover, the same as Resona for Android. Only files Resona put there are moved or deleted. The PS5 does not show covers for USB music.";
 "Choose which library sections sync from your YouTube Music account." = "选择要从 YouTube Music 账户同步的资料库内容。";
 "Choose…" = "Choose…";
@@ -360,6 +363,7 @@
 "Higher" = "Higher";
 "Hip-Hop" = "嘻哈";
 "History" = "历史记录";
+"Hold next for 2× speed" = "Hold next for 2× speed";
 "Hold your iPad close to the music." = "请将 iPad 靠近音乐。";
 "Home" = "主页";
 "Home Feed" = "主页动态";
@@ -376,6 +380,8 @@
 "In progress (%lld)" = "In progress (%lld)";
 "Include explicit" = "包含成人内容";
 "Indie & alternative" = "独立与另类";
+"Insert" = "Insert";
+"Insert at position…" = "Insert at position…";
 "Install in Feather" = "Install in Feather";
 "Integrations" = "集成";
 "January" = "一月";
@@ -387,6 +393,7 @@
 "June" = "六月";
 "Karaoke word by word" = "Karaoke word by word";
 "Keep Listening" = "继续聆听";
+"Keep playing after this song" = "Keep playing after this song";
 "Keep running" = "Keep running";
 "LRC files (line-synced)" = "LRC files (line-synced)";
 "Label" = "标签";
@@ -625,6 +632,8 @@
 "Podcast" = "Podcast";
 "Podcasts" = "播客";
 "Pop" = "流行";
+"Position" = "Position";
+"Position 1–%d" = "Position 1–%d";
 "Practice" = "Practice";
 "Preferences" = "偏好设置";
 "Preload the next song" = "Preload the next song";
@@ -781,6 +790,7 @@
 "Smart downloads" = "Smart downloads";
 "Smooth" = "Smooth";
 "Smooth transitions and a jump straight to the drop." = "Smooth transitions and a jump straight to the drop.";
+"Soft pause and resume" = "Soft pause and resume";
 "Solid" = "纯色";
 "Song" = "Song";
 "Song count" = "Song count";
@@ -826,6 +836,7 @@
 "Stats" = "统计";
 "Status" = "状态";
 "Stick" = "Stick";
+"Stop after this song" = "Stop after this song";
 "Storage" = "Storage";
 "Stories for %@ – tap to play" = "Stories for %@ – tap to play";
 "Stream" = "串流";
@@ -836,6 +847,7 @@
 "Subscribed" = "已订阅";
 "Suggestions" = "Suggestions";
 "Swipe Artwork to Skip" = "滑动封面切歌";
+"Swipe in the player to skip" = "Swipe in the player to skip";
 "Swipe left or right on the artwork in the full player to play the next or previous song." = "在全屏播放器封面上向左或向右滑动，以播放上一首或下一首歌曲。";
 "Switches single lyrics effects off to find what causes a visual problem. The overlay shows the scroll offset, its target and retargets per second." = "Switches single lyrics effects off to find what causes a visual problem. The overlay shows the scroll offset, its target and retargets per second.";
 "Syllable-synced" = "Syllable-synced";

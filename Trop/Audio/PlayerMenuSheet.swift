@@ -193,6 +193,16 @@ struct PlayerMenuSheet: View {
     private var actionTiles: some View {
         M3ActionTileGrid(tiles: [
             M3ActionTile(icon: "dot.radiowaves.left.and.right", title: "Start Radio") { startRadio() },
+            // Round 15: stop after this song (toggle; same as the sleep timer's option).
+            M3ActionTile(icon: SleepTimer.shared.stopAtSongEnd ? "stop.circle.fill" : "stop.circle",
+                         title: SleepTimer.shared.stopAtSongEnd ? "Keep playing after this song" : "Stop after this song") {
+                if SleepTimer.shared.stopAtSongEnd {
+                    SleepTimer.shared.cancel()
+                } else {
+                    SleepTimer.shared.startUntilSongEnd()
+                }
+                dismiss()
+            },
             M3ActionTile(icon: "text.badge.plus", title: "Add to playlist") { showPlaylistPicker = true },
             M3ActionTile(icon: "link", title: "Copy Link") {
                 UIPasteboard.general.string = song.webUrl

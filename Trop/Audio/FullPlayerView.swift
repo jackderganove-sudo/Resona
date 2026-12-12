@@ -25,6 +25,9 @@ struct FullPlayerView: View {
 
     @State private var editingProgress: Double = 0
     @State private var isEditingSlider = false
+    /// Round 15: swipe anywhere — a swipe that ends on the artwork is handled there.
+    @State private var lastArtworkSwipe = Date.distantPast
+    @State private var swipeBlocked = false
     @State private var showLyrics = false
     /// "Most replayed" heatmap of the current song (nil = no data).
     @State private var heatmap: Heatmap?
@@ -153,6 +156,7 @@ struct FullPlayerView: View {
         // Off entirely while the side panel is open: even as a simultaneous
         // gesture it kept the List's swipe actions and drags from starting.
         .simultaneousGesture(collapseDrag, including: sidePanelMode && activePanel != nil ? .subviews : .all)
+        .simultaneousGesture(swipeAnywhere, including: sidePanelMode && activePanel != nil ? .subviews : .all)
         .onChange(of: collapseGestureLive) { _, live in
             // A competing gesture (artwork swipe, slider) can cancel the
             // drag without `onEnded`: the player then stayed shifted down
@@ -946,11 +950,43 @@ struct FullPlayerView: View {
                 guard settings.artworkSwipeNavigation else { return }
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
                 if value.translation.width < -60, np.hasNext {
+                    lastArtworkSwipe = Date()
                     np.playNext()
                     slideInArtwork(fromLeft: false)
                 } else if value.translation.width > 60, np.hasPrevious {
+                    lastArtworkSwipe = Date()
                     np.playPrevious()
                     slideInArtwork(fromLeft: true)
+                }
+            }
+    }
+
+    /// Round 15: swipe left/right anywhere in the player for next/previous
+    /// (Settings → Player). Only clearly horizontal swipes count, never while
+    /// seeking, in the lyrics or over an open side panel.
+    private var swipeAnywhere: some Gesture {
+        DragGesture(minimumDistance: 24, coordinateSpace: .global)
+            .onChanged { _ in
+                if isEditingSlider || showLyrics || (sidePanelMode && activePanel != nil) { swipeBlocked = true }
+            }
+            .onEnded { value in
+                let blocked = swipeBlocked
+                swipeBlocked = false
+                guard settings.playerSwipeAnywhere, !blocked, !isEditingSlider, !showLyrics,
+                      !(sidePanelMode && activePanel != nil) else { return }
+                let direction = QueueExtras.swipeDirection(
+                    dx: value.translation.width, dy: value.translation.height,
+                    velocityX: value.velocity.width, minDistance: 72, flingVelocity: 900
+                )
+                guard direction != 0 else { return }
+                // Let the artwork's own swipe (same touch) go first.
+                DispatchQueue.main.async {
+                    guard Date().timeIntervalSince(lastArtworkSwipe) > 0.4 else { return }
+                    if direction > 0, np.hasNext {
+                        np.playNext()
+                    } else if direction < 0, np.hasPrevious {
+                        np.playPrevious()
+                    }
                 }
             }
     }

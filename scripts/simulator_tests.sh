@@ -121,7 +121,10 @@ for t in ${ONLY_LIST[@]+"${ONLY_LIST[@]}"}; do ONLY+=("-only-testing:$t"); done
 xcodebuild test-without-building "${COMMON[@]}" -parallel-testing-enabled NO ${ONLY[@]+"${ONLY[@]}"} \
     -resultBundlePath "$OUT/Resona.xcresult" > "$OUT/logs/xcodebuild-test.log" 2>&1
 TEST_STATUS=$?
-grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" "$OUT/logs/xcodebuild-test.log" | head -120
+# Failures first and in full (the passed list got cut off and hid them).
+echo "passed: $(grep -cE "Test Case .*passed" "$OUT/logs/xcodebuild-test.log")"
+grep -E "Test Case .*failed|error:|\*\* TEST" "$OUT/logs/xcodebuild-test.log" | head -80
+grep -E "Test Case .*passed" "$OUT/logs/xcodebuild-test.log" | sed -E 's/^.*-\[//; s/\].*\(/ (/' | head -400
 kill -INT $VIDEO_PID 2>/dev/null; wait $VIDEO_PID 2>/dev/null
 
 step "Export screenshots"

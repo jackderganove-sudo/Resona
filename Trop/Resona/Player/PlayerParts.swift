@@ -232,6 +232,9 @@ struct PlaybackButtonGroup: View {
 
     private enum Slot { case previous, play, next }
     @State private var pressed: Slot?
+    /// Round 15: holding next plays at double speed while held.
+    @State private var holdTask: Task<Void, Never>?
+    @State private var holding = false
 
     var body: some View {
         GeometryReader { geo in
@@ -249,6 +252,7 @@ struct PlaybackButtonGroup: View {
         .padding(6)
         .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
         .animation(M3Motion.fastSpatial, value: pressed)
+        .sensoryFeedback(.impact(weight: .medium), trigger: holding) { _, now in now }
     }
 
     private func weights() -> [CGFloat] {
@@ -296,10 +300,28 @@ struct PlaybackButtonGroup: View {
     private func pressGesture(_ slot: Slot, enabled: Bool, action: @escaping () -> Void) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { _ in
-                if pressed != slot, enabled { pressed = slot }
+                if pressed != slot, enabled {
+                    pressed = slot
+                    if slot == .next, SettingsStore.shared.holdNextFastForward, holdTask == nil {
+                        holdTask = Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(500))
+                            guard !Task.isCancelled, pressed == .next else { return }
+                            holding = true
+                            PlayerController.shared.setHoldSpeed(true)
+                        }
+                    }
+                }
             }
             .onEnded { value in
                 defer { pressed = nil }
+                holdTask?.cancel()
+                holdTask = nil
+                if holding {
+                    // Held: back to normal speed, no skip.
+                    holding = false
+                    PlayerController.shared.setHoldSpeed(false)
+                    return
+                }
                 guard enabled, abs(value.translation.width) < 40, abs(value.translation.height) < 40 else { return }
                 action()
             }
