@@ -1,0 +1,129 @@
+# Runde 16 – Reste, iPad-Bugs, AutoEq, Lyrics außerhalb der App (iPad + Android)
+
+Gleiche Datei in beiden Repos (`Resona/docs/progress-runde16.md`,
+`Resona-Android/docs/progress-runde16.md`). Grundlage: „Offen nach Runde 15“ in
+`docs/progress-runde15.md` und die Top 10 in `docs/recherche-runde14.md` (Nr. 3 und 4).
+Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
+
+| Punkt | Inhalt | Stand |
+|---|---|---|
+| 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad-Video im Simulator-Lauf von Punkt 1 |
+| 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | in Arbeit |
+| 2 | AutoEq-Profile im EQ pro Gerät | in Arbeit |
+| 3 | Lyrics außerhalb der App | offen |
+
+## 0. Reste aus Runde 15
+
+### Android v1.0.20
+Veröffentlicht (Release auf GitHub, ntfy).
+
+### Stream-Ausweichweg mit gesperrtem BotGuard-Host (Pixel, eingeloggt)
+`root.sh net-block` für `www.google.com` und `www.gstatic.com`, danach `net-reset`
+(Regeln geprüft leer).
+
+- Der Fix aus Runde 15 greift: `BotGuardTokenGenerator` meldet den Netzfehler jetzt als
+  `PoTokenException`; im Log steht „Token engine network error (SocketException)
+  (login true) … trying the app's own clients (iOS first)“. Vorher brach die Wiedergabe
+  mit einer rohen IOException ab.
+- Die Ausweich-Clients selbst bekamen in diesem künstlichen Fall trotzdem nichts:
+  IOS/ANDROID_VR/WEB_REMIX/MWEB/WEB_CREATOR „Temporarily blocked“ (YouTube sperrt den
+  Song nach den vorherigen Fehlversuchen für einige Minuten), VISIONOS „UNPLAYABLE“
+  (Bot-Prüfung), WEB ohne passendes Format. Ergebnis: Der Ausweichweg wird erreicht,
+  aber ohne BotGuard verweigert YouTube die Alternativen – das ist keine App-Sache.
+- Nach dem Freigeben kam für einige Minuten bei allen gestreamten Songs „BotGuard request
+  was redirected more than 5 times“ (das Bild vom 08.12.); vom PC lieferte die
+  Challenge-Seite dabei 200. Danach spielte alles wieder – vorübergehend, auf YouTubes
+  Seite.
+
+### Bass-Puls: sichtbar und im Takt (Pixel, Bildschirmaufnahme)
+Aufnahmen mit `screenrecord` im Player (Hintergrund „Cover animiert“, Bass-Puls an bzw.
+aus), Auswertung der Randstreifen-Helligkeit gegen die Bass-Hüllkurve (150 Hz) der
+App-eigenen, gecachten Audiodatei. Videos und Einzelbilder blieben lokal und sind
+gelöscht.
+
+- **Sichtbar:** mit Puls schwankt der Rand um 2,0 Graustufen (Standardabweichung), ohne
+  Puls um 0,02; Korrelation mit der Bass-Hüllkurve 0,42 bzw. 0,14 (z = 6,0 gegen 2,8).
+  Die Videodatei mit Puls ist bei gleicher Länge doppelt so groß (mehr Bewegung).
+- **Warum es in Runde 15 „nicht zu sehen“ war:** dort lief die Messung im Lyrics-Bildschirm,
+  dessen Hintergrund bei Emil „Theme folgen“ ist (einfarbig). Der Player-Verlauf dahinter
+  lief und pulsierte unsichtbar weiter → behoben: verdeckt der Lyrics-Bildschirm den Player
+  ganz, steht der Verlauf still (Akku).
+- **Takt:** Die Korrelation hat genau eine scharfe Spitze (0,44), der Puls folgt also den
+  Bässen – aber zu früh. Mit gemessenem Aufnahmestart (Startverzögerung von
+  `screenrecord` per Benachrichtigungsleiste bestimmt: ~0,3 s) lag der Puls ~0,6 s vor dem
+  Schlag. Ursache: Der Bass-Prozessor läuft dem Lautsprecher um mehr als die
+  angenommenen 250 ms voraus (größerer AudioTrack-Puffer).
+- **Fix:** Jeder Bass-Wert trägt jetzt zusätzlich seine Songposition (Media3 übergibt sie
+  beim Flush der Audio-Prozessoren als `StreamMetadata.positionOffsetUs`). Alle 0,5 s
+  vergleicht der Meter sie mit `player.currentPosition` (das ExoPlayer aus den
+  AudioTrack-Zeitstempeln rechnet, inkl. Ausgabeweg) und nutzt die gemessene
+  Verzögerung, geglättet. Gilt auch für Bluetooth. Unit-Tests für die Zuordnung
+  Position → Verarbeitungszeit und die Glättung.
+- **Nachmessung mit dem Fix (Pixel, Lautsprecher):** gemessene Verzögerung 640–683 ms
+  (statt angenommener 250 ms). Neue Aufnahme: die beste Übereinstimmung mit der
+  Bass-Hüllkurve liegt 10 ms neben dem erwarteten Start (Korrelation 0,50, eine scharfe
+  Spitze) – der Puls sitzt auf dem Schlag. Rest-Unsicherheit ±0,1 s durch die
+  Startverzögerung von `screenrecord`.
+- **iPad:** liest den Bass-Wert schon seit Runde 15 an der Mediaposition (PlaybackClock),
+  ohne Latenzannahme. Neuer Simulator-Fall `-ResonaCrossfadeTest pulse`: Testsong mit
+  erfundenen, unregelmäßigen 60-Hz-Kicks, Puls an, Player offen; das CI-Skript nimmt den
+  Simulator auf. Eine DEBUG-Markierung oben links wechselt alle 0,25 s Medienzeit die
+  Farbe, so lässt sich jedes Videobild einer Songposition zuordnen.
+
+## 1. iPad-Bugs
+
+### Rote UI-Tests: Drop-Sprung und Lyrics-✕ – gemeinsame Ursache
+Der Drop-Knopf im Player hatte dasselbe Accessibility-Label wie sein Menüeintrag („Zum
+Drop springen“).
+
+- Der Test tippte deshalb den Knopf *hinter* dem Menü statt den Eintrag: Der erste Sprung
+  tat nichts, der zweite sprang von woanders aus – daher „landet an anderer Stelle“.
+- `dismissLeftoverMenu()` fand immer diesen Knopf, hielt ihn für ein offenes Menü und
+  tippte zum Schließen an den oberen Rand – das klappte den Player zu. Der folgende Tipp
+  auf den Kopf traf die Lyrics nicht mehr, darum „erscheint das ✕ nicht“.
+- Fix in der App: eigenes Label „Drop“ mit Hinweis „Tippen springt zum Drop, Halten zeigt
+  mehr“ (auch für VoiceOver eindeutiger). Fix im Test: Menü-Suche schließt den Knopf aus.
+
+### Crossfade Tiefpass/Hochpass
+MPVKit baut FFmpeg mit `--disable-filters` und einer kurzen Liste; `lowpass`, `highpass`
+und die Shelf-Filter fehlen, `firequalizer` ist dabei. Die Varianten laufen jetzt über
+`firequalizer` mit einer Verstärkungs-Formel (Butterworth 2. Ordnung als
+`gain`-Ausdruck), die während des Fades per `af-command` nachgeführt wird. Der
+Simulator-Lauf misst das mit einer stummen mpv-Instanz (ao=pcm, Sinustöne) gegen die
+berechnete Kurve (±3 dB).
+
+## 2. AutoEq-Profile (in Arbeit)
+
+- **Lizenz:** AutoEq (Jaakko Pasanen) steht komplett unter MIT, auch `results/` mit den
+  Messungen von oratory1990, crinacle, Innerfidelity, Rtings u. a. (geprüft 12.12.). Eintrag
+  in `CREDITS.md`; der Lizenztext liegt neben dem Bundle (`LICENSE-AutoEq.txt`). Kein
+  AutoEq-Code, nur die veröffentlichten Parameter.
+- **Bundle:** nur parametrisch, ein Profil pro Modell (die Quelle, die AutoEq in
+  `results/README.md` empfiehlt), eine Zeile je Modell: `Name|Quelle|Preamp|T fc gain q,…`.
+  6033 Modelle, 1,1 MB (375 KB gepackt), erzeugt mit `scripts/autoeq_bundle.py`
+  (Resona-Android). **Online:** optionale Suche im vollständigen `results/INDEX.md`
+  (~850 KB, einmal pro Sitzung) und Laden einzelner `ParametricEQ.txt`.
+- **Erkennung:** Beim Wechsel auf ein externes Ausgabegerät (Bluetooth/USB) ohne eigenes
+  AutoEq-Profil sucht ein unscharfer Namensvergleich das Modell (Füllwörter wie „LE_“,
+  „Wireless“, „(1A2B)“ fallen weg; Abkürzungen QC/MTW; Ziffern müssen gleich sein, sonst
+  wäre XM3 = XM4; Tippfehler kosten Punkte; Kopfhörer ≠ Earbuds). Treffer ab 0,7 →
+  Frage „AutoEq-Profil für <Modell> verwenden?“ mit „Verwenden“, „Nie für dieses Gerät“,
+  „Nicht jetzt“. Soundcore Space One → „Anker Soundcore Space One“ (oratory1990).
+- **Teil des EQ pro Gerät (Runde 12):** Profil und Stärke gehören zum EQ-Stand des
+  Ausgabegeräts und wechseln mit ihm. Im EQ-Bildschirm: aktuelles Profil mit Kurve,
+  Stärke 0–100 %, Preamp-Anzeige, Entfernen, Suche lokal und online.
+- **Preamp:** −(höchster Punkt der Gesamtkurve bei der gewählten Stärke), damit nichts
+  übersteuert; bei 100 % weicht er bei ≤ 5 % der Profile um mehr als 1 dB von AutoEqs
+  eigenem Wert ab (Test über jedes 25. Profil).
+- **Android:** eigener Media3-Audio-Prozessor (Biquad-Kaskade nach RBJ pro Kanal plus
+  Preamp-Verstärkung, ohne Profil durchgereicht) – unabhängig vom System-Equalizer und
+  von DynamicsProcessing, also auch mit Bit-genauer Ausgabe aus.
+- **iPad:** mpv-Filterkette `volume=<Preamp>dB,firequalizer=…gain_entry=…` – MPVKit hat
+  keine Biquad-Filter. Die Kurve wird auf einem 1/5-Oktav-Raster plus Mitten- und
+  −3-dB-Punkten jedes Filters abgetastet (Abweichung zur exakten Biquad-Kurve ≤ 0,12 dB,
+  mit FFmpeg auf dem PC gegengeprüft); firequalizer nimmt höchstens ~100 Einträge, das
+  größte Profil braucht weniger als 95 (Test).
+- **Tests:** Android 12, iPad 8 Unit-Tests mit gleichen Fällen: Bundle, Space One, gängige
+  BT-Namen (WH-1000XM5, LE_WH-1000XM4, Galaxy Buds2 Pro, MOMENTUM 4, AirPods Pro, Bose QC
+  Ultra), kein Treffer für Lautsprecher/Auto, XM3 ≠ XM4, Textformat, Filterformen,
+  Stärke, Preamp; Android zusätzlich die Verarbeitung im Prozessor gegen die Kurve.
