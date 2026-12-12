@@ -266,7 +266,13 @@ enum BassPulseVideoCase {
         let song = SongItem(videoId: "pulse-kicks", title: "Pulse test", artists: [YTArtist(name: "Resona Test", id: nil)],
                             duration: 40, thumbnailUrl: nil, isExplicit: false, musicVideoType: nil)
         PlaybackQueue.play([song], startIndex: 0, log: log, context: "PULSETEST")
+        // expandPlayer() does nothing until the mini player is up.
+        for _ in 0..<50 where !NowPlaying.shared.isBarPresented {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .milliseconds(500))
         AppRouter.shared.expandPlayer()
+        log.info("XFTEST pulse player expanded bar=\(NowPlaying.shared.isBarPresented)")
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? kicks.map { String(format: "%.3f", $0) }.joined(separator: "\n")
             .write(to: documents.appendingPathComponent("crossfade-pulse.kicks"), atomically: true, encoding: .utf8)
