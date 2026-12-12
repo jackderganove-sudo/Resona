@@ -197,6 +197,20 @@ else
     done
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     python3 scripts/analyze_crossfade.py "$OUT/crossfade/raw" "$OUT/crossfade" | tee "$OUT/crossfade/summary.md"
+    # Round 16: bass pulse on video (analysed on the PC: frames vs. kick times, see docs).
+    rm -f "$DATA/Documents/crossfade-pulse".*
+    mkdir -p "$OUT/pulse"
+    xcrun simctl launch "$UDID" "$BUNDLE_ID" -ResonaCrossfadeTest pulse -ResonaUITest >/dev/null
+    xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/pulse/pulse.mp4" > "$OUT/logs/pulse-video.log" 2>&1 &
+    PULSE_VIDEO_PID=$!
+    for _ in $(seq 1 90); do
+        [ -f "$DATA/Documents/crossfade-pulse.done" ] && break
+        sleep 1
+    done
+    kill -INT $PULSE_VIDEO_PID 2>/dev/null; wait $PULSE_VIDEO_PID 2>/dev/null || true
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    cp "$DATA/Documents/crossfade-pulse".kicks "$DATA/Documents/crossfade-pulse".done "$OUT/pulse/" 2>/dev/null \
+        || echo "no result for the pulse case" | tee -a "$OUT/crossfade/summary.md"
     # Round 16: the Rise/Filter sweep filter through MPVKit's own libavfilter.
     rm -f "$DATA/Documents/crossfade-filter".*
     xcrun simctl launch "$UDID" "$BUNDLE_ID" -ResonaCrossfadeTest filter -ResonaUITest >/dev/null

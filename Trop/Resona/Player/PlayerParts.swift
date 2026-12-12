@@ -57,6 +57,17 @@ struct PlayerBackground: View {
                     mesh(colors: blended(at: date), time: date.timeIntervalSinceReferenceDate)
                         // Round 15: bass pulse swells the gradient slightly (like Android's blobs).
                         .scaleEffect(1 + 0.05 * bassPulse(pulsing))
+                        #if DEBUG
+                        // Pulse video test: flips every 0.25 s of media time (maps video → song position).
+                        .overlay(alignment: .topLeading) {
+                            if TestMode.crossfadeCase == "pulse" {
+                                Rectangle()
+                                    .fill(Int(PlaybackClock.shared.now() * 4) % 2 == 0 ? Color.black : Color.white)
+                                    .frame(width: 60, height: 60)
+                                    .ignoresSafeArea()
+                            }
+                        }
+                        #endif
                 }
             } else {
                 mesh(colors: target, time: 0)

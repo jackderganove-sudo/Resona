@@ -401,11 +401,20 @@ final class ResonaUITests: XCTestCase {
     /// The elapsed time is the leftmost "m:ss" label (the right one can show the
     /// remaining time: 4:03 left of 5:00 was once read as "jumped to 243 s").
     private func elapsedSeconds() -> Int? {
-        let labels = app.staticTexts.allElementsBoundByIndex.compactMap { element -> (x: CGFloat, seconds: Int)? in
-            let parts = element.label.split(separator: ":")
-            guard parts.count == 2, let m = Int(parts[0]), m >= 0, let s = Int(parts[1]), parts[1].count == 2 else { return nil }
-            return (element.frame.minX, m * 60 + s)
+        // One snapshot of the whole tree: reading labels element by element failed when a
+        // time label re-rendered in between ("No matches found for Element at index …").
+        guard let root = try? app.snapshot() else { return nil }
+        var labels: [(x: CGFloat, seconds: Int)] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if node.elementType == .staticText {
+                let parts = node.label.split(separator: ":")
+                if parts.count == 2, let m = Int(parts[0]), m >= 0, let s = Int(parts[1]), parts[1].count == 2 {
+                    labels.append((node.frame.minX, m * 60 + s))
+                }
+            }
+            node.children.forEach(walk)
         }
+        walk(root)
         return labels.min(by: { $0.x < $1.x })?.seconds
     }
 

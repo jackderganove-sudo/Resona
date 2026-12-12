@@ -1515,7 +1515,8 @@ extension PlayerController {
     func updateCrossfadeFilter(_ filter: CrossfadeFilter, onInstance handle: OpaquePointer) {
         let expression = filter.gainExpression
         mpvAccessQueue.async {
-            _ = ["af-command", "xfade", "gain", expression].withUnsafeCArg { mpv_command(handle, $0) }
+            // Target = the filter inside the lavfi graph; without it mpv answers "error running command".
+            _ = ["af-command", "xfade", "gain", expression, "firequalizer"].withUnsafeCArg { mpv_command(handle, $0) }
         }
     }
 

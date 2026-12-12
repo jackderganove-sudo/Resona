@@ -93,6 +93,7 @@ jobs:
           path: |
             build/test-output/screenshots
             build/test-output/crossfade
+            build/test-output/pulse
             build/test-output/logs
             build/test-output/test-summary.json
             build/test-output/test-list.json

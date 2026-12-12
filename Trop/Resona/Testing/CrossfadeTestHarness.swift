@@ -32,6 +32,10 @@ enum CrossfadeTestHarness {
     private static func run(_ testCase: String) async {
         let log = Log.player
         log.info("XFTEST start case=\(testCase)")
+        if testCase == "pulse" {
+            await BassPulseVideoCase.run()
+            return
+        }
         if testCase == "filter" {
             let report = await Task.detached { CrossfadeFilterProbe.run() }.value
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -204,7 +208,7 @@ enum CrossfadeFilterProbe {
                 // The graph may not exist yet at the first audio reconfig: retry until
                 // playback-restart, then unpause either way.
                 if !commandSent, let command {
-                    let rc = ["af-command", "xfade", "gain", command.gainExpression].withUnsafeCArg { mpv_command(mpv, $0) }
+                    let rc = ["af-command", "xfade", "gain", command.gainExpression, "firequalizer"].withUnsafeCArg { mpv_command(mpv, $0) }
                     let last = event.pointee.event_id == MPV_EVENT_PLAYBACK_RESTART
                     if rc >= 0 || last {
                         commandSent = true
@@ -236,4 +240,75 @@ enum CrossfadeFilterProbe {
         return (10 * log10(max(power, 1e-12) / (32_768.0 * 32_768.0)), error)
     }
 }
+/// Round 16: bass pulse in the simulator video. A test song with irregular, invented
+/// 60 Hz kicks plays with the pulse on and the full player open; the CI script records
+/// the simulator screen. A DEBUG marker (top left, see PlayerBackground) flips every
+/// 0.25 s of media time, so the video can be mapped to the song position exactly.
+/// The kick times go to Documents/crossfade-pulse.kicks.
+@MainActor
+enum BassPulseVideoCase {
+    static func run() async {
+        let log = Log.player
+        try? await Task.sleep(for: .seconds(3))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pulse-kicks.wav")
+        let kicks = writeKicks(to: url, seconds: 40)
+        TestMode.localOverride["pulse-kicks"] = url
+
+        let settings = SettingsStore.shared
+        settings.crossfadeSeconds = 0
+        settings.playerBassPulse = true
+        settings.playerBackgroundStyle = .dynamic
+        settings.playerVolume = 1
+        let song = SongItem(videoId: "pulse-kicks", title: "Pulse test", artists: [YTArtist(name: "Resona Test", id: nil)],
+                            duration: 40, thumbnailUrl: nil, isExplicit: false, musicVideoType: nil)
+        PlaybackQueue.play([song], startIndex: 0, log: log, context: "PULSETEST")
+        AppRouter.shared.expandPlayer()
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? kicks.map { String(format: "%.3f", $0) }.joined(separator: "\n")
+            .write(to: documents.appendingPathComponent("crossfade-pulse.kicks"), atomically: true, encoding: .utf8)
+        // Timeline decode + 25 s of playback.
+        let start = CACurrentMediaTime()
+        while CACurrentMediaTime() - start < 32 {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        let ready = BassPulse.shared.timeline(for: "pulse-kicks") != nil
+        log.info("XFTEST done case=pulse timeline=\(ready)")
+        try? "timeline=\(ready)\n".write(to: documents.appendingPathComponent("crossfade-pulse.done"), atomically: true, encoding: .utf8)
+    }
+
+    /// Quiet 60 Hz bed with 120 ms kicks at irregular (seeded) gaps of 0.35–1.2 s.
+    static func writeKicks(to url: URL, seconds: Double, rate: Int = 11_025) -> [Double] {
+        var kicks: [Double] = []
+        var seed: UInt64 = 0x5EED
+        var t = 1.0
+        while t < seconds - 1 {
+            kicks.append(t)
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            t += 0.35 + Double(seed >> 33) / Double(1 << 31) * 0.85
+        }
+        let count = Int(Double(rate) * seconds)
+        var samples = [Int16](repeating: 0, count: count)
+        var k = 0
+        for i in 0..<count {
+            let time = Double(i) / Double(rate)
+            while k + 1 < kicks.count, time >= kicks[k + 1] { k += 1 }
+            let since = time - kicks[k]
+            let kick = since >= 0 && since < 0.12 ? 0.9 * exp(-since * 12) : 0
+            let amp = 0.06 + kick
+            samples[i] = Int16(max(-1, min(1, amp * sin(2 * Double.pi * 60 * time))) * 32767)
+        }
+        var data = Data()
+        func append<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: Array("RIFF".utf8)); append(UInt32(36 + count * 2).littleEndian)
+        data.append(contentsOf: Array("WAVEfmt ".utf8)); append(UInt32(16).littleEndian)
+        append(UInt16(1).littleEndian); append(UInt16(1).littleEndian)
+        append(UInt32(rate).littleEndian); append(UInt32(rate * 2).littleEndian)
+        append(UInt16(2).littleEndian); append(UInt16(16).littleEndian)
+        data.append(contentsOf: Array("data".utf8)); append(UInt32(count * 2).littleEndian)
+        samples.withUnsafeBytes { data.append(contentsOf: $0) }
+        try? data.write(to: url)
+        return kicks
+    }
+}
 #endif
+
