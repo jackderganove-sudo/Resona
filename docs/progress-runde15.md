@@ -108,12 +108,18 @@ CPU fest auf 60 % (policy0 1536 MHz, policy2 1920 MHz, policy6 2323 MHz), 20 s p
 | quer | Canvas | geschätzt | wave | 0.00 % | 0/1704 | 8/11 ms |
 | quer | Cover animiert + Bass-Puls | echt | fill | 0.00 % | 0/1718 | 9/11 ms |
 | quer | Cover animiert + Bass-Puls | echt | glow | 0.00 % | 0/1701 | 9/11 ms |
+| quer | Cover animiert + Bass-Puls | echt | bounce | 0.00 % | 0/1689 | 8/11 ms |
+| quer | Cover animiert + Bass-Puls | echt | wave | 0.00 % | 0/1691 | 8/11 ms |
+| quer | Cover animiert + Bass-Puls | – | off | 0.12 % | 2/1684 | 8/11 ms |
+| quer | Cover animiert + Bass-Puls | geschätzt | fill | 0.00 % | 0/1696 | 8/11 ms |
+| quer | Cover animiert + Bass-Puls | geschätzt | glow | 0.06 % | 1/1694 | 8/11 ms |
+| quer | Cover animiert + Bass-Puls | geschätzt | bounce | 0.00 % | 0/1713 | 8/11 ms |
+| quer | Cover animiert + Bass-Puls | geschätzt | wave | 0.00 % | 0/1696 | 8/11 ms |
 
-**Ergebnis:** 29 von 36 Varianten gemessen, alle ≤ 0,18 % janky (Ziel ≤ 0,5 %), 99. Perzentil
-höchstens 17 ms hochkant, 11 ms quer – keine Optimierung nötig. Nach der 29. Variante fiel
-das Pixel aus dem WLAN; die 7 fehlenden Varianten (quer + Cover animiert: bounce, wave, aus
-mit echten Wortzeiten, alle vier Stile mit geschätzten) werden nachgemessen, sobald es
-wieder erreichbar ist. Dieselbe Kombination mit fill und glow lag bei 0,00 %.
+**Ergebnis:** alle 36 Varianten ≤ 0,18 % janky (Ziel ≤ 0,5 %), 99. Perzentil höchstens
+17 ms hochkant, 12 ms quer – keine Optimierung nötig. Die 7 Varianten „quer + Cover
+animiert“ (bounce/wave/aus echt, alle vier geschätzt) wurden am selben Abend nachgemessen,
+nachdem das Pixel kurz aus dem WLAN gefallen war.
 
 Songtext-Screenshots nur lokal (`build/device-tests-r15/private/`), nicht in docs/.
 <!-- device-tests-r15:end -->
@@ -188,7 +194,6 @@ Songtext-Screenshots nur lokal (`build/device-tests-r15/private/`), nicht in doc
 
 ## Offen nach Runde 15
 
-- Pixel: die 7 fehlenden gfxinfo-Varianten (siehe Punkt 2) nachmessen.
 - Pixel: Bass-Puls sichtbar prüfen (Einstellung „Cover animiert“ + „Bass-Puls“ ließ sich
   setzen, die Performance ist gemessen; der Blick auf das Pulsieren selbst fehlt noch).
 - Pixel: Stream-Fallback eingeloggt mit gesperrtem BotGuard-Host (`root.sh net-block`)
