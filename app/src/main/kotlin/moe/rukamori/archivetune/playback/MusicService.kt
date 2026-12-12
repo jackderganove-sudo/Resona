@@ -1350,6 +1350,10 @@ class MusicService :
                     )
             }
         castPlaybackRepository = CastPlaybackRepositoryLocator.get(this)
+        // Resona round 16: the bass pulse measures its delay against the position the speaker plays.
+        moe.rukamori.archivetune.resona.ResonaBassMeter.positionProvider = {
+            if (::player.isInitialized && player.isPlaying) player.currentPosition else null
+        }
         player =
             castPlaybackRepository
                 .createPlayer(
@@ -9354,6 +9358,7 @@ class MusicService :
 
     override fun onDestroy() {
         isServiceDestroyed = true
+        moe.rukamori.archivetune.resona.ResonaBassMeter.positionProvider = null
         persistentQueueRestoreJob?.cancel()
         persistentQueueRestoreJob = null
         binder.release()

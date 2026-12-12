@@ -9,6 +9,7 @@ package moe.rukamori.archivetune.playback
 
 import android.os.SystemClock
 import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
@@ -82,6 +83,8 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
         val bass = moe.rukamori.archivetune.resona.ResonaBassMeter.enabled
         val bassStartMs = if (bass) SystemClock.elapsedRealtime() else 0L
         val sampleRate = format.sampleRate
+        // Song position of this buffer's first frame (from the sink's flush), −1 = unknown.
+        val bassMediaStartMs = if (bassMediaStartUs >= 0L) bassMediaStartUs / 1000L + framesSinceFlush * 1000L / sampleRate.coerceAtLeast(1) else -1L
         var monoSum = 0f
         var frameIndex = 0L
         if (format.encoding == C.ENCODING_PCM_16BIT) {
@@ -94,7 +97,10 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
                 if (bass) monoSum += sample
                 channel = if (channel + 1 == channelCount) 0 else channel + 1
                 if (bass && channel == 0) {
-                    bassEnvelope.feed(monoSum / channelCount, sampleRate, bassStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1))
+                    bassEnvelope.feed(
+                        monoSum / channelCount, sampleRate, bassStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1),
+                        if (bassMediaStartMs >= 0L) bassMediaStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1) else -1L,
+                    )
                     monoSum = 0f
                     frameIndex++
                 }
@@ -108,18 +114,34 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
                 if (bass) monoSum += sample
                 channel = if (channel + 1 == channelCount) 0 else channel + 1
                 if (bass && channel == 0) {
-                    bassEnvelope.feed(monoSum / channelCount, sampleRate, bassStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1))
+                    bassEnvelope.feed(
+                        monoSum / channelCount, sampleRate, bassStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1),
+                        if (bassMediaStartMs >= 0L) bassMediaStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1) else -1L,
+                    )
                     monoSum = 0f
                     frameIndex++
                 }
             }
         }
         inputBuffer.position(inputBuffer.limit())
+        framesSinceFlush += remaining / (channelCount * (if (format.encoding == C.ENCODING_PCM_16BIT) Short.SIZE_BYTES else Float.SIZE_BYTES))
         output.flip()
         updateLevel(sumSquares, sampleCount, channelCount, format.sampleRate)
     }
 
+    // Round 16: song position for the bass pulse's delay measurement.
+    private var bassMediaStartUs = -1L
+    private var framesSinceFlush = 0L
+
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        super.onFlush(streamMetadata)
+        bassMediaStartUs = streamMetadata.positionOffsetUs
+        framesSinceFlush = 0L
+    }
+
     override fun onReset() {
+        bassMediaStartUs = -1L
+        framesSinceFlush = 0L
         requestedFilter = SmartMixFilter.None
         appliedMode = SmartMixFilterMode.NONE
         appliedCutoffHz = 0f

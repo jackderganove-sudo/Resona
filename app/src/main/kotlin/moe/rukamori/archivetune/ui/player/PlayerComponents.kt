@@ -4016,6 +4016,9 @@ fun PlayerBackground(
     playerCustomBlur: Float,
     playerCustomContrast: Float,
     playerCustomBrightness: Float,
+    // Resona round 16: the lyrics screen covers the player completely → the gradient
+    // stops moving (and the bass pulse stops measuring) behind it.
+    covered: Boolean = false,
 ) {
     val effectiveBlurRadius = blurRadius.coerceIn(0f, PlayerBackgroundMaxBlurRadius)
     val shouldApplyBlur = !disableBlur && effectiveBlurRadius > 0f
@@ -4038,7 +4041,7 @@ fun PlayerBackground(
         moe.rukamori.archivetune.resona.ResonaGradientBackground(
             mediaId = mediaMetadata?.id,
             coverColors = gradientColors,
-            isPlaying = resonaPlaying,
+            isPlaying = resonaPlaying && !covered,
             coverUrl = mediaMetadata?.thumbnailUrl,
         )
         return

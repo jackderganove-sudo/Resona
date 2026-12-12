@@ -942,6 +942,11 @@ fun BottomSheetPlayer(
                 sheetProgress = { state.progress },
             )
         }
+    // Resona round 16: lyrics fully open → the player's gradient behind them rests
+    // (it moved every frame, with the bass pulse measuring, although nothing showed).
+    val resonaLyricsCoverPlayer by remember(playerArtworkMorph) {
+        androidx.compose.runtime.derivedStateOf { isLyricsScreenVisible && playerArtworkMorph.lyricsProgress.value >= 0.999f }
+    }
     val openQueue =
         remember(state, queueViewModel) {
             {
@@ -1288,6 +1293,7 @@ fun BottomSheetPlayer(
                     playerCustomBlur = playerCustomBlur,
                     playerCustomContrast = playerCustomContrast,
                     playerCustomBrightness = playerCustomBrightness,
+                    covered = resonaLyricsCoverPlayer,
                 )
             }
 

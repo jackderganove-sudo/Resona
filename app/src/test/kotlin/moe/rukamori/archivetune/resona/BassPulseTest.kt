@@ -94,4 +94,27 @@ class BassPulseTest {
         assertEquals(255, row[7])
         assertTrue(row[3] in 1..254 && row[4] in 1..254)
     }
+
+    @Test
+    fun processedAtMapsSongPositionToProcessingTime() {
+        // Processed in a burst: song 10.000–10.500 s handled at wall clock 5000–5500 ms.
+        val env = BassEnvelope()
+        val frames = rate / 2
+        for (i in 0 until frames) env.feed(0.1f, rate, 5_000L + i * 1000L / rate, 10_000L + i * 1000L / rate)
+        assertEquals(5_200.0, env.processedAt(10_200L)!!.toDouble(), 11.0)
+        assertEquals(null, env.processedAt(12_000L))   // not processed (yet)
+        assertEquals(null, env.processedAt(9_000L))    // older than the ring / other song
+        val unknown = BassEnvelope()
+        repeat(frames) { unknown.feed(0.1f, rate, 5_000L + it * 1000L / rate) }
+        assertEquals(null, unknown.processedAt(10_200L))
+    }
+
+    @Test
+    fun latencySmoothingFollowsMeasurement() {
+        var latency = ResonaBassMeter.LATENCY_MS
+        repeat(12) { latency = ResonaBassMeter.nextLatency(latency, 880L) }
+        assertEquals(880.0, latency.toDouble(), 20.0)
+        // Small jitter moves it only a little.
+        assertEquals(884L, ResonaBassMeter.nextLatency(880L, 900L))
+    }
 }

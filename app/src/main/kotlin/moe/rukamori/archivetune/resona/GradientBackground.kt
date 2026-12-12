@@ -355,7 +355,7 @@ fun ResonaGradientBackground(
                 if (n == 50) {
                     android.util.Log.i(
                         "ResonaBass",
-                        "level mean=%.3f peak=%.3f active=%d/50 lead=%sms".format(sum / n, peak, nonZero, ResonaBassMeter.leadMs(now)),
+                        "level mean=%.3f peak=%.3f active=%d/50 lead=%sms latency=%dms".format(sum / n, peak, nonZero, ResonaBassMeter.leadMs(now), ResonaBassMeter.latencyMs),
                     )
                     n = 0; sum = 0f; peak = 0f; nonZero = 0
                 }
