@@ -8,6 +8,8 @@
 //    skip             manual "next" in the middle of a 3 s fade
 //    pause            pause for 2 s in the middle of a 3 s fade
 //    off              crossfade off (normal song change)
+//    filter           round 16: the Rise/Filter sweep filter through MPVKit's own
+//                     libavfilter (ao=pcm decode of sine tones, level in dB)
 //  Three 60 s sine tones (440 / 660 / 880 Hz) are generated as WAV files
 //  and played through the normal queue/playback path (mpv ao=null, real
 //  time). Every 10 ms position, volume, pause/idle and file of BOTH mpv
@@ -18,6 +20,7 @@
 #if DEBUG
 import Foundation
 import QuartzCore
+import Libmpv
 
 @MainActor
 enum CrossfadeTestHarness {
@@ -29,6 +32,14 @@ enum CrossfadeTestHarness {
     private static func run(_ testCase: String) async {
         let log = Log.player
         log.info("XFTEST start case=\(testCase)")
+        if testCase == "filter" {
+            let report = await Task.detached { CrossfadeFilterProbe.run() }.value
+            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? report.write(to: documents.appendingPathComponent("crossfade-filter.txt"), atomically: true, encoding: .utf8)
+            try? "done".write(to: documents.appendingPathComponent("crossfade-filter.done"), atomically: true, encoding: .utf8)
+            log.info("XFTEST done case=filter")
+            return
+        }
         // Give mpv a moment to come up.
         try? await Task.sleep(for: .seconds(3))
 
@@ -117,6 +128,112 @@ enum CrossfadeTestHarness {
             .write(to: meta, atomically: true, encoding: .utf8)
         log.info("XFTEST done case=\(testCase) rows=\(rows.count) file=\(csv.path)")
         try? "done".write(to: documents.appendingPathComponent("crossfade-\(testCase).done"), atomically: true, encoding: .utf8)
+    }
+}
+/// Round 16: decodes sine tones through a silent mpv instance (ao=pcm) with the
+/// crossfade filter and measures the level, so the CI shows whether MPVKit's FFmpeg
+/// accepts the filter, attenuates as computed and takes the runtime cutoff command.
+enum CrossfadeFilterProbe {
+    nonisolated static func run() -> String {
+        let tmp = FileManager.default.temporaryDirectory
+        var lines = ["# Crossfade filter probe (firequalizer in MPVKit)", "",
+                     "| case | tone | measured | expected | ok |", "|---|---|---|---|---|"]
+        var allOK = true
+        func tone(_ hz: Double) -> URL {
+            let url = tmp.appendingPathComponent("xf-probe-\(Int(hz)).wav")
+            TestMode.writeSine(to: url, frequency: hz, seconds: 4, rate: 48_000)
+            return url
+        }
+        let cases: [(String, CrossfadeFilter?, CrossfadeFilter?, Double)] = [
+            ("rise start (LP 20 kHz)", CrossfadeFilter(kind: .lowPass, hertz: 20_000), nil, 3_000),
+            ("rise end (LP 650 Hz)", CrossfadeFilter(kind: .lowPass, hertz: 650), nil, 3_000),
+            ("filter end (HP 1.2 kHz)", CrossfadeFilter(kind: .highPass, hertz: 1_200), nil, 100),
+            ("af-command LP 20 kHz → 650 Hz", CrossfadeFilter(kind: .lowPass, hertz: 20_000),
+             CrossfadeFilter(kind: .lowPass, hertz: 650), 3_000)
+        ]
+        let reference = level(source: tone(3_000).path, filter: nil, command: nil)
+        let referenceLow = level(source: tone(100).path, filter: nil, command: nil)
+        lines.append("| no filter | 3000 Hz | \(fmt(reference.db)) dB | – | \(reference.db.isFinite ? "✓" : "✗") |")
+        for (name, filter, command, hz) in cases {
+            let result = level(source: tone(hz).path, filter: filter, command: command)
+            let base = hz == 100 ? referenceLow.db : reference.db
+            let effective = command ?? filter
+            let expected = effective.map { $0.gainDB(at: hz) } ?? 0
+            let measured = result.db - base
+            let ok = result.error == nil && abs(measured - expected) <= 3
+            allOK = allOK && ok
+            lines.append("| \(name) | \(Int(hz)) Hz | \(fmt(measured)) dB\(result.error.map { " (\($0))" } ?? "") | \(fmt(expected)) dB | \(ok ? "✓" : "✗") |")
+        }
+        lines.append("")
+        lines.append(allOK ? "**Result: OK** – firequalizer works as the crossfade low-/high-pass."
+                           : "**Result: FAILED** – see the rows marked ✗.")
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func fmt(_ value: Double) -> String { String(format: "%.1f", value) }
+
+    /// RMS level (dBFS) of the decoded file, without the first 0.5 s (filter start-up).
+    private static func level(source: String, filter: CrossfadeFilter?, command: CrossfadeFilter?) -> (db: Double, error: String?) {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("xf-probe-\(UUID().uuidString).raw")
+        defer { try? FileManager.default.removeItem(at: file) }
+        guard let mpv = mpv_create() else { return (-.infinity, "mpv_create") }
+        var options: [(String, String)] = [
+            ("vo", "null"), ("vid", "no"), ("audio-display", "no"),
+            ("ao", "pcm"), ("ao-pcm-file", file.path), ("ao-pcm-waveheader", "no"),
+            ("audio-channels", "mono"), ("audio-samplerate", "48000"), ("audio-format", "s16"),
+            ("keep-open", "no"), ("idle", "no"), ("msg-level", "all=warn")
+        ]
+        if let filter { options.append(("af", filter.mpvFilterSpec)) }
+        if command != nil { options.append(("pause", "yes")) }
+        for (name, value) in options { mpv_set_option_string(mpv, name, value) }
+        guard mpv_initialize(mpv) >= 0 else { mpv_destroy(mpv); return (-.infinity, "mpv_initialize") }
+        _ = ["loadfile", source, "replace"].withUnsafeCArg { mpv_command(mpv, $0) }
+        var error: String?
+        var commandSent = command == nil
+        let started = Date()
+        loop: while Date().timeIntervalSince(started) < 60 {
+            guard let event = mpv_wait_event(mpv, 0.5) else { continue }
+            if !commandSent, Date().timeIntervalSince(started) > 8 {
+                // Never stay paused: report it and decode the rest unchanged.
+                commandSent = true
+                error = error ?? "no playback-restart for af-command"
+                mpv_set_property_string(mpv, "pause", "no")
+            }
+            switch event.pointee.event_id {
+            case MPV_EVENT_PLAYBACK_RESTART, MPV_EVENT_AUDIO_RECONFIG:
+                // The graph may not exist yet at the first audio reconfig: retry until
+                // playback-restart, then unpause either way.
+                if !commandSent, let command {
+                    let rc = ["af-command", "xfade", "gain", command.gainExpression].withUnsafeCArg { mpv_command(mpv, $0) }
+                    let last = event.pointee.event_id == MPV_EVENT_PLAYBACK_RESTART
+                    if rc >= 0 || last {
+                        commandSent = true
+                        error = rc < 0 ? "af-command: \(String(cString: mpv_error_string(rc)))" : nil
+                        mpv_set_property_string(mpv, "pause", "no")
+                    }
+                }
+            case MPV_EVENT_END_FILE:
+                if let data = event.pointee.data?.assumingMemoryBound(to: mpv_event_end_file.self),
+                   data.pointee.reason != MPV_END_FILE_REASON_EOF {
+                    error = error ?? "end-file reason \(data.pointee.reason.rawValue)"
+                }
+                break loop
+            case MPV_EVENT_SHUTDOWN:
+                break loop
+            default:
+                continue
+            }
+        }
+        if filter != nil, error == nil,
+           let af = mpv_get_property_string(mpv, "af") {
+            if !String(cString: af).contains("firequalizer") { error = "filter missing from af" }
+            mpv_free(af)
+        }
+        mpv_terminate_destroy(mpv)
+        guard let data = try? Data(contentsOf: file), data.count > 48_000 * 2 else { return (-.infinity, error ?? "no audio") }
+        let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.dropFirst(24_000)
+        let power = samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(max(1, samples.count))
+        return (10 * log10(max(power, 1e-12) / (32_768.0 * 32_768.0)), error)
     }
 }
 #endif

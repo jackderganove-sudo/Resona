@@ -197,6 +197,20 @@ else
     done
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     python3 scripts/analyze_crossfade.py "$OUT/crossfade/raw" "$OUT/crossfade" | tee "$OUT/crossfade/summary.md"
+    # Round 16: the Rise/Filter sweep filter through MPVKit's own libavfilter.
+    rm -f "$DATA/Documents/crossfade-filter".*
+    xcrun simctl launch "$UDID" "$BUNDLE_ID" -ResonaCrossfadeTest filter -ResonaUITest >/dev/null
+    for _ in $(seq 1 120); do
+        [ -f "$DATA/Documents/crossfade-filter.done" ] && break
+        sleep 1
+    done
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    if [ -f "$DATA/Documents/crossfade-filter.txt" ]; then
+        cp "$DATA/Documents/crossfade-filter.txt" "$OUT/crossfade/filter-probe.md"
+        { echo; cat "$OUT/crossfade/filter-probe.md"; } | tee -a "$OUT/crossfade/summary.md"
+    else
+        echo "no result for the filter probe" | tee -a "$OUT/crossfade/summary.md"
+    fi
 fi
 kill $LOG_PID 2>/dev/null
 

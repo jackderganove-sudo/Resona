@@ -1499,19 +1499,23 @@ extension PlayerController {
 
     // MARK: Crossfade styles (round 13)
 
-    /// Adds the crossfade's low-/high-pass (label @xfade) after the instance's own filters.
+    /// Adds the crossfade's low-/high-pass (label @xfade, firequalizer: MPVKit's FFmpeg
+    /// has no lowpass/highpass) after the instance's own filters.
     func addCrossfadeFilter(_ filter: CrossfadeFilter, onInstance handle: OpaquePointer) {
-        let spec = "@xfade:lavfi=[\(filter.kind.rawValue)=f=\(Int(filter.hertz.rounded()))]"
+        let spec = filter.mpvFilterSpec
         mpvAccessQueue.async {
-            _ = ["af", "add", spec].withUnsafeCArg { mpv_command(handle, $0) }
+            let result = ["af", "add", spec].withUnsafeCArg { mpv_command(handle, $0) }
+            if result < 0 {
+                Log.player.error("CROSSFADE filter not added (\(String(cString: mpv_error_string(result))))")
+            }
         }
     }
 
     /// Moves the crossfade filter's cutoff without rebuilding the chain.
-    func updateCrossfadeFilter(hertz: Double, onInstance handle: OpaquePointer) {
-        let value = String(Int(hertz.rounded()))
+    func updateCrossfadeFilter(_ filter: CrossfadeFilter, onInstance handle: OpaquePointer) {
+        let expression = filter.gainExpression
         mpvAccessQueue.async {
-            _ = ["af-command", "xfade", "f", value].withUnsafeCArg { mpv_command(handle, $0) }
+            _ = ["af-command", "xfade", "gain", expression].withUnsafeCArg { mpv_command(handle, $0) }
         }
     }
 

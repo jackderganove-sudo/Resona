@@ -31,6 +31,28 @@ struct CrossfadeFilter: Equatable, Sendable {
     enum Kind: String, Sendable { case lowPass = "lowpass", highPass = "highpass" }
     var kind: Kind
     var hertz: Double
+
+    /// Round 16: MPVKit builds FFmpeg with a short filter list (no lowpass/highpass:
+    /// `af add` failed and the Rise/Filter sweeps did nothing). firequalizer is in it
+    /// and takes any gain curve, also at runtime (`af-command xfade gain …`). The curve
+    /// is a 2nd-order (12 dB/octave) Butterworth magnitude, like FFmpeg's lowpass/highpass.
+    var gainExpression: String {
+        let fc = Int(hertz.rounded())
+        switch kind {
+        case .lowPass: return "max(-90,-10*log(1+pow(f/\(fc),4))/log(10))"
+        case .highPass: return "max(-90,-10*log(1+pow(\(fc)/max(f,1),4))/log(10))"
+        }
+    }
+
+    /// The same curve in Swift (unit tests): gain in dB at `frequency`.
+    func gainDB(at frequency: Double) -> Double {
+        let ratio = kind == .lowPass ? frequency / hertz : hertz / max(frequency, 1)
+        return max(-90, -10 * log10(1 + pow(ratio, 4)))
+    }
+
+    /// Filter spec for `af add` (label @xfade). Single quotes keep the commas of the
+    /// expression inside the lavfi graph.
+    var mpvFilterSpec: String { "@xfade:lavfi=[firequalizer=gain='\(gainExpression)']" }
 }
 
 struct CrossfadeFrame: Equatable, Sendable {
