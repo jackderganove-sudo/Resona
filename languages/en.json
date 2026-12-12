@@ -1025,5 +1025,7 @@
   "Hold next for 2× speed": "Hold next for 2× speed",
   "Soft pause and resume": "Soft pause and resume",
   "%d ms": "%d ms",
-  "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.": "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly."
+  "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.": "A soft wave behind the progress bar shows which parts of the song are replayed most. Long-press the lightning button in the player for the same switch. Swipe left anywhere in the player for the next song, right for the previous one. While you hold the next button the song plays at double speed; a short tap still skips. Pause and resume fade the sound in and out softly.",
+  "Drop": "Drop",
+  "Tap to jump to the drop, touch and hold for more options": "Tap to jump to the drop, touch and hold for more options"
 }

@@ -283,6 +283,7 @@
 "Downloads" = "Downloads";
 "Downloads and offline storage" = "Downloads und Offline-Speicher";
 "Drag to reorder providers" = "Ziehen, um Anbieter neu anzuordnen";
+"Drop" = "Drop";
 "Duplicates" = "Duplikate";
 "Duration" = "Dauer";
 "Dynamic color" = "Dynamische Farben";
@@ -875,6 +876,7 @@
 "TTML, often word-synced" = "TTML, oft wort-synchron";
 "Tap" = "Tippen";
 "Tap along with the song" = "Tippe im Takt mit";
+"Tap to jump to the drop, touch and hold for more options" = "Tippen springt zum Drop, gedrückt halten für weitere Optionen";
 "Tap when each word starts; the next line follows on its own. Tap a word to continue from there." = "Tippen, wenn ein Wort beginnt; die nächste Zeile folgt von selbst. Ein Wort antippen, um dort weiterzumachen.";
 "Tap: line starts" = "Tippen: Zeile beginnt";
 "Tap: word starts" = "Tippen: Wort beginnt";

@@ -389,7 +389,11 @@ struct PlayerDropButton: View {
             jump()
         }
         .menuOrder(.fixed)
-        .accessibilityLabel(Text("Jump to the drop"))
+        // Own label: with "Jump to the drop" the button had the same name as its menu
+        // entry, so VoiceOver and UI tests could not tell them apart (a tap meant for
+        // the open menu hit the button behind it and only closed the menu).
+        .accessibilityLabel(Text("Drop"))
+        .accessibilityHint(Text("Tap to jump to the drop, touch and hold for more options"))
         .accessibilityIdentifier("player.toggle.bolt.fill")
     }
 }

@@ -323,8 +323,10 @@ final class ResonaUITests: XCTestCase {
         }
         // Context menu entries show up as buttons or menu items depending on the iOS version.
         func menuItem(_ labels: [String]) -> XCUIElement {
-            app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND (elementType == %d OR elementType == %d)",
-                                                                labels, XCUIElement.ElementType.button.rawValue,
+            // Never the bolt button itself: it once had the same label as its menu entry,
+            // so "the menu is open" was true without a menu and the tap only closed it.
+            app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND identifier != %@ AND (elementType == %d OR elementType == %d)",
+                                                                labels, "player.toggle.bolt.fill", XCUIElement.ElementType.button.rawValue,
                                                                 XCUIElement.ElementType.menuItem.rawValue)).firstMatch
         }
         /// Long press until the menu is there (the first press is sometimes taken as a tap).
@@ -384,9 +386,11 @@ final class ResonaUITests: XCTestCase {
     /// A context menu that stays up (hit point {-1,-1}) swallowed the next taps:
     /// the lyrics pill did nothing after the drop menu. Tap empty space first.
     private func dismissLeftoverMenu() {
-        let item = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@",
+        // Not the bolt button (same label as the menu entry until round 16): finding it made
+        // this tap the top edge every time, which collapsed the player in portrait.
+        let item = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND identifier != %@",
             ["Zum Drop springen", "Jump to the drop", "Meistgehört-Kurve ausblenden", "Hide most-replayed curve",
-             "Meistgehört-Kurve anzeigen", "Show most-replayed curve"])).firstMatch
+             "Meistgehört-Kurve anzeigen", "Show most-replayed curve"], "player.toggle.bolt.fill")).firstMatch
         if item.exists {
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
             sleep(1)
