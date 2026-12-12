@@ -23,6 +23,8 @@ struct LyricsMenuSheet: View {
     @State private var isSelfSynced = false
     /// Current lyrics only have line times → words are estimated (round 15).
     @State private var isLineSynced = false
+    /// An own version is stored but another version is active (round 15).
+    @State private var canUseOwnVersion = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -32,6 +34,10 @@ struct LyricsMenuSheet: View {
                 actionGrid
 
                 MenuCard {
+                        if canUseOwnVersion {
+                            useOwnVersionRow
+                            Divider()
+                        }
                         if isLineSynced, settings.lyricsAnimationStyle == .karaoke, settings.lyricsWordStyle != .off {
                             estimatedTimingRow
                             Divider()
@@ -101,6 +107,8 @@ struct LyricsMenuSheet: View {
             let lines = await LyricsService.shared.currentLines(videoId: id)
             canAISync = !lines.isEmpty && LyricsQuality.of(lines) < .wordSynced
             isLineSynced = !lines.isEmpty && LyricsQuality.of(lines) == .lineSynced
+            canUseOwnVersion = LyricsService.ownVersion(id) != nil
+                && LyricsState.shared.providerName != LyricsService.ownVersionProvider
         }
         .sheet(isPresented: $showSyncSheet) {
             LyricsSyncSheet(videoId: np.videoId ?? "", songTitle: np.title)
@@ -111,7 +119,7 @@ struct LyricsMenuSheet: View {
             isSelfSynced = provider == LyricsSyncSheet.providerName || provider == AILyricsSync.providerName
         }
         .sheet(isPresented: $showEditSheet) {
-            EditLyricsSheet(videoId: np.videoId ?? "", songTitle: np.title)
+            LyricsEditorSheet(videoId: np.videoId ?? "", songTitle: np.title)
         }
         .sheet(isPresented: $showSearchSheet) {
             SearchLyricsSheet(
@@ -408,6 +416,36 @@ struct LyricsMenuSheet: View {
         while s.hasSuffix("0") { s.removeLast() }
         if s.hasSuffix(".") { s.removeLast() }
         return s
+    }
+
+    /// Round 15: switch back to the stored own version (after a search pick).
+    private var useOwnVersionRow: some View {
+        Button {
+            guard let id = np.videoId else { return }
+            Task { await LyricsService.shared.useOwnVersion(videoId: id) }
+            canUseOwnVersion = false
+            dismiss()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "arrow.uturn.backward.circle")
+                    .font(.system(size: 18))
+                    .foregroundStyle(settings.accentColor)
+                    .frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Use own version")
+                        .font(.body)
+                        .foregroundStyle(.m3OnSurface)
+                    Text("Your edited lyrics for this song")
+                        .font(.footnote)
+                        .foregroundStyle(.m3OnSurfaceVariant)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Round 15: the word animation of line-synced lyrics is estimated.

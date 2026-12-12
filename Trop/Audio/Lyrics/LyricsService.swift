@@ -276,6 +276,11 @@ actor LyricsService {
             await updateAvailability(videoId: videoId, available: true, providerName: custom.providerName)
             return custom.lines
         }
+        if let own = Self.ownVersion(videoId) {
+            // The custom entry is gone (cleared) but the own version is kept.
+            saveCustom(videoId: videoId, rawText: own, providerName: Self.ownVersionProvider)
+            if let custom = customEntry(for: videoId) { return custom.lines }
+        }
         if let cached = cache[videoId] {
             await updateAvailability(videoId: videoId, available: !cached.isEmpty, providerName: providerNames[videoId])
             return cached
@@ -378,6 +383,13 @@ actor LyricsService {
     func saveCustom(videoId: String, rawText: String, providerName: String?) {
         let lines = LyricsParsing.parseStoredText(rawText)
         guard !lines.isEmpty else { return }
+        // Round 15: self-sync, AI sync and text edits of an own version keep
+        // it the own version (the stored copy follows).
+        var providerName = providerName
+        if Self.ownVersion(videoId) != nil, providerName == nil || Self.userMadeProviders.contains(providerName ?? "") {
+            UserDefaults.standard.set(rawText, forKey: Self.ownKey(videoId))
+            providerName = Self.ownVersionProvider
+        }
         // Edits keep the existing provider; fresh selections pass their own.
         let provider = providerName
             ?? customs[videoId]?.providerName
@@ -410,6 +422,11 @@ actor LyricsService {
         LyricsDiskCache.remove(videoId)
         func signalReload() {
             Task { await MainActor.run { LyricsState.shared.refreshToken += 1 } }
+        }
+        // Round 15: the own version ranks above every provider (reset it in the editor).
+        if let own = Self.ownVersion(videoId) {
+            saveCustom(videoId: videoId, rawText: own, providerName: Self.ownVersionProvider)
+            return
         }
         guard let query = await resolveQuery(videoId: videoId),
               let (fetchedLines, fetchedProvider, fetchedInfo) = try? await Self.fetchFromProviders(query),
@@ -493,7 +510,37 @@ actor LyricsService {
     /// (= "Manual", AILyricsSync.providerName, LyricsSyncSheet.providerName,
     /// AILyricsSync.transcribedProviderName;
     /// literals because those types are main-actor isolated.)
-    static let userMadeProviders: Set<String> = ["Manual", "AI-synced", "Self-synced", "AI-transcribed"]
+    static let userMadeProviders: Set<String> = ["Manual", "AI-synced", "Self-synced", "AI-transcribed", ownVersionProvider]
+
+    // MARK: - Own version (round 15 lyrics editor)
+
+    /// Provider name of lyrics saved from the editor.
+    static let ownVersionProvider = "Own version"
+    private static func ownKey(_ videoId: String) -> String { "resona.ownLyrics.\(videoId)" }
+
+    /// The song's own version (LRC), kept apart from the active lyrics so a
+    /// search pick or a refetch doesn't lose it; it ranks above every provider.
+    static func ownVersion(_ videoId: String) -> String? {
+        UserDefaults.standard.string(forKey: ownKey(videoId)).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Saves the editor's result as the own version and makes it active.
+    func saveOwnVersion(videoId: String, lrc: String) {
+        UserDefaults.standard.set(lrc, forKey: Self.ownKey(videoId))
+        saveCustom(videoId: videoId, rawText: lrc, providerName: Self.ownVersionProvider)
+    }
+
+    /// Makes the stored own version active again (after a search pick).
+    func useOwnVersion(videoId: String) {
+        guard let own = Self.ownVersion(videoId) else { return }
+        saveCustom(videoId: videoId, rawText: own, providerName: Self.ownVersionProvider)
+    }
+
+    /// "Reset to original": drops the own version and loads the providers again.
+    func resetToOriginal(videoId: String) async {
+        UserDefaults.standard.removeObject(forKey: Self.ownKey(videoId))
+        await removeCustom(videoId: videoId)
+    }
 
     private static func customTempoKey(_ videoId: String) -> String { "lyrics.customTempoInfo.\(videoId)" }
 
