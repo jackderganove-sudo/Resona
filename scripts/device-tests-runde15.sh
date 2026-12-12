@@ -262,6 +262,9 @@ if [ "${SKIP_WORDS:-0}" != 1 ]; then
                 for style in fill glow bounce wave off; do
                     # "off" lights whole lines: real and estimated word times look the same.
                     [ "$style" = off ] && [ "$words" = 0 ] && continue
+                    # ONLY='1 cover_animated *' (glob on "rot bg words style"): re-measure a subset.
+                    # shellcheck disable=SC2053
+                    [ -n "${ONLY:-}" ] && [[ "$rot $bg $words $style" != $ONLY ]] && continue
                     VARIANTS+=("$rot $bg $words $style")
                 done
             done
