@@ -3,10 +3,12 @@ package moe.rukamori.archivetune.resona
 import moe.rukamori.archivetune.resona.stream.StreamFallback
 import moe.rukamori.archivetune.utils.potoken.BrokenWebViewException
 import moe.rukamori.archivetune.utils.potoken.PoTokenException
+import moe.rukamori.archivetune.utils.potoken.tokenEngineNetworkFailure
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 
 class StreamFallbackTest {
@@ -39,5 +41,14 @@ class StreamFallbackTest {
         assertFalse(StreamFallback.shouldTryNativeClients(other, hasLogin = true, youtubeiWantsAnotherClient = true))
         assertTrue(StreamFallback.shouldTryNativeClients(other, hasLogin = false, youtubeiWantsAnotherClient = true))
         assertFalse(StreamFallback.shouldTryNativeClients(other, hasLogin = false, youtubeiWantsAnotherClient = false))
+    }
+
+    @Test
+    fun tokenEngineNetworkErrorFallsBackWhenLoggedIn() {
+        // Pixel 12.12.: BotGuard hosts unreachable → "Connection reset" inside the token engine.
+        val failure = tokenEngineNetworkFailure(SocketException("Connection reset"))
+        assertTrue(StreamFallback.shouldTryNativeClients(failure, hasLogin = true, youtubeiWantsAnotherClient = false))
+        // A bare connection reset elsewhere (e.g. the media download) keeps the old rule.
+        assertFalse(StreamFallback.shouldTryNativeClients(SocketException("Connection reset"), hasLogin = true, youtubeiWantsAnotherClient = false))
     }
 }

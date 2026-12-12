@@ -16,6 +16,10 @@ class PoTokenException(
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
+/** Resona: a network error inside the token engine, reported as a token-engine failure. */
+fun tokenEngineNetworkFailure(cause: java.io.IOException): PoTokenException =
+    PoTokenException("Token engine network error (${cause.javaClass.simpleName})", cause)
+
 /**
  * Thrown when the system WebView is fundamentally broken (e.g. throws JavaScript SyntaxErrors).
  * Once this is thrown the generator marks itself as permanently unavailable for the process lifetime.

@@ -203,11 +203,18 @@ object BotGuardTokenGenerator {
         val ctx = appContext ?: throw PoTokenException("Token generator is not initialized")
         if (permanentlyBroken) throw BrokenWebViewException("Token generation requires a usable system WebView")
         require(videoId.isNotBlank() && sessionId.isNotBlank())
-        return withTimeoutOrNull(COLD_START_TIMEOUT_MS * 2L) {
-            mutex.withLock {
-                mintTokenOrThrowLocked(ctx, videoId, sessionId)
-            }
-        } ?: throw SocketTimeoutException("Timed out waiting for the playback token engine")
+        return try {
+            withTimeoutOrNull(COLD_START_TIMEOUT_MS * 2L) {
+                mutex.withLock {
+                    mintTokenOrThrowLocked(ctx, videoId, sessionId)
+                }
+            } ?: throw SocketTimeoutException("Timed out waiting for the playback token engine")
+        } catch (e: java.io.IOException) {
+            // Resona: a network error inside the token engine (BotGuard hosts unreachable,
+            // connection reset) is a token-engine failure, so stream resolution can fall back
+            // to the app's own clients instead of failing playback (Pixel test 12.12.).
+            throw tokenEngineNetworkFailure(e)
+        }
     }
 
     suspend fun mintToken(
