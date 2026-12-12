@@ -33,13 +33,15 @@ enum PlayerBackgroundStyle: String, CaseIterable, Identifiable, SettingsOption {
     case canvasGradient
     /// Slowly flowing gradient from the cover colours.
     case dynamic
+    /// Round 15: the heavily blurred cover, slowly turning (every song).
+    case animatedCover
     /// Gradient from the cover colours, not moving.
     case staticGradient
     /// Older values, shown as the cover gradient.
     case blurredCover
     case solid
 
-    static var allCases: [PlayerBackgroundStyle] { [.canvasGradient, .dynamic, .staticGradient] }
+    static var allCases: [PlayerBackgroundStyle] { [.canvasGradient, .dynamic, .animatedCover, .staticGradient] }
 
     var id: String { rawValue }
 
@@ -55,6 +57,7 @@ enum PlayerBackgroundStyle: String, CaseIterable, Identifiable, SettingsOption {
         switch self {
         case .canvasGradient: return "Animated gradient (canvas)"
         case .dynamic, .blurredCover, .solid: return "Animated gradient (cover)"
+        case .animatedCover: return "Animated cover"
         case .staticGradient: return "Static gradient"
         }
     }
@@ -465,6 +468,12 @@ final class SettingsStore {
         didSet { Self.defaults.set(autoplaySimilar, forKey: Keys.autoplaySimilar) }
     }
 
+    /// Round 15: the player background swells with the bass of the song
+    /// (decoded a second time by a silent mpv instance, see BassPulse).
+    var playerBassPulse: Bool {
+        didSet { Self.defaults.set(playerBassPulse, forKey: Keys.playerBassPulse) }
+    }
+
     /// Round 15: radio without repeats (songs of the last hours / last songs are skipped).
     var radioNoRepeat: Bool {
         didSet { Self.defaults.set(radioNoRepeat, forKey: Keys.radioNoRepeat) }
@@ -638,6 +647,7 @@ final class SettingsStore {
         static let glassStrength = "resona.glassStrength"
         static let showLyricsTranslation = "resona.showLyricsTranslation"
         static let autoplaySimilar = "settings.autoplaySimilar"
+        static let playerBassPulse = "resona.playerBassPulse"
         static let radioNoRepeat = "resona.radioNoRepeat"
         static let radioNoRepeatHours = "resona.radioNoRepeatHours"
         static let radioNoRepeatSongs = "resona.radioNoRepeatSongs"
@@ -735,6 +745,7 @@ final class SettingsStore {
         glassStrength = Self.load(Keys.glassStrength, default: 1.0)
         showLyricsTranslation = Self.load(Keys.showLyricsTranslation, default: true)
         autoplaySimilar = Self.load(Keys.autoplaySimilar, default: true)
+        playerBassPulse = Self.load(Keys.playerBassPulse, default: false)
         radioNoRepeat = Self.load(Keys.radioNoRepeat, default: true)
         radioNoRepeatHours = Self.load(Keys.radioNoRepeatHours, default: RadioNoRepeat.defaultHours)
         radioNoRepeatSongs = Self.load(Keys.radioNoRepeatSongs, default: RadioNoRepeat.defaultSongs)

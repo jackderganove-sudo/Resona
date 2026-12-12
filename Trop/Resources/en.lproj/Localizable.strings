@@ -78,6 +78,7 @@
 "Always" = "Always";
 "Animated" = "Animated";
 "Animated artwork sources and cache" = "Animated artwork sources and cache";
+"Animated cover" = "Animated cover";
 "Animated gradient (canvas)" = "Animated gradient (canvas)";
 "Animated gradient (cover)" = "Animated gradient (cover)";
 "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on." = "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on.";
@@ -124,6 +125,7 @@
 "Background brightness" = "Background brightness";
 "Bass Boost" = "Bass Boost";
 "Bass Reducer" = "Bass Reducer";
+"Bass pulse" = "Bass pulse";
 "Better with your own free login (below)" = "Better with your own free login (below)";
 "Bitrate" = "Bitrate";
 "Blur off" = "Blur off";
@@ -144,6 +146,7 @@
 "Cancel all" = "Cancel all";
 "Cancel download" = "Cancel download";
 "Canvas" = "Canvas";
+"Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically." = "Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically.";
 "Center" = "Center";
 "Changelog" = "Changelog";
 "Check for updates" = "Check for updates";
@@ -885,7 +888,6 @@
 "The AI returned no text." = "The AI returned no text.";
 "The audio could not be converted." = "The audio could not be converted.";
 "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”)." = "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”).";
-"The player background is always a colour gradient. Canvas: it follows the colours of the song's animated canvas (the video itself stays hidden); without a canvas the cover colours flow slowly. Pauses with the music and stays still when Reduce Motion is on. Text contrast is kept readable automatically." = "The player background is always a colour gradient. Canvas: it follows the colours of the song's animated canvas (the video itself stays hidden); without a canvas the cover colours flow slowly. Pauses with the music and stays still when Reduce Motion is on. Text contrast is kept readable automatically.";
 "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally." = "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally.";
 "The song is transcribed on this device (WhisperKit). Synced lyrics are kept and only their tempo and offset are fitted to this recording; if that doesn't fit, they are synced word by word." = "The song is transcribed on this device (WhisperKit). Synced lyrics are kept and only their tempo and offset are fitted to this recording; if that doesn't fit, they are synced word by word.";
 "The songs stay in the playlist and stream again when online." = "The songs stay in the playlist and stream again when online.";

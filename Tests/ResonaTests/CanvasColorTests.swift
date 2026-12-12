@@ -48,6 +48,7 @@ final class CanvasColorTests: XCTestCase {
     func testLegacyBackgroundStylesBecomeTheCoverGradient() {
         XCTAssertEqual(PlayerBackgroundStyle.solid.effective, .dynamic)
         XCTAssertEqual(PlayerBackgroundStyle.blurredCover.effective, .dynamic)
-        XCTAssertEqual(PlayerBackgroundStyle.allCases, [.canvasGradient, .dynamic, .staticGradient])
+        XCTAssertEqual(PlayerBackgroundStyle.allCases, [.canvasGradient, .dynamic, .animatedCover, .staticGradient])
+        XCTAssertEqual(PlayerBackgroundStyle.animatedCover.effective, .animatedCover)
     }
 }

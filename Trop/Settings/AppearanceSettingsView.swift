@@ -58,6 +58,9 @@ struct AppearanceSettingsView: View {
                     SettingsToggleRow("Rotate the cover while playing", icon: "arrow.trianglehead.2.clockwise.rotate.90", isOn: $settings.rotateArtwork)
                 }
                 SettingsPickerRow("Player Background", icon: "photo", selection: $settings.playerBackgroundStyle)
+                if settings.playerBackgroundStyle.effective != .staticGradient {
+                    SettingsToggleRow("Bass pulse", icon: "waveform", isOn: $settings.playerBassPulse)
+                }
                 SettingsToggleRow("Show audio details", icon: "waveform.badge.magnifyingglass", isOn: $settings.showAudioDetails)
                 M3SliderRow(
                     value: $settings.playerBackgroundBrightness,
@@ -70,7 +73,7 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Player")
             } footer: {
-                Text("The player background is always a colour gradient. Canvas: it follows the colours of the song's animated canvas (the video itself stays hidden); without a canvas the cover colours flow slowly. Pauses with the music and stays still when Reduce Motion is on. Text contrast is kept readable automatically.")
+                Text("Canvas: the background follows the colours of the song's animated canvas (the video itself stays hidden); songs without a canvas get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Bass pulse: the background swells slightly with the kicks of the song (taken from the song's own audio, never the microphone; a streamed song is loaded once more in the background for this). Pauses with the music, in the background and in Low Power Mode, and stays still when Reduce Motion is on. Text contrast is kept readable automatically.")
             }
 
             M3Section {
