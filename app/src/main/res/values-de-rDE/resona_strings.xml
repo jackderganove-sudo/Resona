@@ -674,4 +674,21 @@
     <string name="resona_play_pause_fade">Sanft pausieren und fortsetzen</string>
     <string name="resona_play_pause_fade_off">Aus</string>
     <string name="resona_play_pause_fade_ms">%1$d ms</string>
+    <!-- Round 16: AutoEq -->
+    <string name="resona_autoeq_title">AutoEq-Kopfhörerprofil</string>
+    <string name="resona_autoeq_subtitle">Gleicht den Klang deines Kopfhörermodells aus (Messungen von AutoEq)</string>
+    <string name="resona_autoeq_none">Kein Profil</string>
+    <string name="resona_autoeq_search">Modell suchen</string>
+    <string name="resona_autoeq_search_online">Online in allen AutoEq-Quellen suchen</string>
+    <string name="resona_autoeq_online_none">Online nichts gefunden</string>
+    <string name="resona_autoeq_strength">Stärke %1$d %%</string>
+    <string name="resona_autoeq_preamp">Vorverstärkung %1$s dB gegen Übersteuern</string>
+    <string name="resona_autoeq_remove">Profil entfernen</string>
+    <string name="resona_autoeq_source">%1$s · gemessen von %2$s</string>
+    <string name="resona_autoeq_suggest_title">AutoEq profile</string>
+    <string name="resona_autoeq_suggest_text">AutoEq-Profil für %1$s verwenden? Es wird als EQ für %2$s gespeichert.</string>
+    <string name="resona_autoeq_use">Verwenden</string>
+    <string name="resona_autoeq_not_now">Nicht jetzt</string>
+    <string name="resona_autoeq_never">Nie für dieses Gerät</string>
+    <string name="resona_autoeq_credit">Profile: AutoEq von Jaakko Pasanen (MIT)</string>
 </resources>

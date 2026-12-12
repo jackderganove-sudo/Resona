@@ -201,4 +201,21 @@
     <string name="resona_play_pause_fade">Soft pause and resume</string>
     <string name="resona_play_pause_fade_off">Off</string>
     <string name="resona_play_pause_fade_ms">%1$d ms</string>
+    <!-- Round 16: AutoEq -->
+    <string name="resona_autoeq_title">AutoEq headphone profile</string>
+    <string name="resona_autoeq_subtitle">Corrects the sound of your headphone model (measurements from AutoEq)</string>
+    <string name="resona_autoeq_none">No profile</string>
+    <string name="resona_autoeq_search">Search model</string>
+    <string name="resona_autoeq_search_online">Search online in all AutoEq sources</string>
+    <string name="resona_autoeq_online_none">Nothing found online</string>
+    <string name="resona_autoeq_strength">Strength %1$d %%</string>
+    <string name="resona_autoeq_preamp">Preamp %1$s dB against clipping</string>
+    <string name="resona_autoeq_remove">Remove profile</string>
+    <string name="resona_autoeq_source">%1$s · measured by %2$s</string>
+    <string name="resona_autoeq_suggest_title">AutoEq profile</string>
+    <string name="resona_autoeq_suggest_text">Use the AutoEq profile for %1$s? It is saved as the EQ for %2$s.</string>
+    <string name="resona_autoeq_use">Use</string>
+    <string name="resona_autoeq_not_now">Not now</string>
+    <string name="resona_autoeq_never">Never for this device</string>
+    <string name="resona_autoeq_credit">Profiles: AutoEq by Jaakko Pasanen (MIT)</string>
 </resources>

@@ -385,6 +385,12 @@ private fun CompactEqualizerLayout(
                 moe.rukamori.archivetune.resona.speakers.OutputEqHeader(Modifier.widthIn(max = 840.dp))
             }
         }
+        // Resona: AutoEq headphone profile (round 16).
+        item(key = "autoeq", contentType = "autoeq") {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                moe.rukamori.archivetune.resona.autoeq.AutoEqCard(Modifier.widthIn(max = 840.dp))
+            }
+        }
         item(key = "power", contentType = "power") {
             PowerHero(model, actions.onEnabledChange, itemModifier.equalizerEntrance(choreography, "power", 0))
         }
@@ -476,6 +482,8 @@ private fun ExpandedEqualizerLayout(
             PowerHero(model, actions.onEnabledChange, Modifier.fillMaxWidth().equalizerEntrance(choreography, "power", 1))
             ModeSwitcher(model.controlMode, actions.onModeChange, Modifier.fillMaxWidth().equalizerEntrance(choreography, "mode", 2))
             PresetsSection(model, actions.onPresetClick, Modifier.fillMaxWidth().equalizerEntrance(choreography, "presets", 3))
+            // Resona: AutoEq headphone profile (round 16).
+            moe.rukamori.archivetune.resona.autoeq.AutoEqCard(Modifier.fillMaxWidth())
             AnimatedVisibility(
                 visible = model.controlMode == EqualizerControlMode.ADVANCED,
                 enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),

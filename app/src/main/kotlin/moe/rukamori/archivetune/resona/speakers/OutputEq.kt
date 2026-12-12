@@ -43,6 +43,12 @@ import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
 import moe.rukamori.archivetune.constants.EqualizerSelectedProfileIdKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerStrengthKey
+import moe.rukamori.archivetune.constants.ResonaAutoEqDeclinedKey
+import moe.rukamori.archivetune.constants.ResonaAutoEqProfileKey
+import moe.rukamori.archivetune.constants.ResonaAutoEqStrengthKey
+import moe.rukamori.archivetune.resona.autoeq.AutoEqLibrary
+import moe.rukamori.archivetune.resona.autoeq.AutoEqProfile
+import moe.rukamori.archivetune.resona.autoeq.ResonaAutoEq
 import moe.rukamori.archivetune.utils.dataStore
 
 /**
@@ -68,6 +74,9 @@ data class EqSnapshot(
     val virtualizerEnabled: Boolean = false,
     val virtualizerStrength: Int = 0,
     val autoHeadroomEnabled: Boolean = false,
+    // Round 16: AutoEq profile of this output (bundle line, empty = none) and its strength.
+    val autoEqProfile: String = "",
+    val autoEqStrength: Int = 100,
 )
 
 @Serializable
@@ -156,6 +165,13 @@ object OutputEq {
                 onOutput(watcher.current.value)
                 launch { watcher.current.collect { onOutput(it) } }
                 launch { ctx.dataStore.data.map(::snapshot).distinctUntilChanged().collect { onEq(it) } }
+                // Round 16: the AutoEq profile in the preferences drives every player's AutoEq processor.
+                launch {
+                    ctx.dataStore.data
+                        .map { (it[ResonaAutoEqProfileKey].orEmpty()) to (it[ResonaAutoEqStrengthKey] ?: 100) }
+                        .distinctUntilChanged()
+                        .collect { (line, strength) -> ResonaAutoEq.set(AutoEqProfile.parseLine(line), strength) }
+                }
             }.onFailure { Log.w(TAG, "start failed", it) }
         }
     }
@@ -192,7 +208,45 @@ object OutputEq {
         mutex.withLock {
             val changed = OutputEqRules.key(new) != OutputEqRules.key(_output.value)
             _output.value = new
-            if (changed) applyResolved(ctx, hint = true)
+            if (changed) {
+                applyResolved(ctx, hint = true)
+                suggestAutoEq(ctx, new)
+            }
+        }
+    }
+
+    /** Round 16: "Use the AutoEq profile for <model>?" when a known headphone connects. */
+    data class AutoEqSuggestion(val outputKey: String, val deviceName: String, val profile: AutoEqProfile)
+
+    private val _autoEqSuggestion = MutableStateFlow<AutoEqSuggestion?>(null)
+    val autoEqSuggestion: StateFlow<AutoEqSuggestion?> = _autoEqSuggestion.asStateFlow()
+
+    private suspend fun suggestAutoEq(ctx: Context, output: AudioOutput) {
+        _autoEqSuggestion.value = null
+        if (!output.isExternal || output.name.isBlank()) return
+        val key = OutputEqRules.key(output)
+        val prefs = ctx.dataStore.data.first()
+        if (prefs[ResonaAutoEqProfileKey].orEmpty().isNotEmpty()) return
+        if (key in prefs[ResonaAutoEqDeclinedKey].orEmpty()) return
+        val profile = AutoEqLibrary.match(ctx, output.name) ?: return
+        Log.i(TAG, "AutoEq suggestion for ${output.kind}: ${profile.name} (${profile.source})")
+        _autoEqSuggestion.value = AutoEqSuggestion(key, output.name, profile)
+    }
+
+    /** Answer to the suggestion: use it (saved as this device's EQ), not now, or never for this device. */
+    fun answerAutoEqSuggestion(use: Boolean, never: Boolean = false) {
+        val ctx = context ?: return
+        val suggestion = _autoEqSuggestion.value ?: return
+        _autoEqSuggestion.value = null
+        scope.launch {
+            ctx.dataStore.edit { prefs ->
+                if (use) {
+                    prefs[ResonaAutoEqProfileKey] = suggestion.profile.toLine()
+                    prefs[ResonaAutoEqStrengthKey] = 100
+                } else if (never) {
+                    prefs[ResonaAutoEqDeclinedKey] = prefs[ResonaAutoEqDeclinedKey].orEmpty() + suggestion.outputKey
+                }
+            }
         }
     }
 
@@ -239,8 +293,10 @@ object OutputEq {
             EqLabel.Custom -> ctx.getString(R.string.resona_eq_custom)
         }
 
-    fun hintText(ctx: Context, eq: EqSnapshot, device: String, profileNames: Map<String, String>): String =
-        ctx.getString(R.string.resona_eq_hint, presetName(ctx, eq, profileNames), device)
+    fun hintText(ctx: Context, eq: EqSnapshot, device: String, profileNames: Map<String, String>): String {
+        val autoEq = AutoEqProfile.parseLine(eq.autoEqProfile)?.let { " + AutoEq ${it.name}" }.orEmpty()
+        return ctx.getString(R.string.resona_eq_hint, presetName(ctx, eq, profileNames) + autoEq, device)
+    }
 
     private fun profileNames(prefs: Preferences): Map<String, String> =
         runCatching {
@@ -260,6 +316,8 @@ object OutputEq {
             virtualizerEnabled = prefs[EqualizerVirtualizerEnabledKey] ?: false,
             virtualizerStrength = prefs[EqualizerVirtualizerStrengthKey] ?: 0,
             autoHeadroomEnabled = prefs[EqualizerAutoHeadroomEnabledKey] ?: false,
+            autoEqProfile = prefs[ResonaAutoEqProfileKey].orEmpty(),
+            autoEqStrength = prefs[ResonaAutoEqStrengthKey] ?: 100,
         )
 
     private fun write(prefs: MutablePreferences, eq: EqSnapshot) {
@@ -273,6 +331,8 @@ object OutputEq {
         prefs[EqualizerVirtualizerEnabledKey] = eq.virtualizerEnabled
         prefs[EqualizerVirtualizerStrengthKey] = eq.virtualizerStrength
         prefs[EqualizerAutoHeadroomEnabledKey] = eq.autoHeadroomEnabled
+        prefs[ResonaAutoEqProfileKey] = eq.autoEqProfile
+        prefs[ResonaAutoEqStrengthKey] = eq.autoEqStrength
     }
 
     fun decode(raw: String?): OutputEqState =

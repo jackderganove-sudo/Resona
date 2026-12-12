@@ -1688,6 +1688,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    // Resona round 16: "Use the AutoEq profile for <model>?" when a headphone connects.
+                    moe.rukamori.archivetune.resona.autoeq.AutoEqSuggestionHost()
                     LaunchedEffect(starPromptPending, pendingUpdateVersion, whatsNewPending, canPresentStartupPrompt) {
                         if (starPromptPending && pendingUpdateVersion == null && !whatsNewPending && canPresentStartupPrompt) {
                             starPromptPending = false

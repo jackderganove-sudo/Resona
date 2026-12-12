@@ -412,6 +412,12 @@ val EqualizerEnabledKey = booleanKey("equalizerEnabled")
 val EqualizerControlModeKey = stringKey("equalizerControlMode")
 val EqualizerBandLevelsMbKey = stringKey("equalizerBandLevelsMb")
 val EqualizerAutoHeadroomEnabledKey = booleanKey("equalizerAutoHeadroomEnabled")
+
+// Resona round 16: AutoEq profile (bundle line, empty = off), strength 0–100 %, and the
+// outputs whose suggestion was declined ("never for this device").
+val ResonaAutoEqProfileKey = stringKey("resonaAutoEqProfile")
+val ResonaAutoEqStrengthKey = intKey("resonaAutoEqStrength")
+val ResonaAutoEqDeclinedKey = stringSetKey("resonaAutoEqDeclined")
 val EqualizerOutputGainEnabledKey = booleanKey("equalizerOutputGainEnabled")
 val EqualizerOutputGainMbKey = intKey("equalizerOutputGainMb")
 val EqualizerBassBoostEnabledKey = booleanKey("equalizerBassBoostEnabled")

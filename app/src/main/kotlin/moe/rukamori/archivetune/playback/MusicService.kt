@@ -8931,6 +8931,8 @@ class MusicService :
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
                                 smartMixProcessor,
+                                // Resona round 16: AutoEq profile of the current output.
+                                moe.rukamori.archivetune.resona.autoeq.AutoEqAudioProcessor(),
                                 SilenceSkippingAudioProcessor(
                                     1_500_000L,
                                     0.35f,
