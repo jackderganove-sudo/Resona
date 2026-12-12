@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.30",
+          "buildVersion": "89",
+          "date": "2026-12-12T18:25:52Z",
+          "localizedDescription": "- Localization: drop the old Persist Queue footer key from zh.json too (generate_localizations stopped on it)\n- Radio without repeats: skip songs from the last 3 h / 50 songs, seeds take turns, reload instead of repeating",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.30/Resona.ipa",
+          "size": 38457261,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.29",
           "buildVersion": "87",
           "date": "2026-12-12T17:19:29Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.16/Resona.ipa",
           "size": 29386640,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.15",
-          "buildVersion": "73",
-          "date": "2026-11-02T21:06:28Z",
-          "localizedDescription": "- Saved tracks (round 10 / ArchiveTune 15): Spotify 'Liked Songs' with the existing Spotify login (GraphQL fetchLibraryTracks), matched to YouTube Music on play (duration-aware, cached) and queued progressively; library tile when Spotify is connected; tests\n- Docs: Feather (round 10) [skip ci]",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.15/Resona.ipa",
-          "size": 29378876,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.29",
-      "versionDate": "2026-12-12T17:19:29Z",
-      "versionDescription": "- Lyrics editor: edit text and lines, tap line/word times, ±10 ms, own version, LRC/TTML import/export",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.29/Resona.ipa",
-      "size": 38441967,
+      "version": "0.8.30",
+      "versionDate": "2026-12-12T18:25:52Z",
+      "versionDescription": "- Localization: drop the old Persist Queue footer key from zh.json too (generate_localizations stopped on it)\n- Radio without repeats: skip songs from the last 3 h / 50 songs, seeds take turns, reload instead of repeating",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.30/Resona.ipa",
+      "size": 38457261,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
