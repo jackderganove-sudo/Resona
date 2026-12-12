@@ -9,7 +9,7 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 |---|---|---|
 | 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad-Video im Simulator-Lauf von Punkt 1 |
 | 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | in Arbeit |
-| 2 | AutoEq-Profile im EQ pro Gerät | in Arbeit |
+| 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
 | 3 | Lyrics außerhalb der App | offen |
 
 ## 0. Reste aus Runde 15
@@ -92,7 +92,7 @@ und die Shelf-Filter fehlen, `firequalizer` ist dabei. Die Varianten laufen jetz
 Simulator-Lauf misst das mit einer stummen mpv-Instanz (ao=pcm, Sinustöne) gegen die
 berechnete Kurve (±3 dB).
 
-## 2. AutoEq-Profile (in Arbeit)
+## 2. AutoEq-Profile
 
 - **Lizenz:** AutoEq (Jaakko Pasanen) steht komplett unter MIT, auch `results/` mit den
   Messungen von oratory1990, crinacle, Innerfidelity, Rtings u. a. (geprüft 12.12.). Eintrag
@@ -127,3 +127,9 @@ berechnete Kurve (±3 dB).
   BT-Namen (WH-1000XM5, LE_WH-1000XM4, Galaxy Buds2 Pro, MOMENTUM 4, AirPods Pro, Bose QC
   Ultra), kein Treffer für Lautsprecher/Auto, XM3 ≠ XM4, Textformat, Filterformen,
   Stärke, Preamp; Android zusätzlich die Verarbeitung im Prozessor gegen die Kurve.
+- **Pixel (13.12.):** EQ-Dialog → Karte „AutoEq-Kopfhörerprofil“; Suche „Space One“ findet
+  „Anker Soundcore Space One“ (oratory1990), Kurve wird gezeichnet, Stärke 100 % →
+  Preamp −4,7 dB, 50 % → −2,4 dB; „Profil entfernen“ und „Standard-EQ verwenden“ stellen
+  den vorherigen Zustand wieder her. **Offen:** die Frage beim Verbinden mit echten
+  Bluetooth-Kopfhörern – beim Test war kein Kopfhörer verbunden (Erkennung des Namens
+  ist per Unit-Test abgedeckt).
