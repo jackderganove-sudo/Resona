@@ -70,7 +70,8 @@ Regeln:
   Temporäre wird nach dem Test zurückgesetzt (`reset-all`).
 - Mitschnitte (mitmproxy) und App-Daten-Auszüge mit Tokens/Cookies werden nie
   committet und nicht in den Chat kopiert; Lyrics aus App-Daten nur als Anzahl/Hash.
-- Geprüft am 08.12.: Backup/Restore-Pfad, CPU-Festlegung und Rücksetzen, Netzregeln
+- Geprüft am 08.12.: Backup (am 12.12. erneut, 279 MB über WLAN in ~16 min; Restore noch
+  nicht am Gerät ausprobiert), CPU-Festlegung und Rücksetzen, Netzregeln
   (iptables/ip6tables mit owner/string/hashlimit/connmark) setzen und entfernen,
   Doze/Stromsparen an/aus, Wegwerf-CA einhängen und wieder aushängen, Perfetto-Trace.
 
