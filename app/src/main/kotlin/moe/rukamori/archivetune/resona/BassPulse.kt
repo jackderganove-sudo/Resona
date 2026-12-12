@@ -98,6 +98,9 @@ class BassEnvelope(
         return 0f
     }
 
+    /** Newest chunk stamp (0 = none yet); measure builds log how far it runs ahead. */
+    fun newestStampMs(): Long = times[writeIndex]
+
     fun reset() {
         lp1 = 0.0
         lp2 = 0.0
@@ -150,6 +153,10 @@ object ResonaBassMeter {
             envelopes.forEach { it.get()?.reset() }
         }
     }
+
+    /** Measure builds: newest stamp minus now over all players (how far processing runs ahead). */
+    fun leadMs(nowMs: Long): Long? =
+        envelopes.mapNotNull { it.get()?.newestStampMs()?.takeIf { s -> s > 0L } }.maxOrNull()?.let { it - nowMs }
 
     /** Loudest bass of all players, as heard now. */
     fun level(nowMs: Long): Float {

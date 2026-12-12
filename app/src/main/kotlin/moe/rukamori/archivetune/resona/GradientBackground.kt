@@ -338,6 +338,31 @@ fun ResonaGradientBackground(
         onDispose { if (pulsing) ResonaBassMeter.release() }
     }
 
+    // Measure builds: one log line per second with the pulse level the background reads
+    // (numbers only), to check on the device that the pulse reaches the screen.
+    if (moe.rukamori.archivetune.BuildConfig.RESONA_MEASURE) {
+        LaunchedEffect(pulsing) {
+            if (!pulsing) return@LaunchedEffect
+            var n = 0
+            var sum = 0f
+            var peak = 0f
+            var nonZero = 0
+            while (isActive) {
+                delay(20)
+                val now = SystemClock.elapsedRealtime()
+                val level = ResonaBassMeter.level(now)
+                n++; sum += level; peak = max(peak, level); if (level > 0.05f) nonZero++
+                if (n == 50) {
+                    android.util.Log.i(
+                        "ResonaBass",
+                        "level mean=%.3f peak=%.3f active=%d/50 lead=%sms".format(sum / n, peak, nonZero, ResonaBassMeter.leadMs(now)),
+                    )
+                    n = 0; sum = 0f; peak = 0f; nonZero = 0
+                }
+            }
+        }
+    }
+
     var phase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(moving, pulsing) {
         if (!moving) return@LaunchedEffect
