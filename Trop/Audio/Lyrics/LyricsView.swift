@@ -333,7 +333,11 @@ struct LyricsView<ProgressSlider: View>: View {
         Task { @MainActor in
             // The line's own tap (seek) fires around the same time.
             try? await Task.sleep(for: .milliseconds(60))
-            guard Date().timeIntervalSince(lastLineTapAt) > 0.3 else { return }
+            guard Date().timeIntervalSince(lastLineTapAt) > 0.3 else {
+                Log.player.info("UI lyrics tap on a line (seek), corner buttons stay")
+                return
+            }
+            Log.player.info("UI lyrics tap → corner buttons shown")
             withAnimation(.easeInOut(duration: 0.25)) { cornerButtonsShown = true }
             cornerButtonsToken &+= 1
         }

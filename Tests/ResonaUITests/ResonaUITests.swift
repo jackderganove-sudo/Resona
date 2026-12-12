@@ -275,13 +275,15 @@ final class ResonaUITests: XCTestCase {
             let window = app.windows.firstMatch
             // ✕ / ⋯ hidden by default; a tap on the header shows them.
             XCTAssertNil(visibleButton("lyrics.close", attempts: 1), "[\(prefix)] close button hidden by default")
-            let headerX: CGFloat = prefix == "landscape" ? 0.72 : 0.3
-            window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: 0.075)).tap()
+            // On the header bar itself (portrait: song bar, landscape: the row of the hidden
+            // ✕ / ⋯): lower down a tap can land on a lyric line, which seeks instead.
+            let headerX: CGFloat = prefix == "landscape" ? 0.72 : 0.5
+            let headerY: CGFloat = prefix == "landscape" ? 0.045 : 0.035
+            window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: headerY)).tap()
             XCTAssertNotNil(visibleButton("lyrics.close", attempts: 2), "[\(prefix)] close button appears after a tap")
             snap("lyrics-buttons-shown")
-            let x: CGFloat = prefix == "landscape" ? 0.72 : 0.3
-            let start = window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.075))
-            start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.75)))
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: headerY))
+            start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: 0.75)))
             sleep(2)
             snap("lyrics-after-swipe")
             if !app.buttons["player.pill.list.bullet"].waitForExistence(timeout: 4) {
@@ -520,13 +522,25 @@ final class ResonaUITests: XCTestCase {
         }
     }
 
-    /// First hittable button with this id, polling once per second.
+    /// First hittable button with this id, polling once per second. Candidates come from
+    /// one snapshot and must lie on screen: asking an element that has just left the tree
+    /// (or sits off screen) for its hittability fails the test ("Activation point invalid").
     private func visibleButton(_ identifier: String, attempts: Int) -> XCUIElement? {
         for attempt in 0..<attempts {
             if attempt > 0 { sleep(1) }
-            if let button = app.buttons.matching(identifier: identifier).allElementsBoundByIndex
-                .first(where: { $0.exists && $0.isHittable }) {
-                return button
+            guard let root = try? app.snapshot() else { continue }
+            let screen = root.frame
+            var frames: [CGRect] = []
+            func walk(_ node: XCUIElementSnapshot) {
+                if node.elementType == .button, node.identifier == identifier { frames.append(node.frame) }
+                node.children.forEach(walk)
+            }
+            walk(root)
+            let query = app.buttons.matching(identifier: identifier)
+            for (index, frame) in frames.enumerated()
+            where frame.width > 1 && frame.height > 1 && screen.contains(CGPoint(x: frame.midX, y: frame.midY)) {
+                let button = query.element(boundBy: index)
+                if button.exists, button.isHittable { return button }
             }
         }
         return nil

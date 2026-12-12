@@ -20,6 +20,7 @@
 #if DEBUG
 import Foundation
 import QuartzCore
+import UIKit
 import Libmpv
 
 @MainActor
@@ -159,7 +160,11 @@ enum CrossfadeFilterProbe {
         let referenceLow = level(source: tone(100).path, filter: nil, command: nil)
         lines.append("| no filter | 3000 Hz | \(fmt(reference.db)) dB | – | \(reference.db.isFinite ? "✓" : "✗") |")
         for (name, filter, command, hz) in cases {
-            let result = level(source: tone(hz).path, filter: filter, command: command)
+            var result = level(source: tone(hz).path, filter: filter, command: command)
+            if !result.db.isFinite {
+                // One retry: a run once produced no audio file at all (CI flake).
+                result = level(source: tone(hz).path, filter: filter, command: command)
+            }
             let base = hz == 100 ? referenceLow.db : reference.db
             let effective = command ?? filter
             let expected = effective.map { $0.gainDB(at: hz) } ?? 0
@@ -176,7 +181,8 @@ enum CrossfadeFilterProbe {
 
     private static func fmt(_ value: Double) -> String { String(format: "%.1f", value) }
 
-    /// RMS level (dBFS) of the decoded file, without the first 0.5 s (filter start-up).
+    /// RMS level (dBFS) of the decoded file, without the first second (filter start-up,
+    /// audio decoded before a command).
     private static func level(source: String, filter: CrossfadeFilter?, command: CrossfadeFilter?) -> (db: Double, error: String?) {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("xf-probe-\(UUID().uuidString).raw")
         defer { try? FileManager.default.removeItem(at: file) }
@@ -204,17 +210,15 @@ enum CrossfadeFilterProbe {
                 mpv_set_property_string(mpv, "pause", "no")
             }
             switch event.pointee.event_id {
-            case MPV_EVENT_PLAYBACK_RESTART, MPV_EVENT_AUDIO_RECONFIG:
-                // The graph may not exist yet at the first audio reconfig: retry until
-                // playback-restart, then unpause either way.
+            case MPV_EVENT_PLAYBACK_RESTART:
+                // Only now does the lavfi graph exist: a command sent earlier (audio reconfig)
+                // is accepted but lost when mpv builds the graph from the option string.
                 if !commandSent, let command {
+                    usleep(300_000)
                     let rc = ["af-command", "xfade", "gain", command.gainExpression, "firequalizer"].withUnsafeCArg { mpv_command(mpv, $0) }
-                    let last = event.pointee.event_id == MPV_EVENT_PLAYBACK_RESTART
-                    if rc >= 0 || last {
-                        commandSent = true
-                        error = rc < 0 ? "af-command: \(String(cString: mpv_error_string(rc)))" : nil
-                        mpv_set_property_string(mpv, "pause", "no")
-                    }
+                    commandSent = true
+                    error = rc < 0 ? "af-command: \(String(cString: mpv_error_string(rc)))" : nil
+                    mpv_set_property_string(mpv, "pause", "no")
                 }
             case MPV_EVENT_END_FILE:
                 if let data = event.pointee.data?.assumingMemoryBound(to: mpv_event_end_file.self),
@@ -235,7 +239,7 @@ enum CrossfadeFilterProbe {
         }
         mpv_terminate_destroy(mpv)
         guard let data = try? Data(contentsOf: file), data.count > 48_000 * 2 else { return (-.infinity, error ?? "no audio") }
-        let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.dropFirst(24_000)
+        let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.dropFirst(48_000)
         let power = samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(max(1, samples.count))
         return (10 * log10(max(power, 1e-12) / (32_768.0 * 32_768.0)), error)
     }
