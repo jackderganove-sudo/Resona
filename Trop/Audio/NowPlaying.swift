@@ -287,6 +287,7 @@ final class NowPlaying {
         self.hasVideo = false
         self.isVideoMode = false
         self.isVideoReady = false
+        RadioNoRepeat.songStarted(videoId)
         startTimer()
         loadThumbnail(videoId: videoId, thumbnailUrl: thumbnailUrl)
         preloadNextTrack()
@@ -379,8 +380,31 @@ final class NowPlaying {
     private func autoplaySimilar(from videoId: String) {
         Task {
             do {
-                let radio = try await PersonalizationService.shared.fetchRadio(videoId: videoId)
-                let songs = radio.songs
+                // Round 15: radio without repeats – seeds take turns, recently
+                // played songs are left out, reload instead of repeating.
+                let enabled = RadioNoRepeat.config.enabled
+                let blocked = RadioNoRepeat.blockedNow()
+                if RadioNoRepeat.session.seed == nil { RadioNoRepeat.session = .init(seed: videoId) }
+                var songs: [SongItem] = []
+                var attempts = 0
+                var lastError: Error?
+                repeat {
+                    var seed = videoId
+                    if enabled {
+                        let seeds = RadioNoRepeat.seeds(radioSeed: RadioNoRepeat.session.seed ?? videoId,
+                                                        playedInRadio: RadioNoRepeat.session.played)
+                        seed = RadioNoRepeat.seed(for: seeds, reload: RadioNoRepeat.session.reloads) ?? videoId
+                        RadioNoRepeat.session.reloads += 1
+                    }
+                    do {
+                        let radio = try await PersonalizationService.shared.fetchRadio(videoId: seed)
+                        songs = enabled ? RadioNoRepeat.fresh(radio.songs, id: \.videoId, blocked: blocked) : radio.songs
+                    } catch {
+                        lastError = error
+                    }
+                    attempts += 1
+                } while songs.isEmpty && enabled && attempts < RadioNoRepeat.maxReloads
+                if songs.isEmpty, let lastError { throw lastError }
                 guard !songs.isEmpty else {
                     isPlaying = false
                     return

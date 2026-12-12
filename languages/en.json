@@ -179,7 +179,6 @@
   "Percentage of track to play before scrobbling.": "Percentage of track to play before scrobbling.",
   "Period": "Period",
   "Persist Queue": "Persist Queue",
-  "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches.": "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches.",
   "Pin to Quick Picks": "Pin to Quick Picks",
   "Play All": "Play All",
   "Play Next": "Play Next",
@@ -1007,5 +1006,10 @@
   "Discard": "Discard",
   "Use own version": "Use own version",
   "Your edited lyrics for this song": "Your edited lyrics for this song",
-  "Lyrics: your own version": "Lyrics: your own version"
+  "Lyrics: your own version": "Lyrics: your own version",
+  "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns.": "Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns.",
+  "Radio without repeats": "Radio without repeats",
+  "Skip songs played in the last": "Skip songs played in the last",
+  "Skip the last songs played": "Skip the last songs played",
+  "%d h": "%d h"
 }

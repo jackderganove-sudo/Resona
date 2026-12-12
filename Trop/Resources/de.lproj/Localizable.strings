@@ -7,6 +7,7 @@
 "%@ subscribers" = "%@ Abonnenten";
 "%d episodes" = "%d Folgen";
 "%d files could not be imported." = "%d Dateien konnten nicht importiert werden.";
+"%d h" = "%d Std.";
 "%d lines" = "%d Zeilen";
 "%d min" = "%d Min.";
 "%d minutes" = "%d Minuten";
@@ -588,7 +589,7 @@
 "Percentage of track to play before scrobbling." = "Anteil des Titels, der vor dem Scrobbeln gespielt werden muss.";
 "Period" = "Zeitraum";
 "Persist Queue" = "Warteschlange behalten";
-"Persist Queue restores your queue, shuffle, and repeat state when the app relaunches." = "Stellt Warteschlange, Zufallswiedergabe und Wiederholung beim nächsten App-Start wieder her.";
+"Persist Queue restores your queue, shuffle, and repeat state when the app relaunches. Radio without repeats leaves out songs you heard recently and loads new ones instead of repeating; several seeds take turns." = "Stellt Warteschlange, Zufallswiedergabe und Wiederholung beim nächsten App-Start wieder her. Radio ohne Wiederholungen lässt kürzlich gehörte Songs aus und lädt neue nach, statt zu wiederholen; mehrere Startsongs wechseln sich ab.";
 "Personal" = "Persönlich";
 "Pin" = "Schnellwahl anheften";
 "Pin to Quick Picks" = "An Schnelle Auswahl anheften";
@@ -641,6 +642,7 @@
 "Queue" = "Warteschlange";
 "Queue is empty" = "Die Warteschlange ist leer";
 "Quick Picks" = "Schnelle Auswahl";
+"Radio without repeats" = "Radio ohne Wiederholungen";
 "Rating" = "Bewertung";
 "Re-sync" = "Synchronisieren";
 "Recap & listening time" = "Rückblick & Hörzeit";
@@ -761,6 +763,8 @@
 "Skip" = "Überspringen";
 "Skip Segments" = "Segmente überspringen";
 "Skip non-music part" = "Nicht-Musik überspringen";
+"Skip songs played in the last" = "Gespielte Songs auslassen aus den letzten";
+"Skip the last songs played" = "Die zuletzt gespielten Songs auslassen";
 "Skips non-music parts of music videos, like talking intros, skits and long outros." = "Überspringt Nicht-Musik-Teile in Musikvideos, z. B. gesprochene Intros, Sketche und lange Outros.";
 "Sleep" = "Schlafen";
 "Sleep timer" = "Sleep-Timer";
