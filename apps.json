@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.35",
+          "buildVersion": "103",
+          "date": "2026-12-13T16:53:54Z",
+          "localizedDescription": "- R17: alle vollständigen SoundCloud-Tracks herunterladbar (keine Go+-Vorschauen)\n- R17: Download-Zeile im Menü bleibt für vorhandene SoundCloud-Downloads\n- Runde 17 Punkt 4c (iPad): heruntergeladene SoundCloud-Tracks spielen aus der Datei\n- Runde 17 Punkt 4c (iPad): freigegebene SoundCloud-Tracks herunterladen (AAC-Stream als m4a)\n- Runde 17: Doku (progress-runde17, angleichung)\n- Runde 17 Punkt 5 (iPad): Such-Tab \"Alle\" mit SoundCloud + Mixcloud nach YouTube Music, Duplikate zusammengefasst\n- Runde 17 Punkt 4 (iPad): SoundCloud als Quelle\n- Runde 17 Punkt 3 (iPad): Mixcloud-Suche, DJ-Seiten, Badge, Tracklist, Radio, Home-Regal\n- MixcloudPlayback (iPad): import Combine\n- Mixcloud parser (iPad): 0 s sections were read as Bool and dropped\n- Round 17 point 2 (iPad): Mixcloud plays through mpv, widget fallback\n- Round 17 point 1 (iPad): music source abstraction, Mixcloud API + stream extraction\n- docs: Runde 16 – PiP-Abschnitt, Status v0.8.34, Angleichung, nächste Schritte",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.35/Resona.ipa",
+          "size": 39174422,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.34",
           "buildVersion": "96",
           "date": "2026-12-13T12:55:15Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.21/Resona.ipa",
           "size": 36737445,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.20",
-          "buildVersion": "78",
-          "date": "2026-11-15T02:29:37Z",
-          "localizedDescription": "- Docs: round 12 point 2 (speakers) and the open iPad stick item\n- Docs: round 12 point 1 released as v0.8.19\n- CI: skip the AI sync speech test when macOS say writes only silence (the runner image's voice gave 0.005 s)\n- Docs: round 12 progress (playback errors), alignment table\n- Speakers: button in the bottom row between sleep timer and lyrics (same place as on Android, visible in every player style)\n- Speakers (round 12): the player's output button opens a glass sheet — current output with name, the system list (iPad, Bluetooth devices in range, AirPlay) and a hint to pair new Bluetooth devices in the iPad settings; on an external output the button shows icon + name, the mini player too",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.20/Resona.ipa",
-          "size": 29523787,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.34",
-      "versionDate": "2026-12-13T12:55:15Z",
-      "versionDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.33...v0.8.34",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.34/Resona.ipa",
-      "size": 38970464,
+      "version": "0.8.35",
+      "versionDate": "2026-12-13T16:53:54Z",
+      "versionDescription": "- R17: alle vollständigen SoundCloud-Tracks herunterladbar (keine Go+-Vorschauen)\n- R17: Download-Zeile im Menü bleibt für vorhandene SoundCloud-Downloads\n- Runde 17 Punkt 4c (iPad): heruntergeladene SoundCloud-Tracks spielen aus der Datei\n- Runde 17 Punkt 4c (iPad): freigegebene SoundCloud-Tracks herunterladen (AAC-Stream als m4a)\n- Runde 17: Doku (progress-runde17, angleichung)\n- Runde 17 Punkt 5 (iPad): Such-Tab \"Alle\" mit SoundCloud + Mixcloud nach YouTube Music, Duplikate zusammengefasst\n- Runde 17 Punkt 4 (iPad): SoundCloud als Quelle\n- Runde 17 Punkt 3 (iPad): Mixcloud-Suche, DJ-Seiten, Badge, Tracklist, Radio, Home-Regal\n- MixcloudPlayback (iPad): import Combine\n- Mixcloud parser (iPad): 0 s sections were read as Bool and dropped\n- Round 17 point 2 (iPad): Mixcloud plays through mpv, widget fallback\n- Round 17 point 1 (iPad): music source abstraction, Mixcloud API + stream extraction\n- docs: Runde 16 – PiP-Abschnitt, Status v0.8.34, Angleichung, nächste Schritte",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.35/Resona.ipa",
+      "size": 39174422,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
