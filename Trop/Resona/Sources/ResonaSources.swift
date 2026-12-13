@@ -45,8 +45,6 @@ enum ResonaSources {
         case .soundcloud:
             base = mediaId.flatMap(SourceCapabilityCache.get)
                 ?? .soundCloud(downloadable: false, durationSeconds: durationSeconds, previewOnly: false)
-            // Downloads of free tracks follow in point 4c; until then no button at all.
-            base.canDownload = false
         case .youtube: base = .youtube
         }
         if base.hasLyrics, (durationSeconds ?? 0) > SourceCapabilities.lyricsMaxSeconds { base.hasLyrics = false }

@@ -336,30 +336,37 @@ extension DownloadManager {
 
             setProgress(0.05, for: videoId)
             let resolveStart = CFAbsoluteTimeGetCurrent()
-            let result = try await PlaybackManager.shared.resolve(
+            // Round 17 point 4c: SoundCloud tracks the artist made downloadable are saved from
+            // their AAC stream (SoundCloud's own download link needs a login).
+            let isSoundCloud = videoId.isSoundCloudMediaId
+            let result: PlaybackResult? = isSoundCloud ? nil : try await PlaybackManager.shared.resolve(
                 videoId: videoId,
                 forDownload: true
             )
             if cancelledDownloadIds.contains(videoId) { throw CancellationError() }
             let resolveElapsed = CFAbsoluteTimeGetCurrent() - resolveStart
-            let streamURL = result.streamUrl
-            let isAACStream = result.mimeType.lowercased().contains("mp4a")
-                || result.mimeType.lowercased().contains("aac")
-            Log.downloadManager.debug("RESOLVE \(String(format: "%.1f", resolveElapsed))s codec=\(result.mimeType) isAAC=\(isAACStream)")
-
-            guard let url = URL(string: streamURL) else {
-                throw DownloadError.invalidStreamURL
-            }
+            let mimeType = result?.mimeType ?? "audio/mp4; codecs=mp4a.40.2"
+            let isAACStream = mimeType.lowercased().contains("mp4a") || mimeType.lowercased().contains("aac")
+            Log.downloadManager.debug("RESOLVE \(String(format: "%.1f", resolveElapsed))s codec=\(mimeType) isAAC=\(isAACStream)")
 
             let tempDownload = fileManager.temporaryDirectory
                 .appendingPathComponent("\(UUID().uuidString).\(isAACStream ? "m4a" : "webm")")
             defer { try? fileManager.removeItem(at: tempDownload) }
             let dlStart = CFAbsoluteTimeGetCurrent()
-            try await downloadToFile(
-                from: url,
-                to: tempDownload,
-                videoId: videoId
-            )
+            if isSoundCloud {
+                try await SoundCloudDownload.save(mediaId: videoId, to: tempDownload) { [weak self] fraction in
+                    Task { @MainActor in self?.setProgress(0.05 + 0.8 * fraction, for: videoId) }
+                }
+            } else {
+                guard let result, let url = URL(string: result.streamUrl) else {
+                    throw DownloadError.invalidStreamURL
+                }
+                try await downloadToFile(
+                    from: url,
+                    to: tempDownload,
+                    videoId: videoId
+                )
+            }
             let dlElapsed = CFAbsoluteTimeGetCurrent() - dlStart
             let dlSize = (try? tempDownload.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             Log.downloadManager.debug("DOWNLOAD \(String(format: "%.1f", dlElapsed))s \(dlSize / 1024)KB")
