@@ -243,7 +243,7 @@ vom 13.12. haben denselben Stand.
   zurückgesetzt (Schalter aus, Overlay-Erlaubnis wieder Standard).
 
 
-## iPad-Release v0.8.34 (Punkt 0 Bass-Puls idle=once + Punkt 2 AutoEq)
+## iPad-Release v0.8.34 (Punkt 0 Bass-Puls idle=once + Punkt 2 AutoEq + Punkt 3)
 
 ### Simulator-Lauf 13.12., Suche „numb linkin park“ (wip `c15acef`)
 - Build grün, 296 Unit-Tests grün, Crossfade alle fünf Fälle grün, Filter-Probe diesmal
