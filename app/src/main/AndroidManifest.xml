@@ -352,6 +352,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Resona test mode, switched via adb only (DUMP = shell/root). -->
+        <receiver
+            android:name=".resona.testmode.TestModeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="dev.jackderganove.resona.TEST_MODE" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".appicon.LauncherEntryReceiver"
             android:exported="false">

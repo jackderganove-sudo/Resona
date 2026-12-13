@@ -193,7 +193,8 @@ import moe.rukamori.archivetune.constants.MediaSessionConstants.CommandToggleRep
 import moe.rukamori.archivetune.constants.MediaSessionConstants.CommandToggleShuffle
 import moe.rukamori.archivetune.constants.MediaSessionConstants.CommandToggleSleepTimer
 import moe.rukamori.archivetune.constants.MediaSessionConstants.CommandToggleStartRadio
-import moe.rukamori.archivetune.constants.PauseListenHistoryKey
+import moe.rukamori.archivetune.resona.testmode.TestMode
+import moe.rukamori.archivetune.resona.testmode.listenHistoryPaused
 import moe.rukamori.archivetune.constants.PauseOnDeviceMuteKey
 import moe.rukamori.archivetune.constants.PermanentShuffleKey
 import moe.rukamori.archivetune.constants.PersistentQueueKey
@@ -1850,13 +1851,13 @@ class MusicService :
                 trimPlayerCacheToBytes(limitBytes)
             }
 
-        dataStore.data
+        combine(dataStore.data, TestMode.expiryTicker) { preferences, _ -> preferences }
             .map { preferences ->
                 val serviceConfig = LastFmServiceConfig.fromPreferences(preferences)
                 val enabled = preferences[EnableLastFMScrobblingKey] ?: false
                 val hasSession = !preferences[LastFMSessionKey].isNullOrBlank()
                 val serviceConfigured = serviceConfig.initialized
-                val historyPaused = preferences[PauseListenHistoryKey] ?: false
+                val historyPaused = preferences.listenHistoryPaused()
                 enabled && hasSession && serviceConfigured && !historyPaused
             }.debounce(300)
             .distinctUntilChanged()
@@ -7292,7 +7293,7 @@ class MusicService :
 
         val mediaId = currentHistoryMediaId ?: return
         if (currentHistorySessionQueued) return
-        if (dataStore.get(PauseListenHistoryKey, false)) return
+        if (dataStore.listenHistoryPaused()) return
         if (currentHistoryEventId != null && currentHistoryRemoteRegistered) return
 
         val thresholdMs = historyThresholdMs()
@@ -7315,7 +7316,7 @@ class MusicService :
     private fun maybeRecordCurrentPlaybackHistory() {
         val mediaId = currentHistoryMediaId ?: return
         if (currentHistorySessionQueued) return
-        if (dataStore.get(PauseListenHistoryKey, false)) return
+        if (dataStore.listenHistoryPaused()) return
 
         val thresholdMs = historyThresholdMs()
         val playedMs = currentHistoryPlayedMs()
@@ -7894,7 +7895,7 @@ class MusicService :
                     try {
                         val lbEnabled = dataStore.get(ListenBrainzEnabledKey, false)
                         val lbToken = dataStore.get(ListenBrainzTokenKey, "")
-                        val historyPaused = dataStore.get(PauseListenHistoryKey, false)
+                        val historyPaused = dataStore.listenHistoryPaused()
                         if (lbEnabled && !lbToken.isNullOrBlank() && !historyPaused) {
                             scope.launch(Dispatchers.IO) {
                                 try {
@@ -7964,7 +7965,7 @@ class MusicService :
                     try {
                         val lbEnabled = withContext(Dispatchers.IO) { dataStore.get(ListenBrainzEnabledKey, false) }
                         val lbToken = withContext(Dispatchers.IO) { dataStore.get(ListenBrainzTokenKey, "") }
-                        val historyPaused = withContext(Dispatchers.IO) { dataStore.get(PauseListenHistoryKey, false) }
+                        val historyPaused = withContext(Dispatchers.IO) { dataStore.listenHistoryPaused() }
                         if (lbEnabled && !lbToken.isNullOrBlank() && !historyPaused) {
                             scope.launch(Dispatchers.IO) {
                                 try {
@@ -9012,7 +9013,7 @@ class MusicService :
         val alreadyPersistedForSession = pendingSession?.eventId != null || pendingSession?.remoteRegistered == true
         val reachedHistoryThreshold =
             playbackStats.totalPlayTimeMs >= thresholdMs &&
-                !dataStore.get(PauseListenHistoryKey, false)
+                !dataStore.listenHistoryPaused()
         val shouldPersistHistory = alreadyPersistedForSession || reachedHistoryThreshold
         val fallbackMetadata = mediaItem.metadata
 
@@ -9071,7 +9072,7 @@ class MusicService :
 
                         val lbEnabled = dataStore.get(ListenBrainzEnabledKey, false)
                         val lbToken = dataStore.get(ListenBrainzTokenKey, "")
-                        val historyPaused = dataStore.get(PauseListenHistoryKey, false)
+                        val historyPaused = dataStore.listenHistoryPaused()
                         if (lbEnabled && !lbToken.isNullOrBlank() && !historyPaused) {
                             val endMs = System.currentTimeMillis()
                             val startMs = endMs - playbackStats.totalPlayTimeMs

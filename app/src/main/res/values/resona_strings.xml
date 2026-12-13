@@ -268,4 +268,9 @@
     <string name="resona_soundcloud_error_extraction">Could not get the SoundCloud stream.</string>
     <string name="resona_source_tab_all">All</string>
     <string name="resona_source_other_sources">More sources</string>
+    <!-- Test mode (developer options) -->
+    <string name="resona_test_mode">Test mode (no history)</string>
+    <string name="resona_test_mode_description">For tests on this phone: nothing is added to the listen or search history, YouTube recommendations, Last.fm or ListenBrainz. Also switchable via adb.</string>
+    <string name="resona_test_mode_active_manual">Active until switched off: history and recommendations stay untouched</string>
+    <string name="resona_test_mode_active_until">Active until %1$s: history and recommendations stay untouched</string>
 </resources>
