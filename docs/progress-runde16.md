@@ -7,7 +7,7 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 
 | Punkt | Inhalt | Stand |
 |---|---|---|
-| 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad-Video im Simulator-Lauf von Punkt 1 |
+| 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad (Bass-Puls-Fix) v0.8.34 |
 | 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | Release iPad v0.8.33 (alle UI-Tests grün) |
 | 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
 | 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) folgt |
@@ -69,6 +69,22 @@ gelöscht.
   erfundenen, unregelmäßigen 60-Hz-Kicks, Puls an, Player offen; das CI-Skript nimmt den
   Simulator auf. Eine DEBUG-Markierung oben links wechselt alle 0,25 s Medienzeit die
   Farbe, so lässt sich jedes Videobild einer Songposition zuordnen.
+- **iPad-Befund: Der Puls lief im Simulator nie.** Die stille Dekodierung brach sofort ab
+  (0 Bytes, nur `MPV_EVENT_SHUTDOWN`). Ursache: mpv mit `idle=no` beendet sich über
+  libmpv, wenn die Playlist beim ersten Blick noch leer ist – ein Wettlauf mit dem
+  folgenden `loadfile`. Unter Linux mit libmpv nachgestellt: 50 ms zwischen Start und
+  `loadfile` → 0 Bytes; mit `idle=once` (auf die erste Datei warten, danach beenden)
+  jedes Mal vollständig. Betrifft auch echte iPads, sobald das Gerät dort kurz
+  ausgelastet ist (z. B. beim Songwechsel). Fix: `idle=once`, ebenso für die
+  Filter-Probe, deren zufällige „keine Audiodaten“-Zeile (Punkt 1) dieselbe Ursache hatte.
+- **iPad-Messung danach:** Zeitleiste fertig 0,5 s nach Songstart (4009 Schritte für
+  40 s). Der Testlauf liest alle 20–30 ms den Pegel, den der Hintergrund bekommt: auf
+  allen 41 Kicks im Messfenster steigt er innerhalb von 150 ms auf ≥ 0,96 (Mittel 0,98),
+  davor 0,09; keine Spitze ohne Kick. Spitze im Median 69 ms nach dem Kick (Abtastung
+  ~30 ms plus Anstieg der Hüllkurve). Aus dem Video allein ließ sich das nicht messen:
+  die 5-%-Vergrößerung eines weichen Verlaufs ist nach der Kompression nicht von der
+  normalen Bewegung des Verlaufs zu trennen, und die Simulator-Aufnahme hat ungleichmäßige
+  Bildzeiten (Markierungswechsel 0,06–0,4 s statt 0,25 s).
 
 ## 1. iPad-Bugs
 
@@ -119,9 +135,8 @@ berechnete Kurve (±3 dB).
   schon komplett dekodiert und gefiltert (−9 dB = unverändert). Jetzt 12-s-Ton, gemessen
   ab Sekunde 6. Ergebnis im Simulator: Tiefpass 650 Hz bei 3 kHz −26,6 dB (soll −26,6),
   per `af-command` −26,6 dB, Hochpass 1,2 kHz bei 100 Hz −42,1 dB (soll −43,2).
-- **Offen:** In jedem Lauf liefert *eine* zufällige Zeile der Probe „keine Audiodaten“
-  (jedes Mal eine andere, auch nach Wiederholung). Die Probe protokolliert jetzt die
-  Byte-Zahl; der CI-Lauf bleibt davon unberührt grün.
+- **Zufällige Zeile „keine Audiodaten“:** gleiche Ursache wie beim iPad-Bass-Puls
+  (`idle=no`, siehe Punkt 0); seit `idle=once` in zwei Läufen alle Zeilen grün.
 
 ## 2. AutoEq-Profile
 
