@@ -53,11 +53,13 @@ def mixcloud():
 def soundcloud():
     s, h, b = get("https://soundcloud.com/")
     print("\nsoundcloud.com", s)
-    cid = None
+    m = re.search(rb'"clientId"\s*:\s*"([0-9a-zA-Z]{32})"', b)
+    cid = m.group(1).decode() if m else None
+    print("client_id in html:", bool(cid))
     for src in reversed(re.findall(rb'<script[^>]+src="([^"]+)"', b)):
         s2, _, js = get(src.decode())
         m = re.search(rb'client_id\s*:\s*"([0-9a-zA-Z]{32})"', js)
-        if m:
+        if m and not cid:
             cid = m.group(1).decode(); break
     print("client_id found:", bool(cid))
     if not cid:
