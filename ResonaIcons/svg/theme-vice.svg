@@ -31,7 +31,7 @@
 <path d="M0,0 C-10,-60 10,-120 40,-140 C25,-90 20,-40 6,6 Z"/>
 </g></g>
 <g opacity="0.4" transform="translate(0 -20)"><circle cx="372" cy="512" r="134" fill="#FF4FD8"/>
-<g fill="none" stroke-linecap="round" stroke-width="56" stroke-width="84">
+<g fill="none" stroke-linecap="round" stroke-width="84">
 <path d="M488.1,326.3 A219,219 0 0 1 488.1,697.7" stroke="#7A1FA2"/>
 <path d="M575.5,265.1 A320,320 0 0 1 575.5,758.9" stroke="#7A1FA2"/>
 <path d="M680.9,228.9 A419,419 0 0 1 680.9,795.1" stroke="#7A1FA2"/>
