@@ -207,7 +207,8 @@ enum MixcloudParser {
     }
 
     private static func int(_ any: Any?) -> Int? {
-        if let n = any as? NSNumber, !(any is Bool) { return n.intValue }
+        // JSON 0/1 bridge to Bool too: tell real booleans apart by their CF type.
+        if let n = any as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() { return n.intValue }
         if let s = any as? String { return Int(s) }
         return nil
     }
