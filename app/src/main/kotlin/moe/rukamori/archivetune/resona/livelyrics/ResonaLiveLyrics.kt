@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.lyrics.LyricsUtils
+import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
+import moe.rukamori.archivetune.resona.sources.isMixcloudMediaId
 
 /**
  * Round 16: the current lyric line for views outside the app (lock screen, floating
@@ -83,6 +85,11 @@ object ResonaLiveLyrics {
                     songId.distinctUntilChanged().flatMapLatest { id ->
                         if (id == null) {
                             flowOf(null to emptyList())
+                        } else if (id.isMixcloudMediaId()) {
+                            // Round 17: mixes show the current track of the tracklist instead of lyrics.
+                            MixcloudPlayback.sections.map { all ->
+                                id to all[id].orEmpty().map { LiveLine(it.startSeconds * 1000L, it.label, emptyList()) }
+                            }
                         } else {
                             // Parsing is off the main thread; it runs once per song/lyrics change.
                             lyrics(id).map { entity -> id to linesOf(entity) }.flowOn(Dispatchers.Default)

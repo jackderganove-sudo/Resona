@@ -248,4 +248,6 @@
     <string name="resona_source_tab_youtube">YouTube Music</string>
     <string name="resona_source_tab_mixcloud">Mixcloud</string>
     <string name="resona_home_dj_mixes">DJ mixes</string>
+    <string name="resona_mixcloud_tracklist">Tracklist</string>
+    <string name="resona_mixcloud_search_on_youtube">Search this track on YouTube Music</string>
 </resources>

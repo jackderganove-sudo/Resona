@@ -8,6 +8,7 @@
 package moe.rukamori.archivetune.extensions
 
 import android.os.Bundle
+import moe.rukamori.archivetune.resona.sources.mediaSource
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
@@ -58,8 +59,8 @@ fun Song.toMediaItem() =
             androidx.media3.common.MediaMetadata
                 .Builder()
                 .setTitle(song.title)
-                .setSubtitle(artists.joinToString { it.name })
-                .setArtist(artists.joinToString { it.name })
+                .setSubtitle(viaSource(song.id, artists.joinToString { it.name }))
+                .setArtist(viaSource(song.id, artists.joinToString { it.name }))
                 .setArtworkUri(
                     if (song.isMusicVideo) {
                         buildYTThumbnailUrl(song.id, YTThumbQuality.HQ).toUri()
@@ -67,7 +68,7 @@ fun Song.toMediaItem() =
                         song.thumbnailUrl.toNotificationArtworkUri()
                     },
                 )
-                .setAlbumTitle(song.albumName)
+                .setAlbumTitle(song.albumName ?: viaSourceOnly(song.id))
                 .setAlbumArtist(song.albumArtist)
                 .setTrackNumber(song.trackNumber)
                 .setDiscNumber(song.discNumber)
@@ -127,15 +128,15 @@ fun MediaMetadata.toMediaItem() =
             androidx.media3.common.MediaMetadata
                 .Builder()
                 .setTitle(title)
-                .setSubtitle(artists.joinToString { it.name })
-                .setArtist(artists.joinToString { it.name })
+                .setSubtitle(viaSource(id, artists.joinToString { it.name }))
+                .setArtist(viaSource(id, artists.joinToString { it.name }))
                 .setArtworkUri(
                     if (isMusicVideo) {
                         buildYTThumbnailUrl(id, YTThumbQuality.HQ).toUri()
                     } else {
                         thumbnailUrl.toNotificationArtworkUri()
                     },
-                ).setAlbumTitle(album?.title)
+                ).setAlbumTitle(album?.title ?: viaSourceOnly(id))
                 .setAlbumArtist(albumArtist)
                 .setTrackNumber(trackNumber)
                 .setDiscNumber(discNumber)
@@ -150,6 +151,17 @@ fun MediaMetadata.toMediaItem() =
                 )
                 .build(),
         ).build()
+
+/** Round 17: lock screen / notification subtitle "DJ · via Mixcloud" for other sources. */
+private fun viaSource(mediaId: String, artists: String): String {
+    val via = viaSourceOnly(mediaId) ?: return artists
+    return if (artists.isBlank()) via else "$artists · $via"
+}
+
+private fun viaSourceOnly(mediaId: String): String? {
+    val source = mediaId.mediaSource()
+    return if (source == moe.rukamori.archivetune.sources.SourceId.YOUTUBE) null else "via ${source.displayName}"
+}
 
 private fun SongItem.isMusicVideo(): Boolean {
     val musicVideoType = endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType

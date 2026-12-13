@@ -23,6 +23,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import moe.rukamori.archivetune.models.MediaMetadata
+import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.resona.sources.MixcloudNowPlayingLine
+import moe.rukamori.archivetune.resona.sources.isMixcloudMediaId
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.dp
 
 /**
  * Renders a comma-separated artist line where **each artist name is individually tappable**.
@@ -58,6 +65,31 @@ fun ClickableArtists(
         }
     }
 
+    var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    // Resona round 17: mixes get a second line (origin badge + current track of the mix).
+    val mixcloudMediaId = LocalPlayerConnection.current?.mediaMetadata?.collectAsState()?.value?.id
+        ?.takeIf { it.isMixcloudMediaId() && artists.any { a -> a.id?.startsWith("mixcloud:") == true } }
+    if (mixcloudMediaId != null) {
+        Column(modifier = modifier) {
+            ArtistText(annotatedString, style, color, textAlign, Modifier, onArtistClick, onLongClick)
+            MixcloudNowPlayingLine(mixcloudMediaId, Modifier.padding(top = 2.dp))
+        }
+        return
+    }
+    ArtistText(annotatedString, style, color, textAlign, modifier, onArtistClick, onLongClick)
+}
+
+@Composable
+private fun ArtistText(
+    annotatedString: androidx.compose.ui.text.AnnotatedString,
+    style: TextStyle,
+    color: Color,
+    textAlign: TextAlign?,
+    modifier: Modifier,
+    onArtistClick: (artistId: String) -> Unit,
+    onLongClick: (() -> Unit)?,
+) {
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     Text(

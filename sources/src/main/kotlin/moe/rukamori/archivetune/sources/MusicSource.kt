@@ -130,3 +130,8 @@ interface MusicSource {
     /** Items for radio / autoplay after [key]. */
     suspend fun related(key: String, limit: Int = 20): List<SourceItem>
 }
+
+/** Web pages of source items (origin link of the badge). */
+object MixcloudSourceWeb {
+    fun url(key: String): String = "https://www.mixcloud.com/" + key.trim('/') + "/"
+}

@@ -63,7 +63,8 @@ fun SourceItem.toMediaMetadata(): MediaMetadata {
         title = title,
         artists = listOf(
             MediaMetadata.Artist(
-                id = ownerKey?.let { source.key + ":" + it },
+                // "mixcloud:dj" (no slashes: it travels in the artist/{artistId} route).
+                id = ownerKey?.let { source.key + ":" + it.trim('/') },
                 name = subtitle ?: source.displayName,
             ),
         ),

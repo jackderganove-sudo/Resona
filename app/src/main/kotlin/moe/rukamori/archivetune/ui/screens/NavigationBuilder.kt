@@ -289,8 +289,19 @@ fun NavGraphBuilder.navigationBuilder(
                     type = NavType.StringType
                 },
             ),
-    ) {
-        ArtistScreen(navController, scrollBehavior)
+    ) { backStackEntry ->
+        // Resona round 17: DJs of other sources ("mixcloud:dj") open their own page.
+        val artistId = backStackEntry.arguments?.getString("artistId").orEmpty()
+        if (artistId.startsWith("mixcloud:")) {
+            val user = artistId.removePrefix("mixcloud:")
+            moe.rukamori.archivetune.resona.sources.MixcloudListScreen(
+                path = moe.rukamori.archivetune.sources.mixcloud.MixcloudList.UserMixes(user).path,
+                title = user,
+                navController = navController,
+            )
+        } else {
+            ArtistScreen(navController, scrollBehavior)
+        }
     }
     composable(
         route = "artist/{artistId}/songs",

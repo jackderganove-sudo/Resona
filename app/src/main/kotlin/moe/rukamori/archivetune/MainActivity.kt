@@ -1206,6 +1206,13 @@ class MainActivity : ComponentActivity() {
                             expandedBound = maxHeight,
                         )
                     var homeOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
+                    // Resona round 17: "search this track on YouTube Music" from a mix's tracklist.
+                    LaunchedEffect(navController) {
+                        moe.rukamori.archivetune.resona.sources.SourceSearchRequests.requests.collect { query ->
+                            playerBottomSheetState.collapseSoft()
+                            navController.navigate(onlineSearchResultRoute(query))
+                        }
+                    }
                     val showHomeOverflowFab =
                         shouldShowHomeShuffleButton &&
                             !useRail &&
