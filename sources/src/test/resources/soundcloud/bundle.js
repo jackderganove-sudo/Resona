@@ -1,0 +1,1 @@
+(function(){var e={client_id:"ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",env:"production"};})();

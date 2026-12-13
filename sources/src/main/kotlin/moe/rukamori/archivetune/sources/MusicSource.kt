@@ -25,13 +25,25 @@ data class SourceCapabilities(
     companion object {
         val YOUTUBE = SourceCapabilities(canDownload = true, hasLyrics = true, isMix = false)
         val MIXCLOUD = SourceCapabilities(canDownload = false, hasLyrics = false, isMix = true)
+        val SOUNDCLOUD = SourceCapabilities(canDownload = false, hasLyrics = true, isMix = false)
+
+        /**
+         * SoundCloud per track: downloads only when the artist allows them, lyrics like
+         * YouTube (off for sets over 20 min), Go+ tracks are 30-s previews.
+         */
+        fun soundCloud(downloadable: Boolean, durationSeconds: Int?, previewOnly: Boolean) = SourceCapabilities(
+            canDownload = downloadable && !previewOnly,
+            hasLyrics = (durationSeconds ?: 0) <= LYRICS_MAX_SECONDS,
+            isMix = (durationSeconds ?: 0) > LYRICS_MAX_SECONDS,
+            previewOnly = previewOnly,
+        )
 
         /** Long sets get no lyrics/AI sync even if the source normally has them. */
         const val LYRICS_MAX_SECONDS = 20 * 60
     }
 }
 
-enum class ItemKind { TRACK, MIX, ARTIST, PLAYLIST, TAG }
+enum class ItemKind { TRACK, MIX, ARTIST, PLAYLIST, ALBUM, TAG }
 
 /** One section of a mix (track or chapter) with its start time. */
 data class MixSection(
@@ -129,6 +141,18 @@ interface MusicSource {
 
     /** Items for radio / autoplay after [key]. */
     suspend fun related(key: String, limit: Int = 20): List<SourceItem>
+}
+
+/** Persists a value between app starts (SoundCloud client_id); in-memory by default. */
+interface KeyValueStore {
+    fun get(key: String): String?
+    fun put(key: String, value: String?)
+}
+
+class MemoryKeyValueStore : KeyValueStore {
+    private val map = java.util.concurrent.ConcurrentHashMap<String, String>()
+    override fun get(key: String) = map[key]
+    override fun put(key: String, value: String?) { if (value == null) map.remove(key) else map[key] = value }
 }
 
 /** Web pages of source items (origin link of the badge). */
