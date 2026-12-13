@@ -426,7 +426,6 @@
     <string name="app_icon_community">コミュニティアイコン</string>
     <string name="app_icon_builtin_description">オリジナルの Resona アイコン</string>
     <string name="app_icon_identifier">ID %1$s</string>
-    <string name="app_icon_community_notice">コミュニティ アイコンはユーザーによって作成され、時間の経過とともに変更される可能性があります。</string>
     <plurals name="app_icon_count">
         <item quantity="one">%d アイコン</item>
         <item quantity="other">%d 個のアイコン</item>

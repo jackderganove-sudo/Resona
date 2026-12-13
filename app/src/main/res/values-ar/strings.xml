@@ -636,7 +636,6 @@
     <string name="app_icon_community">أيقونة المجتمع</string>
     <string name="app_icon_builtin_description">أيقونة Resona الأصلية</string>
     <string name="app_icon_identifier">المعرف %1$s</string>
-    <string name="app_icon_community_notice">أيقونات المجتمع من تصميم المستخدمين وقد تتغير بمرور الوقت.</string>
     <plurals name="app_icon_count">
         <item quantity="zero">لا توجد أيقونات</item>
         <item quantity="one">أيقونة واحدة</item>

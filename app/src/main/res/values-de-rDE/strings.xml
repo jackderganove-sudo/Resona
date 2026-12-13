@@ -784,7 +784,7 @@
     <string name="lyrics_search_result_stats">%1$d Zeilen, %2$d Zeichen</string>
     <string name="lyrics_word_sync">Wortsynchronisation</string>
     <string name="app_icon_builtin">Integriert</string>
-    <string name="app_icon_community_notice">Community-Symbole werden von Nutzern erstellt und können sich ändern.</string>
+    <string name="app_icon_community_notice">Die Themen sind vom ArchiveTune Icon Pack inspiriert und im Resona-Stil neu gezeichnet.</string>
     <string name="font_preference_custom">Benutzerdefiniert</string>
     <string name="custom_font">Benutzerdefinierte Schriftart</string>
     <string name="custom_font_desc">Wähle eine .ttf-Schriftart</string>

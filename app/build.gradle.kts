@@ -458,8 +458,8 @@ androidComponents {
             }
         val generateIconPack =
             tasks.register<GenerateIconPackTask>("generate${capitalizedVariantName}IconPack") {
-                metadataFile.set(rootProject.layout.projectDirectory.file("IconPack/metadata.json"))
-                svgDirectory.set(rootProject.layout.projectDirectory.dir("IconPack/svg"))
+                metadataFile.set(rootProject.layout.projectDirectory.file("ResonaIcons/metadata.json"))
+                svgDirectory.set(rootProject.layout.projectDirectory.dir("ResonaIcons/svg"))
                 applicationId.set(variant.applicationId)
                 targetActivityClassName.set("moe.rukamori.archivetune.MainActivity")
                 resourceOutputDirectory.set(

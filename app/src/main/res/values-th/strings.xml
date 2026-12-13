@@ -299,7 +299,6 @@
     <string name="app_icon_builtin">ในตัว</string>
     <string name="app_icon_community">ไอคอนจากชุมชน</string>
     <string name="app_icon_builtin_description">ไอคอน Resona แบบดั้งเดิม</string>
-    <string name="app_icon_community_notice">ไอคอนจากชุมชนสร้างโดยผู้ใช้ และอาจมีการ เปลี่ยนแปลงได้ตามเวลา</string>
     <plurals name="app_icon_count">
         <item quantity="other">%d ไอคอน</item>
     </plurals>

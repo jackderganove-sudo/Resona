@@ -313,7 +313,6 @@
     <string name="app_icon_community">Ikon komunitas</string>
     <string name="app_icon_builtin_description">Ikon Resona asli</string>
     <string name="app_icon_identifier">ID %1$s</string>
-    <string name="app_icon_community_notice">Ikon komunitas dibuat oleh pengguna dan dapat berubah seiring waktu.</string>
     <plurals name="app_icon_count">
         <item quantity="other">%d ikon</item>
     </plurals>
