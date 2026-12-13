@@ -242,3 +242,22 @@ vom 13.12. haben denselben Stand.
   nicht stören, Pause/Weiter/Zurück, Wischen schließt. Alle Test-Einstellungen danach
   zurückgesetzt (Schalter aus, Overlay-Erlaubnis wieder Standard).
 
+
+## iPad-Release v0.8.34 (Punkt 0 Bass-Puls idle=once + Punkt 2 AutoEq)
+
+### Simulator-Lauf 13.12., Suche „numb linkin park“ (wip `c15acef`)
+- Build grün, 296 Unit-Tests grün, Crossfade alle fünf Fälle grün, Filter-Probe diesmal
+  ohne „keine Audiodaten“-Zeile (alle sechs Zeilen ✓).
+- test2Landscape grün (Drop-Knopf da, Sprung korrekt), test3–6 grün.
+- **Rot: test1Portrait** „no drop button (no most-replayed data for this song)“ – im selben
+  Lauf, mit derselben Suche, hatte Querformat die Daten. Also kein Suchproblem mehr, sondern
+  die Abfrage der Meistgehört-Daten.
+- **Ursache (App-Fehler):** `MostReplayedService` speicherte *jedes* Ergebnis im Cache,
+  auch `nil` nach Netzfehler, Zeitüberschreitung oder Nicht-200-Antwort. Ein einziger
+  schlechter Moment (auf dem CI-Runner häufiger) versteckte Kurve und Drop-Knopf für diesen
+  Song bis zum Neustart der App.
+- **Fix:** Nur echte `next`-Antworten (200, JSON mit `contents`/`frameworkUpdates`) werden
+  gespeichert, auch „hat keine Kurve“. Fehlschläge werden bis zu dreimal versucht
+  (1 s / 3 s Abstand) und nie gespeichert – beim nächsten Öffnen kommt ein neuer Versuch.
+  3 neue Unit-Tests (Wiederholung bis Antwort, Antwort ohne Kurve nicht wiederholt,
+  Aufgeben nach drei Fehlschlägen). UI-Test wartet bis 25 s auf den Drop-Knopf (statt 8 s).

@@ -322,7 +322,8 @@ final class ResonaUITests: XCTestCase {
     /// enabled and work (curve hides / shows again, jump shows its toast).
     private func dropMenu() {
         let bolt = app.buttons["player.toggle.bolt.fill"]
-        guard bolt.waitForExistence(timeout: 8) else {
+        // The heatmap request may be retried (up to three attempts, 10 s timeout each).
+        guard bolt.waitForExistence(timeout: 25) else {
             softFail("no drop button (no most-replayed data for this song)")
             return
         }
