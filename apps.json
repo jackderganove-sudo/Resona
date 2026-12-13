@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.34",
+          "buildVersion": "96",
+          "date": "2026-12-13T12:55:15Z",
+          "localizedDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.33...v0.8.34",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.34/Resona.ipa",
+          "size": 38970464,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.33",
           "buildVersion": "93",
           "date": "2026-12-13T04:35:00Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.20/Resona.ipa",
           "size": 29523787,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.19",
-          "buildVersion": "77",
-          "date": "2026-11-14T22:56:10Z",
-          "localizedDescription": "- Playback error hint: refused streams recognized by their readable text too (the enum printed as validationFailed(…) fell through to the generic hint)\n- Playback (round 12): one YouTube client after the other with an error log — every attempt logged (time, song id, client, stage, HTTP status, redacted text), a client that failed for a song is skipped for it for 10 min, a stream the player can't load moves on to the next client (failed loads of a new song were ignored: the id was still pending); chain like Android plus WEB and MWEB, without the dead embedded client; Settings → About → Share error log; error banner with Retry\n- Docs: AI sync on Android",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.19/Resona.ipa",
-          "size": 29504873,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.33",
-      "versionDate": "2026-12-13T04:35:00Z",
-      "versionDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.32...v0.8.33",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.33/Resona.ipa",
-      "size": 38493163,
+      "version": "0.8.34",
+      "versionDate": "2026-12-13T12:55:15Z",
+      "versionDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.33...v0.8.34",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.34/Resona.ipa",
+      "size": 38970464,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
