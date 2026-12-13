@@ -202,6 +202,7 @@
 "Corrects the sound of your headphone model (measurements from AutoEq)" = "Gleicht den Klang deines Kopfhörermodells aus (Messungen von AutoEq)";
 "Could not check for updates." = "Update-Prüfung fehlgeschlagen.";
 "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead." = "Der Mixcloud-Stream ließ sich nicht abrufen. Du kannst den Mix stattdessen im Mixcloud-Player hören.";
+"Could not get the SoundCloud stream." = "SoundCloud-Stream konnte nicht geladen werden.";
 "Could not parse album details" = "Album-Details konnten nicht gelesen werden";
 "Could not parse artist details" = "Künstler-Details konnten nicht gelesen werden";
 "Could not parse playlist details" = "Playlist-Details konnten nicht gelesen werden";
@@ -539,6 +540,7 @@
 "No artist data" = "Keine Künstler-Daten";
 "No audio source found." = "Keine Audioquelle gefunden.";
 "No connection to Mixcloud." = "Keine Verbindung zu Mixcloud.";
+"No connection to SoundCloud." = "Keine Verbindung zu SoundCloud.";
 "No connection to YouTube. Check the internet connection." = "Keine Verbindung zu YouTube. Prüfe die Internetverbindung.";
 "No connection to the AI provider." = "Keine Verbindung zum KI-Anbieter.";
 "No content found" = "Keine Inhalte gefunden";
@@ -569,6 +571,7 @@
 "Not signed in" = "Nicht angemeldet";
 "Not synced" = "Nicht synchronisiert";
 "Nothing found for %@." = "Nichts gefunden für %@.";
+"Nothing found on %@." = "Auf %@ nichts gefunden.";
 "Nothing found on Mixcloud." = "Auf Mixcloud nichts gefunden.";
 "Nothing found online" = "Online nichts gefunden";
 "Nothing here" = "Hier ist nichts";
@@ -584,12 +587,14 @@
 "Often played, not in 30 days" = "Oft gehört, seit 30 Tagen nicht mehr";
 "On" = "An";
 "On GitHub" = "Auf GitHub";
+"On YouTube Music" = "Auf YouTube Music suchen";
 "On a computer: sign in on deezer.com, open the developer tools (F12) → Storage/Application → Cookies → www.deezer.com and copy the value of “arl”. It gives full access to your Deezer account — it is only stored in the Keychain." = "Am Computer: Auf deezer.com anmelden, Entwicklertools öffnen (F12) → Speicher/Anwendung → Cookies → www.deezer.com und den Wert von „arl“ kopieren. Er gibt vollen Zugriff auf dein Deezer-Konto – er wird nur in der Keychain gespeichert.";
 "On a computer: sign in on musixmatch.com, open the developer tools (F12) → Network, filter for “usertoken” and copy the value of a request with app_id=web-desktop-app-v1.0. It is only stored in the Keychain." = "Am Computer: Auf musixmatch.com anmelden, Entwicklertools öffnen (F12) → Netzwerk, nach „usertoken“ filtern und den Wert aus einer Anfrage mit app_id=web-desktop-app-v1.0 kopieren. Er wird nur in der Keychain gespeichert.";
 "On request" = "Nur auf Wunsch";
 "Online" = "Online";
 "Only %d %% of the lyrics are sung in this song — maybe a remix or the wrong lyrics?" = "Nur %d %% des Songtexts kommen im Song vor – vielleicht ein Remix oder ein falscher Songtext?";
 "Only %d %% of the words were recognized — not reliable enough." = "Nur %d %% der Wörter erkannt – nicht zuverlässig genug.";
+"Only a 30-second preview (SoundCloud Go+)." = "Nur 30-Sekunden-Vorschau (SoundCloud Go+).";
 "Only downloaded songs are copied; download the playlists first." = "Kopiert werden nur heruntergeladene Songs – lade die Playlists vorher herunter.";
 "Only sync the matching lines" = "Nur passende Zeilen synchronisieren";
 "Open Settings" = "Einstellungen öffnen";
@@ -832,6 +837,7 @@
 "Sort by" = "Sortieren nach";
 "Sort results" = "Ergebnisse sortieren";
 "Sound" = "Klang";
+"SoundCloud is limiting requests. Try again in a moment." = "SoundCloud begrenzt gerade die Anfragen. Versuch es gleich noch mal.";
 "Source" = "Quelle";
 "Speakers" = "Lautsprecher";
 "Sped up" = "Sped up";
@@ -947,6 +953,8 @@
 "This song" = "Dieser Song";
 "This song is age-restricted. Signing in may help." = "Dieser Song hat eine Altersbeschränkung. Eine Anmeldung kann helfen.";
 "This song isn't available (removed, private or blocked in your region)." = "Dieser Song ist nicht verfügbar (entfernt, privat oder in deiner Region gesperrt).";
+"This track can't be played outside SoundCloud (private or protected)." = "Dieser Track lässt sich außerhalb von SoundCloud nicht abspielen (privat oder geschützt).";
+"This track is not available in your country." = "Dieser Track ist in deinem Land nicht verfügbar.";
 "This version" = "Diese Version";
 "This week" = "Diese Woche";
 "This year" = "Dieses Jahr";
@@ -962,6 +970,7 @@
 "Track" = "Titel";
 "Track Play History" = "Wiedergabeverlauf speichern";
 "Track Search History" = "Suchverlauf speichern";
+"Track not found on SoundCloud." = "Track auf SoundCloud nicht gefunden.";
 "Tracklist" = "Trackliste";
 "Tracks" = "Titel";
 "Tracks shorter than this will not be scrobbled (10–60s)." = "Kürzere Titel werden nicht gescrobbelt (10–60 s).";

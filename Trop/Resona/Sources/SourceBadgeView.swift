@@ -5,7 +5,8 @@
 //  Round 17: small origin badge for content that is not from YouTube Music (the
 //  default source gets none). Subtitle size, translucent pill, light/dark readable.
 //  Mixcloud: neutral cloud symbol + "Mixcloud" (Mixcloud grants no logo licence to
-//  third-party apps). Same look as SourceBadge.kt on Android.
+//  third-party apps). SoundCloud: the official orange Cloudmark (allowed unchanged,
+//  linked to soundcloud.com). Same look as SourceBadge.kt on Android.
 //
 
 import SwiftUI
@@ -19,8 +20,15 @@ struct SourceBadgeView: View {
     var body: some View {
         if source != .youtube {
             HStack(spacing: 3) {
-                Image(systemName: "cloud.fill")
-                    .font(.system(size: 9, weight: .semibold))
+                if source == .soundcloud {
+                    Image("SoundCloudMark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 13, height: 13)
+                } else {
+                    Image(systemName: "cloud.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                }
                 Text(source.displayName)
                     .font(.caption2.weight(.medium))
                     .lineLimit(1)

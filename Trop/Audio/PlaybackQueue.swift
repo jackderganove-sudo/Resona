@@ -48,7 +48,7 @@ enum PlaybackQueue {
             NowPlaying.shared.setQueue([song], startIndex: 0)
             Task { try? await PlaybackManager.shared.resolveAndPlay(videoId: song.videoId) }
         }
-        if song.videoId.isMixcloudMediaId {
+        if song.videoId.isOtherSourceMediaId {
             Task { @MainActor in
                 RadioNoRepeat.startSession(seed: song.videoId)
                 guard let radio = try? await MixcloudRadio.songs(after: song.videoId, blocked: RadioNoRepeat.blockedNow()),

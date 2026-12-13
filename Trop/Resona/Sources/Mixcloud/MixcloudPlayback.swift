@@ -33,10 +33,10 @@ final class MixcloudPlayback: ObservableObject {
 
     /// Lock screen / Control Center lines for a mix: artist "DJ · via Mixcloud",
     /// album = the track playing now from the tracklist (else "via Mixcloud").
-    /// nil for anything that is not a Mixcloud mix.
+    /// SoundCloud: "Artist · via SoundCloud". nil for YouTube Music.
     func nowPlayingLines(mediaId: String?, artist: String, time: TimeInterval) -> (artist: String, album: String)? {
-        guard let mediaId, mediaId.isMixcloudMediaId else { return nil }
-        let via = String(format: NSLocalizedString("via %@", comment: "Source badge"), SourceID.mixcloud.displayName)
+        guard let mediaId, mediaId.isOtherSourceMediaId else { return nil }
+        let via = String(format: NSLocalizedString("via %@", comment: "Source badge"), ResonaSources.source(of: mediaId).displayName)
         let list = sections[mediaId] ?? []
         let album = list.index(at: time).map { list[$0].label } ?? via
         return (artist.isEmpty ? via : "\(artist) · \(via)", album)

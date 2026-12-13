@@ -1072,6 +1072,8 @@ struct FullPlayerView: View {
     private var mixcloudLine: some View {
         if let id = np.videoId, id.isMixcloudMediaId {
             MixcloudNowPlayingLine(mediaId: id)
+        } else if let id = np.videoId, id.isSoundCloudMediaId {
+            SoundCloudNowPlayingLine(mediaId: id)
         }
     }
 }

@@ -1062,5 +1062,14 @@
   "DJ mixes": "DJ mixes",
   "Tracklist": "Tracklist",
   "Search this track on YouTube Music": "Search this track on YouTube Music",
-  "via %@": "via %@"
+  "via %@": "via %@",
+  "Nothing found on %@.": "Nothing found on %@.",
+  "Only a 30-second preview (SoundCloud Go+).": "Only a 30-second preview (SoundCloud Go+).",
+  "On YouTube Music": "On YouTube Music",
+  "This track is not available in your country.": "This track is not available in your country.",
+  "Track not found on SoundCloud.": "Track not found on SoundCloud.",
+  "SoundCloud is limiting requests. Try again in a moment.": "SoundCloud is limiting requests. Try again in a moment.",
+  "No connection to SoundCloud.": "No connection to SoundCloud.",
+  "This track can't be played outside SoundCloud (private or protected).": "This track can't be played outside SoundCloud (private or protected).",
+  "Could not get the SoundCloud stream.": "Could not get the SoundCloud stream."
 }

@@ -132,8 +132,9 @@ struct SearchView: View {
     private var content: some View {
         if viewModel.phase != .idle, !viewModel.submittedQuery.isEmpty {
             sourceTabs
-            if source == .mixcloud {
-                MixcloudSearchView(query: viewModel.submittedQuery)
+            if source != .youtube {
+                MixcloudSearchView(query: viewModel.submittedQuery, source: source)
+                    .id(source)
             } else {
                 youTubeContent
             }
@@ -142,16 +143,20 @@ struct SearchView: View {
         }
     }
 
-    /// Round 17: "YouTube Music / Mixcloud" above the results.
+    /// Round 17: "YouTube Music / SoundCloud / Mixcloud" above the results.
     private var sourceTabs: some View {
         HStack(spacing: 8) {
-            ForEach([SourceID.youtube, .mixcloud], id: \.self) { id in
+            ForEach([SourceID.youtube, .soundcloud, .mixcloud], id: \.self) { id in
                 let selected = source == id
                 Button {
                     source = id
                 } label: {
                     HStack(spacing: 4) {
-                        if id != .youtube { Image(systemName: "cloud.fill").font(.caption2) }
+                        if id == .soundcloud {
+                            Image("SoundCloudMark").resizable().scaledToFit().frame(width: 14, height: 14)
+                        } else if id == .mixcloud {
+                            Image(systemName: "cloud.fill").font(.caption2)
+                        }
                         Text(id.displayName).font(.subheadline.weight(selected ? .semibold : .regular))
                     }
                     .padding(.horizontal, 12)

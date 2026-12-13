@@ -397,7 +397,7 @@ final class NowPlaying {
                         RadioNoRepeat.session.reloads += 1
                     }
                     do {
-                        if seed.isMixcloudMediaId {
+                        if seed.isOtherSourceMediaId {
                             // Round 17: radio after a mix = popular mixes of its tags.
                             songs = try await MixcloudRadio.songs(after: seed, blocked: enabled ? blocked : [])
                         } else {

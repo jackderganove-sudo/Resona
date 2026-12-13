@@ -83,7 +83,8 @@ final class PlaybackErrorCenter {
         let hint: String
         if let sourceError = error as? SourceError {
             // Round 17: Mixcloud & co. bring their own, already localized message.
-            hint = videoId.isMixcloudMediaId ? MixcloudPlayback.message(for: sourceError.reason) : sourceError.message
+            hint = videoId.isMixcloudMediaId ? MixcloudPlayback.message(for: sourceError.reason)
+                : videoId.isSoundCloudMediaId ? SoundCloudPlayback.message(for: sourceError.reason) : sourceError.message
         } else if lower.contains("sign in") || lower.contains("bot") || lower.contains("login_required") {
             hint = String(localized: "YouTube asks for a sign-in (bot check). Sign in to your account or try again later.")
         } else if lower.contains("unavailable") || lower.contains("not available") || lower.contains("private") {

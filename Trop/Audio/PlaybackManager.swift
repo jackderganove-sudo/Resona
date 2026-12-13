@@ -24,6 +24,7 @@ actor PlaybackManager {
     func resolveAndPlay(videoId: String) async throws -> PlaybackResult {
         // Round 17: Mixcloud mixes resolve their own stream (no YouTube chain, no SponsorBlock).
         if videoId.isMixcloudMediaId { return try await resolveAndPlayMixcloud(mediaId: videoId) }
+        if videoId.isSoundCloudMediaId { return try await resolveAndPlaySource(mediaId: videoId) }
         await MainActor.run { SponsorBlockIntegration.shared.warm(for: videoId) }
         var local = await DownloadManager.shared.localURL(for: videoId)
         #if DEBUG
@@ -239,6 +240,33 @@ actor PlaybackManager {
             streamUrl: resolved.url, itag: 0, mimeType: "audio/mp4", bitrate: 0, audioQuality: "mixcloud",
             videoId: mediaId, title: item.title, author: item.subtitle, duration: item.durationSeconds,
             expiresInSeconds: 300, clientName: "mixcloud", musicVideoType: nil, hasVideoContent: false,
+            muxedStreamUrl: nil, loudnessDb: nil)
+    }
+
+    /// Round 17 point 4: one SoundCloud track (HLS), resolved right before playback, played by mpv.
+    private func resolveAndPlaySource(mediaId: String) async throws -> PlaybackResult {
+        let queueSong = await queueSong(for: mediaId)
+        let resolved: (url: String, item: SourceItem)
+        do {
+            resolved = try await SoundCloudPlayback.shared.resolve(mediaId: mediaId)
+        } catch {
+            await MainActor.run { PlaybackErrorCenter.shared.report(error, videoId: mediaId, title: queueSong?.title) }
+            throw error
+        }
+        let item = resolved.item
+        await PlayerController.shared.play(
+            url: resolved.url,
+            title: queueSong?.title ?? item.title,
+            artist: queueSong?.artists.map(\.name).joined(separator: ", ") ?? item.subtitle,
+            videoId: mediaId,
+            duration: item.durationSeconds.map(TimeInterval.init),
+            artists: queueSong?.artists ?? [],
+            thumbnailUrl: queueSong?.thumbnailUrl ?? item.artworkURL?.absoluteString
+        )
+        return PlaybackResult(
+            streamUrl: resolved.url, itag: 0, mimeType: "audio/mp4", bitrate: 0, audioQuality: "soundcloud",
+            videoId: mediaId, title: item.title, author: item.subtitle, duration: item.durationSeconds,
+            expiresInSeconds: 240, clientName: "soundcloud", musicVideoType: nil, hasVideoContent: false,
             muxedStreamUrl: nil, loudnessDb: nil)
     }
 

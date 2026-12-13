@@ -12,7 +12,8 @@ import Foundation
 extension SourceItem {
     /// Queue / library entry; artists carry "mixcloud:<user>" so the DJ link opens the mix page.
     func toSongItem() -> SongItem {
-        SongItem(
+        SourceCapabilityCache.remember(self)
+        return SongItem(
             videoId: ResonaSources.mediaId(for: self),
             title: title,
             artists: [YTArtist(name: subtitle ?? source.displayName,
@@ -29,9 +30,10 @@ extension SourceItem {
 }
 
 enum MixcloudRadio {
-    /// Mixes for the radio after `mediaId`, recently played and blocked ones left out.
+    /// Mixes / SoundCloud tracks for the radio after `mediaId`, recently played and blocked ones left out.
     static func songs(after mediaId: String, blocked: Set<String>, limit: Int = 20) async throws -> [SongItem] {
-        let related = try await ResonaSources.mixcloud.related(ResonaSources.key(of: mediaId), limit: limit)
+        let source = ResonaSources.musicSource(for: ResonaSources.source(of: mediaId))
+        let related = try await source.related(ResonaSources.key(of: mediaId), limit: limit)
         let songs = related.map { $0.toSongItem() }
         return RadioNoRepeat.fresh(songs, id: \.videoId, blocked: blocked.union([mediaId]))
     }
@@ -54,7 +56,7 @@ enum MixcloudRadio {
     /// A DJ's mixes or a tag page as a plain list (no radio), starting at `index`.
     @MainActor
     static func play(_ items: [SourceItem], startIndex: Int) {
-        let songs = items.filter { $0.kind == .mix }.map { $0.toSongItem() }
+        let songs = items.filter { $0.kind == .mix || $0.kind == .track }.map { $0.toSongItem() }
         guard !songs.isEmpty else { return }
         NowPlaying.shared.setQueue(songs, startIndex: startIndex)
         NowPlaying.shared.playCurrentSong(logContext: "Mixcloud list")

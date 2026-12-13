@@ -202,6 +202,7 @@
 "Corrects the sound of your headphone model (measurements from AutoEq)" = "Corrects the sound of your headphone model (measurements from AutoEq)";
 "Could not check for updates." = "Could not check for updates.";
 "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead." = "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.";
+"Could not get the SoundCloud stream." = "Could not get the SoundCloud stream.";
 "Could not parse album details" = "无法解析专辑详情";
 "Could not parse artist details" = "无法解析艺人详情";
 "Could not parse playlist details" = "无法解析播放列表详情";
@@ -539,6 +540,7 @@
 "No artist data" = "无艺人数据";
 "No audio source found." = "No audio source found.";
 "No connection to Mixcloud." = "No connection to Mixcloud.";
+"No connection to SoundCloud." = "No connection to SoundCloud.";
 "No connection to YouTube. Check the internet connection." = "No connection to YouTube. Check the internet connection.";
 "No connection to the AI provider." = "No connection to the AI provider.";
 "No content found" = "未找到内容";
@@ -569,6 +571,7 @@
 "Not signed in" = "Not signed in";
 "Not synced" = "Not synced";
 "Nothing found for %@." = "Nothing found for %@.";
+"Nothing found on %@." = "Nothing found on %@.";
 "Nothing found on Mixcloud." = "Nothing found on Mixcloud.";
 "Nothing found online" = "Nothing found online";
 "Nothing here" = "这里没有内容";
@@ -584,12 +587,14 @@
 "Often played, not in 30 days" = "Often played, not in 30 days";
 "On" = "On";
 "On GitHub" = "On GitHub";
+"On YouTube Music" = "On YouTube Music";
 "On a computer: sign in on deezer.com, open the developer tools (F12) → Storage/Application → Cookies → www.deezer.com and copy the value of “arl”. It gives full access to your Deezer account — it is only stored in the Keychain." = "On a computer: sign in on deezer.com, open the developer tools (F12) → Storage/Application → Cookies → www.deezer.com and copy the value of “arl”. It gives full access to your Deezer account — it is only stored in the Keychain.";
 "On a computer: sign in on musixmatch.com, open the developer tools (F12) → Network, filter for “usertoken” and copy the value of a request with app_id=web-desktop-app-v1.0. It is only stored in the Keychain." = "On a computer: sign in on musixmatch.com, open the developer tools (F12) → Network, filter for “usertoken” and copy the value of a request with app_id=web-desktop-app-v1.0. It is only stored in the Keychain.";
 "On request" = "On request";
 "Online" = "在线";
 "Only %d %% of the lyrics are sung in this song — maybe a remix or the wrong lyrics?" = "Only %d %% of the lyrics are sung in this song — maybe a remix or the wrong lyrics?";
 "Only %d %% of the words were recognized — not reliable enough." = "Only %d %% of the words were recognized — not reliable enough.";
+"Only a 30-second preview (SoundCloud Go+)." = "Only a 30-second preview (SoundCloud Go+).";
 "Only downloaded songs are copied; download the playlists first." = "Only downloaded songs are copied; download the playlists first.";
 "Only sync the matching lines" = "Only sync the matching lines";
 "Open Settings" = "Open Settings";
@@ -832,6 +837,7 @@
 "Sort by" = "Sort by";
 "Sort results" = "排序结果";
 "Sound" = "声音";
+"SoundCloud is limiting requests. Try again in a moment." = "SoundCloud is limiting requests. Try again in a moment.";
 "Source" = "来源";
 "Speakers" = "Speakers";
 "Sped up" = "Sped up";
@@ -947,6 +953,8 @@
 "This song" = "This song";
 "This song is age-restricted. Signing in may help." = "This song is age-restricted. Signing in may help.";
 "This song isn't available (removed, private or blocked in your region)." = "This song isn't available (removed, private or blocked in your region).";
+"This track can't be played outside SoundCloud (private or protected)." = "This track can't be played outside SoundCloud (private or protected).";
+"This track is not available in your country." = "This track is not available in your country.";
 "This version" = "This version";
 "This week" = "本周";
 "This year" = "This year";
@@ -962,6 +970,7 @@
 "Track" = "歌曲";
 "Track Play History" = "记录播放历史";
 "Track Search History" = "记录搜索历史";
+"Track not found on SoundCloud." = "Track not found on SoundCloud.";
 "Tracklist" = "Tracklist";
 "Tracks" = "歌曲";
 "Tracks shorter than this will not be scrobbled (10–60s)." = "短于此时长的歌曲不会被记录（10–60 秒）。";

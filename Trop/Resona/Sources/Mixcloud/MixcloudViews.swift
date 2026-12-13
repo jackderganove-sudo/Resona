@@ -57,31 +57,40 @@ struct MixcloudPage: Identifiable, Hashable {
 
 struct MixcloudSearchView: View {
     let query: String
-    @State private var kind: SourceItemKind = .mix
+    var source: SourceID = .mixcloud
+    @State private var kind: SourceItemKind?
     @State private var model = MixcloudListModel()
     @State private var page: MixcloudPage?
 
+    private var kinds: [SourceItemKind] {
+        source == .soundcloud ? [.track, .artist, .playlist, .album] : [.mix, .artist, .tag]
+    }
+
     var body: some View {
+        let current = kind ?? kinds[0]
         VStack(alignment: .leading, spacing: 0) {
             FilterChipBar(
-                items: [SourceItemKind.mix, .artist, .tag],
+                items: kinds,
                 id: \.self,
                 title: { k in
                     switch k {
-                    case .artist: return String(localized: "DJs")
+                    case .artist: return source == .soundcloud ? String(localized: "Artists") : String(localized: "DJs")
                     case .tag: return String(localized: "Tags")
-                    default: return String(localized: "Mixes")
+                    case .track: return String(localized: "Tracks")
+                    case .playlist: return String(localized: "Playlists")
+                    case .album: return String(localized: "Albums")
+                    case .mix: return String(localized: "Mixes")
                     }
                 },
-                isSelected: { $0 == kind },
+                isSelected: { $0 == current },
                 onTap: { kind = $0 }
             )
-            MixcloudItemList(model: model, title: query, playAsList: false) { page = $0 }
+            MixcloudItemList(model: model, title: query, playAsList: false, source: source) { page = $0 }
         }
-        .task(id: "\(kind.rawValue):\(query)") {
-            let k = kind, q = query
-            model.load(id: "search:\(k.rawValue):\(q)") { offset in
-                try await ResonaSources.mixcloud.search(q, kind: k, offset: offset, limit: 20)
+        .task(id: "\(source.rawValue):\(current.rawValue):\(query)") {
+            let k = current, q = query, src = source
+            model.load(id: "search:\(src.rawValue):\(k.rawValue):\(q)") { offset in
+                try await ResonaSources.musicSource(for: src).search(q, kind: k, offset: offset, limit: 20)
             }
         }
         .sheet(item: $page) { MixcloudPageView(page: $0) }
@@ -112,7 +121,7 @@ struct MixcloudPageView: View {
         .task(id: page.path) {
             let path = page.path
             model.load(id: path) { offset in
-                try await ResonaSources.mixcloud.browse(path: path, offset: offset)
+                try await Self.load(path: path, offset: offset)
             }
         }
         .sheet(item: $nested) { MixcloudPageView(page: $0) }
@@ -126,20 +135,45 @@ struct MixcloudPageView: View {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 6) {
                         Text(page.title).font(.headline).lineLimit(1)
-                        SourceBadgeView(.mixcloud)
+                        SourceBadgeView(page.path.hasPrefix("soundcloud-") ? .soundcloud : .mixcloud)
                     }
                 }
             }
     }
 
-    /// Detail route for an artist id "mixcloud:<user>".
+    /// Detail route for an artist id "mixcloud:<user>" or "soundcloud:<user id>".
     static func forArtistId(_ id: String) -> MixcloudPage {
+        if id.hasPrefix(ResonaSources.soundcloudPrefix) {
+            let user = String(id.dropFirst(ResonaSources.soundcloudPrefix.count))
+            return MixcloudPage(path: soundcloudUserPrefix + user, title: "SoundCloud")
+        }
         let user = String(id.dropFirst(ResonaSources.mixcloudPrefix.count))
         return MixcloudPage(path: MixcloudList.userMixes(user).path, title: user)
     }
 
+    /// SoundCloud pages travel as "soundcloud-user:<id>" / "soundcloud-playlist:<id>".
+    static let soundcloudUserPrefix = "soundcloud-user:"
+    static let soundcloudPlaylistPrefix = "soundcloud-playlist:"
+
+    static func load(path: String, offset: Int) async throws -> SourcePage<SourceItem> {
+        if path.hasPrefix(soundcloudUserPrefix) {
+            return try await ResonaSources.soundcloud.userTracks(String(path.dropFirst(soundcloudUserPrefix.count)), offset: offset)
+        }
+        if path.hasPrefix(soundcloudPlaylistPrefix) {
+            guard offset == 0 else { return SourcePage(items: [], nextOffset: nil) }
+            let list = try await ResonaSources.soundcloud.playlist(String(path.dropFirst(soundcloudPlaylistPrefix.count)))
+            return SourcePage(items: list.tracks, nextOffset: nil)
+        }
+        return try await ResonaSources.mixcloud.browse(path: path, offset: offset)
+    }
+
     static func user(_ item: SourceItem) -> MixcloudPage {
-        MixcloudPage(path: MixcloudList.userMixes(item.key).path, title: item.title)
+        if item.source == .soundcloud { return MixcloudPage(path: soundcloudUserPrefix + item.key, title: item.title) }
+        return MixcloudPage(path: MixcloudList.userMixes(item.key).path, title: item.title)
+    }
+
+    static func playlist(_ item: SourceItem) -> MixcloudPage {
+        MixcloudPage(path: soundcloudPlaylistPrefix + item.key, title: item.title)
     }
 
     static func tag(_ item: SourceItem) -> MixcloudPage {
@@ -152,6 +186,7 @@ private struct MixcloudItemList: View {
     let model: MixcloudListModel
     let title: String
     let playAsList: Bool
+    var source: SourceID = .mixcloud
     let open: (MixcloudPage) -> Void
 
     var body: some View {
@@ -172,7 +207,7 @@ private struct MixcloudItemList: View {
                             Button(String(localized: "Retry")) { model.loadMore() }
                         }
                     } else if model.items.isEmpty {
-                        Text(String(localized: "Nothing found on Mixcloud.")).font(.footnote).foregroundStyle(.secondary)
+                        Text(String(format: NSLocalizedString("Nothing found on %@.", comment: "Source list empty"), source.displayName)).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -184,16 +219,16 @@ private struct MixcloudItemList: View {
 
     private func tap(_ item: SourceItem) {
         switch item.kind {
-        case .mix:
+        case .mix, .track:
             if playAsList {
-                let mixes = model.items.filter { $0.kind == .mix }
-                MixcloudRadio.play(mixes, startIndex: mixes.firstIndex(of: item) ?? 0)
+                let playable = model.items.filter { $0.kind == .mix || $0.kind == .track }
+                MixcloudRadio.play(playable, startIndex: playable.firstIndex(of: item) ?? 0)
             } else {
                 MixcloudRadio.play(item)
             }
         case .artist: open(MixcloudPageView.user(item))
         case .tag: open(MixcloudPageView.tag(item))
-        default: break
+        case .playlist, .album: open(MixcloudPageView.playlist(item))
         }
     }
 }
@@ -211,7 +246,8 @@ private struct MixcloudRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title).font(.body.weight(.semibold)).lineLimit(1)
                 HStack(spacing: 6) {
-                    SourceBadgeView(.mixcloud)
+                    SourceBadgeView(item.source)
+                    if item.capabilities.previewOnly { SourcePreviewLabel() }
                     let sub = [item.subtitle, item.durationSeconds.map(Self.time)].compactMap { $0 }.joined(separator: " • ")
                     if !sub.isEmpty { Text(sub).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 }
@@ -350,5 +386,46 @@ enum SourceSearchRequest {
     static let notification = Notification.Name("ResonaSourceSearchRequest")
     static func post(_ query: String) {
         NotificationCenter.default.post(name: notification, object: nil, userInfo: ["query": query])
+    }
+}
+
+/// "Preview" pill for SoundCloud Go+ tracks (30-s preview only).
+struct SourcePreviewLabel: View {
+    var body: some View {
+        Text(String(localized: "Preview"))
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.orange.opacity(0.18)))
+            .foregroundStyle(.orange)
+    }
+}
+
+/// Player line for SoundCloud tracks: Cloudmark badge (opens the track on soundcloud.com)
+/// and, for Go+ tracks, the preview hint with "Search on YouTube Music".
+struct SoundCloudNowPlayingLine: View {
+    let mediaId: String
+    @ObservedObject private var playback = SoundCloudPlayback.shared
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let preview = playback.preview?.mediaId == mediaId ? playback.preview : nil
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Button {
+                    if let url = playback.items[mediaId]?.webURL { openURL(url) }
+                } label: { SourceBadgeView(.soundcloud) }
+                    .buttonStyle(.plain)
+                if preview != nil { SourcePreviewLabel() }
+            }
+            if let preview {
+                HStack(spacing: 8) {
+                    Text(String(localized: "Only a 30-second preview (SoundCloud Go+).")).font(.footnote).lineLimit(2)
+                    Button(String(localized: "On YouTube Music")) { SourceSearchRequest.post(preview.query) }
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.plain)
+                }
+            }
+        }
     }
 }

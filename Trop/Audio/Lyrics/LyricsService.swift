@@ -259,7 +259,8 @@ actor LyricsService {
             await updateAvailability(videoId: videoId, available: !lines.isEmpty, providerName: "Mixcloud")
             return LyricLine.stable(lines)
         }
-        if videoId.isOtherSourceMediaId { return [] }
+        // SoundCloud: lyrics by title/artist like YouTube, off for long sets (> 20 min).
+        if videoId.isOtherSourceMediaId, !ResonaSources.capabilities(of: videoId).hasLyrics { return [] }
         #if DEBUG
         if let placeholder = TestMode.placeholderLyrics(for: videoId) {
             await updateAvailability(videoId: videoId, available: true, providerName: "UI test")

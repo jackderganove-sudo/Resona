@@ -32,11 +32,20 @@ struct SourceCapabilities: Equatable, Codable, Sendable {
 
     static let youtube = SourceCapabilities(canDownload: true, hasLyrics: true, isMix: false)
     static let mixcloud = SourceCapabilities(canDownload: false, hasLyrics: false, isMix: true)
+    static let soundcloud = SourceCapabilities(canDownload: false, hasLyrics: true, isMix: false)
+
+    /// SoundCloud per track: downloads only when the artist allows them, lyrics like
+    /// YouTube (off for sets over 20 min), Go+ tracks are 30-s previews.
+    static func soundCloud(downloadable: Bool, durationSeconds: Int?, previewOnly: Bool) -> SourceCapabilities {
+        let d = durationSeconds ?? 0
+        return SourceCapabilities(canDownload: downloadable && !previewOnly, hasLyrics: d <= lyricsMaxSeconds,
+                                  isMix: d > lyricsMaxSeconds, previewOnly: previewOnly)
+    }
     /// Long sets get no lyrics / AI sync even if the source normally has them.
     static let lyricsMaxSeconds = 20 * 60
 }
 
-enum SourceItemKind: String, Codable, Sendable { case track, mix, artist, playlist, tag }
+enum SourceItemKind: String, Codable, Sendable { case track, mix, artist, playlist, album, tag }
 
 /// One section of a mix (track or chapter) with its start time.
 struct MixSection: Equatable, Codable, Sendable {
@@ -129,4 +138,22 @@ protocol MusicSource: Sendable {
     func resolveStream(_ key: String) async throws -> ResolvedStream
     /// Items for radio / autoplay after `key`.
     func related(_ key: String, limit: Int) async throws -> [SourceItem]
+}
+
+/// Persists a value between app starts (SoundCloud client_id).
+protocol SourceKeyValueStore: Sendable {
+    func get(_ key: String) -> String?
+    func put(_ key: String, _ value: String?)
+}
+
+final class MemorySourceStore: SourceKeyValueStore, @unchecked Sendable {
+    private var map: [String: String] = [:]
+    private let lock = NSLock()
+    func get(_ key: String) -> String? { lock.lock(); defer { lock.unlock() }; return map[key] }
+    func put(_ key: String, _ value: String?) { lock.lock(); defer { lock.unlock() }; map[key] = value }
+}
+
+struct UserDefaultsSourceStore: SourceKeyValueStore {
+    func get(_ key: String) -> String? { UserDefaults.standard.string(forKey: "resona.sources." + key) }
+    func put(_ key: String, _ value: String?) { UserDefaults.standard.set(value, forKey: "resona.sources." + key) }
 }
