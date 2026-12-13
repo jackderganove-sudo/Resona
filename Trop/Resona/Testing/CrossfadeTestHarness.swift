@@ -241,7 +241,10 @@ enum CrossfadeFilterProbe {
             mpv_free(af)
         }
         mpv_terminate_destroy(mpv)
-        guard let data = try? Data(contentsOf: file), data.count > 48_000 * 2 * 8 else { return (-.infinity, error ?? "no audio") }
+        guard let data = try? Data(contentsOf: file), data.count > 48_000 * 2 * 8 else {
+            let bytes = (try? Data(contentsOf: file))?.count ?? -1
+            return (-.infinity, error ?? "no audio, \(bytes) bytes")
+        }
         // Command cases: only the second half (audio decoded ahead before the command
         // still has the old curve); otherwise without the first second (start-up).
         let skip = command == nil ? 48_000 : 48_000 * 6
