@@ -91,6 +91,10 @@ struct HomeScreenView: View {
 
                 let sections = viewModel.homeSections
                 let featuredId = sections.first { Self.isFeaturedCandidate($0) }?.id
+                // Round 18: the history mixes work offline too (no shelves loaded).
+                if sections.isEmpty {
+                    HistoryMixesShelf().padding(.vertical, 8)
+                }
                 ForEach(sections.indices, id: \.self) { index in
                     let section = sections[index]
                     if section.id == featuredId || Self.isCommunity(section), FeaturedShelf.isPlaylistShelf(section.items) {
