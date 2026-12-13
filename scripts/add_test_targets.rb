@@ -6,7 +6,7 @@
 #   ResonaUITests  XCUITest tour (screenshots)
 #   scheme "ResonaTests" builds the app and runs both.
 #
-# Sources: Tests/ResonaTests/*.swift (+ Fixtures/*.json as resources) and
+# Sources: Tests/ResonaTests/*.swift (+ Fixtures/*.json/.csv/.html as resources) and
 # Tests/ResonaUITests/*.swift.
 
 require 'xcodeproj'
@@ -37,7 +37,7 @@ def add_target(project, app, group, name, type, sources_dir)
     fixtures_group = sub.find_subpath('Fixtures', true)
     fixtures_group.set_source_tree('<group>')
     fixtures_group.set_path('Fixtures')
-    Dir[File.join(fixtures, '*.json')].sort.each do |file|
+    Dir[File.join(fixtures, '*.{json,csv,html}')].sort.each do |file|
       target.resources_build_phase.add_file_reference(fixtures_group.new_reference(File.basename(file)))
     end
   end
