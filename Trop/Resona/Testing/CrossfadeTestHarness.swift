@@ -146,7 +146,9 @@ enum CrossfadeFilterProbe {
         var allOK = true
         func tone(_ hz: Double) -> URL {
             let url = tmp.appendingPathComponent("xf-probe-\(Int(hz)).wav")
-            TestMode.writeSine(to: url, frequency: hz, seconds: 4, rate: 48_000)
+            // Long enough that mpv cannot have decoded (and filtered) everything before
+            // the af-command arrives.
+            TestMode.writeSine(to: url, frequency: hz, seconds: 12, rate: 48_000)
             return url
         }
         let cases: [(String, CrossfadeFilter?, CrossfadeFilter?, Double)] = [
@@ -238,8 +240,11 @@ enum CrossfadeFilterProbe {
             mpv_free(af)
         }
         mpv_terminate_destroy(mpv)
-        guard let data = try? Data(contentsOf: file), data.count > 48_000 * 2 else { return (-.infinity, error ?? "no audio") }
-        let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.dropFirst(48_000)
+        guard let data = try? Data(contentsOf: file), data.count > 48_000 * 2 * 8 else { return (-.infinity, error ?? "no audio") }
+        // Command cases: only the second half (audio decoded ahead before the command
+        // still has the old curve); otherwise without the first second (start-up).
+        let skip = command == nil ? 48_000 : 48_000 * 6
+        let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.dropFirst(skip)
         let power = samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(max(1, samples.count))
         return (10 * log10(max(power, 1e-12) / (32_768.0 * 32_768.0)), error)
     }
