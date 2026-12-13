@@ -19,7 +19,7 @@ extension AppIconOption {
         AppIconOption(id: "notes-rainbow", iconName: "AppIcon-NotesRainbow", title: "Notes rainbow", previewImage: "AppIconPreview-NotesRainbow", group: .notes),
         AppIconOption(id: "note-white", iconName: "AppIcon-NoteWhite", title: "Note white", previewImage: "AppIconPreview-NoteWhite", group: .notes),
         AppIconOption(id: "note-disc", iconName: "AppIcon-NoteDisc", title: "Note disc", previewImage: "AppIconPreview-NoteDisc", group: .notes),
-        AppIconOption(id: "theme-gt", iconName: "AppIcon-ThemeGt", title: "GT", previewImage: "AppIconPreview-ThemeGt", group: .themes),
+        AppIconOption(id: "theme-vice", iconName: "AppIcon-ThemeVice", title: "Vice", previewImage: "AppIconPreview-ThemeVice", group: .themes),
         AppIconOption(id: "theme-sakura", iconName: "AppIcon-ThemeSakura", title: "Sakura", previewImage: "AppIconPreview-ThemeSakura", group: .themes),
         AppIconOption(id: "theme-retro", iconName: "AppIcon-ThemeRetro", title: "Retro", previewImage: "AppIconPreview-ThemeRetro", group: .themes),
         AppIconOption(id: "theme-frost", iconName: "AppIcon-ThemeFrost", title: "Frost", previewImage: "AppIconPreview-ThemeFrost", group: .themes),

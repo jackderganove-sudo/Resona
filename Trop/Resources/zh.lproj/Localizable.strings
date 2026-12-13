@@ -351,7 +351,6 @@
 "From the Community" = "来自社区";
 "Frost" = "Frost";
 "Frosted glass and theme colours follow the playing song." = "Frosted glass and theme colours follow the playing song.";
-"GT" = "GT";
 "Gapless Playback" = "无缝播放";
 "General" = "通用";
 "Genre" = "Genre";
@@ -1050,6 +1049,7 @@
 "Variety" = "多样";
 "Version" = "版本";
 "Version %@ is available." = "Version %@ is available.";
+"Vice" = "Vice";
 "Video ID" = "视频 ID";
 "Videos" = "视频";
 "View Album" = "查看专辑";
