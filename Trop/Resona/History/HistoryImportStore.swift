@@ -10,6 +10,7 @@
 //  background time iOS grants). Logs only counts, never titles.
 //
 
+import Combine
 import GRDB
 import SwiftUI
 import UIKit
