@@ -295,6 +295,16 @@ const variants = [
   { id: 'theme-kawaii', group: 'themes', en: 'Kawaii', de: 'Kawaii', svg: themes.kawaii },
 ];
 
+// ArchiveTune-Community-Icons (CC BY-SA 4.0) aus dem IconPack-Submodul des Android-Repos.
+// Standard: ../resona-android/IconPack, sonst ICONPACK_DIR setzen.
+const iconPackDir = process.env.ICONPACK_DIR || path.resolve(root, '..', 'resona-android', 'IconPack');
+const community = JSON.parse(fs.readFileSync(path.join(iconPackDir, 'metadata.json'), 'utf8')).map((e) => ({
+  id: `community-${e.Id}`, group: 'community', en: e.Name, de: e.Name, author: e.Author,
+  link: e.Link || e.GitHubAuthorUrl || '',
+  svgFile: path.join(iconPackDir, 'svg', e.Source),
+  background: e.BackgroundColor || '#FFFFFF',
+}));
+
 const pascal = (id) => id.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join('');
 const iconName = (v) => `AppIcon-${pascal(v.id)}`;
 
@@ -319,6 +329,11 @@ async function main() {
     v.svgText = v.svg(v.id);
     fs.writeFileSync(path.join(svgDir, `${v.id}.svg`), v.svgText);
   }
+  for (const v of community) {
+    const b64 = fs.readFileSync(v.svgFile).toString('base64');
+    v.svgText = svgWrap('', `<rect x="0" y="0" width="${S}" height="${S}" fill="${v.background}"/>
+<image href="data:image/svg+xml;base64,${b64}" x="0" y="0" width="${S}" height="${S}" preserveAspectRatio="xMidYMid slice"/>`);
+  }
 
   // Android-Katalog (GenerateIconPackTask).
   writeJSON(path.join(designDir, 'metadata.json'), variants.map((v) => ({
@@ -340,7 +355,7 @@ async function main() {
     }
   }
   const all = [{ id: 'default', name: 'AppIcon', svgText: defaultSvg, preview: 'AppIconPreview-Default' }]
-    .concat(variants.map((v) => ({ ...v, name: iconName(v), preview: `AppIconPreview-${pascal(v.id)}` })));
+    .concat(variants.concat(community).map((v) => ({ ...v, name: iconName(v), preview: `AppIconPreview-${pascal(v.id)}` })));
   for (const v of all) {
     if (v.id !== 'default') {
       const set = path.join(assetsDir, `${v.name}.appiconset`);
@@ -390,8 +405,8 @@ async function main() {
   await browser.close();
 
   // Swift-Katalog.
-  const swiftEntries = variants.map((v) =>
-    `        AppIconOption(id: "${v.id}", iconName: "${iconName(v)}", title: "${v.en}", previewImage: "AppIconPreview-${pascal(v.id)}", group: .${v.group}),`
+  const swiftEntries = variants.concat(community).map((v) =>
+    `        AppIconOption(id: "${v.id}", iconName: "${iconName(v)}", title: ${JSON.stringify(v.en)}, previewImage: "AppIconPreview-${pascal(v.id)}", group: .${v.group}${v.author ? `, author: ${JSON.stringify(v.author)}` : ''}),`
   ).join('\n');
   fs.writeFileSync(path.join(root, 'Trop', 'Settings', 'AppIconCatalog.generated.swift'),
 `// Generiert von scripts/app-icons/generate.js – nicht von Hand ändern.

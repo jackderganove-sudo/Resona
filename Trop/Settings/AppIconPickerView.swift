@@ -14,13 +14,14 @@ import UIKit
 
 struct AppIconOption: Identifiable, Hashable {
     enum Group: CaseIterable {
-        case logo, notes, themes
+        case logo, notes, themes, community
 
         var title: LocalizedStringKey {
             switch self {
             case .logo: "Resona"
             case .notes: "Notes"
             case .themes: "Themes"
+            case .community: "Community (ArchiveTune)"
             }
         }
     }
@@ -31,6 +32,8 @@ struct AppIconOption: Identifiable, Hashable {
     let title: String
     let previewImage: String
     let group: Group
+    /// Nur Community-Icons: Urheber laut ArchiveTune Icon Pack.
+    var author: String? = nil
 
     static let standard = AppIconOption(
         id: "default", iconName: nil, title: "Standard",
@@ -63,6 +66,8 @@ struct AppIconPickerView: View {
                 } footer: {
                     if group == .themes {
                         Text("Themes are inspired by the ArchiveTune icon pack and redrawn in the Resona style.")
+                    } else if group == .community {
+                        Text("Community icons from the ArchiveTune Icon Pack, made by its users, licensed CC BY-SA 4.0. Unchanged apart from being rendered as app icons.")
                     } else if group == .logo, let errorText {
                         Text(errorText).foregroundStyle(m3.error)
                     }
@@ -103,6 +108,12 @@ struct AppIconPickerView: View {
                     .foregroundStyle(selected ? m3.primary : m3.onSurfaceVariant)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                if let author = option.author {
+                    Text(verbatim: author)
+                        .font(.m3(.labelSmall))
+                        .foregroundStyle(m3.onSurfaceVariant)
+                        .lineLimit(1)
+                }
             }
             .contentShape(Rectangle())
         }

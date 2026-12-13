@@ -43,5 +43,10 @@ Depth, Pixel, Block, Ramadan, Kawaii) takes its ideas from the community
 with the Resona logo and music notes; no files from that pack are included.
 The pack itself is licensed CC BY-SA 4.0 (attribution + share-alike); some of
 its icons show third-party characters or brands (e.g. Hatsune Miku,
-Minecraft), which that licence does not cover – one more reason Resona does
-not ship them.
+Minecraft), which that licence does not cover. Both apps also offer the
+original community icons unchanged (group "Community (ArchiveTune)", with each
+author's name): Android builds them from the IconPack submodule, the iPad
+renders the same SVGs into alternate icons (`design/app-icons/community/`
+holds the pack's LICENSE, metadata.json with authors/links and the source
+commit). "[Name]" by [Author], from ArchiveTune Icon Pack, licensed under
+CC BY-SA 4.0. Changes: rasterised to 1024 px app icons, otherwise none.
