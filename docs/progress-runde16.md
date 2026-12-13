@@ -8,7 +8,7 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 | Punkt | Inhalt | Stand |
 |---|---|---|
 | 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad-Video im Simulator-Lauf von Punkt 1 |
-| 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | in Arbeit |
+| 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | Release iPad v0.8.33 (alle UI-Tests grün) |
 | 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
 | 3 | Lyrics außerhalb der App | offen |
 
@@ -84,6 +84,27 @@ Drop springen“).
 - Fix in der App: eigenes Label „Drop“ mit Hinweis „Tippen springt zum Drop, Halten zeigt
   mehr“ (auch für VoiceOver eindeutiger). Fix im Test: Menü-Suche schließt den Knopf aus.
 
+### Danach noch rot – und warum
+- **Zeitanzeige lesen:** `elapsedSeconds()` las die Labels Element für Element; wurde ein
+  Zeit-Label dazwischen neu gezeichnet, brach XCTest den ganzen Test ab („No matches found
+  for Element at index …“). Jetzt aus *einem* Snapshot des Baums.
+- **✕ erscheint nach Tipp:** Der Tipp auf 7,5 % Höhe landet inzwischen unter dem Kopf
+  (Quellenzeile / erste Lyrics-Zeile) und spulte dorthin, statt ✕/⋯ zu zeigen. Tipp und
+  Wisch-zum-Schließen setzen jetzt auf der Kopfleiste an (Hochformat Songleiste,
+  Querformat die Zeile der versteckten Knöpfe).
+- **✕ versteckt:** `isHittable` auf dem unsichtbaren ✕ (Deckkraft 0) liefert nicht `false`,
+  sondern bricht den Test ab („Activation point invalid“). Unsichtbare ✕/⋯ sind jetzt
+  `disabled` und für VoiceOver ausgeblendet; der Test zählt nur aktivierte Knöpfe mit
+  Rahmen auf dem Bildschirm. `accessibilityHidden` allein nahm sie nicht aus dem
+  XCUITest-Baum.
+- **Drop-Sprung 53 / 50 s:** Die erste Messung kam nach einem Screenshot, die zweite
+  sofort – beide jetzt direkt nach dem Sprung.
+- **Fenster:** Tests nehmen das größte Fenster statt `windows.firstMatch` (mit vorbereitetem
+  Bild-in-Bild kam ein 0×0-Fenster zuerst, Koordinaten landeten bei 0,0).
+- **Crossfade-Prüfung „pause“** war immer rot: Die Lücken-Prüfung zählte die Pause selbst.
+  Lücken zwischen Pause und Fortsetzen (+0,3 s) zählen nicht mehr; mit den Rohdaten des
+  vorigen Laufs geprüft: alle fünf Fälle grün.
+
 ### Crossfade Tiefpass/Hochpass
 MPVKit baut FFmpeg mit `--disable-filters` und einer kurzen Liste; `lowpass`, `highpass`
 und die Shelf-Filter fehlen, `firequalizer` ist dabei. Die Varianten laufen jetzt über
@@ -91,6 +112,16 @@ und die Shelf-Filter fehlen, `firequalizer` ist dabei. Die Varianten laufen jetz
 `gain`-Ausdruck), die während des Fades per `af-command` nachgeführt wird. Der
 Simulator-Lauf misst das mit einer stummen mpv-Instanz (ao=pcm, Sinustöne) gegen die
 berechnete Kurve (±3 dB).
+
+- **`af-command` braucht ein Ziel:** Ohne viertes Argument antwortet mpv „error running
+  command“ (unter Linux mit mpv 0.42 nachgestellt); mit Ziel `firequalizer` klappt es.
+- **Messung:** Der Befehl wird nach `playback-restart` geschickt; der 4-s-Ton war vorher
+  schon komplett dekodiert und gefiltert (−9 dB = unverändert). Jetzt 12-s-Ton, gemessen
+  ab Sekunde 6. Ergebnis im Simulator: Tiefpass 650 Hz bei 3 kHz −26,6 dB (soll −26,6),
+  per `af-command` −26,6 dB, Hochpass 1,2 kHz bei 100 Hz −42,1 dB (soll −43,2).
+- **Offen:** In jedem Lauf liefert *eine* zufällige Zeile der Probe „keine Audiodaten“
+  (jedes Mal eine andere, auch nach Wiederholung). Die Probe protokolliert jetzt die
+  Byte-Zahl; der CI-Lauf bleibt davon unberührt grün.
 
 ## 2. AutoEq-Profile
 
