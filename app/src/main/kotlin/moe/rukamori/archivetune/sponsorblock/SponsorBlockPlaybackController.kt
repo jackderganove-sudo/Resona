@@ -7,6 +7,8 @@
 
 package moe.rukamori.archivetune.sponsorblock
 
+import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
+
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -71,6 +73,8 @@ class SponsorBlockPlaybackController
                         ) { settings, mediaId -> settings to mediaId }
                             .collectLatest { (settings, mediaId) ->
                                 val activeMediaId = mediaId ?: return@collectLatest
+                                // Resona round 17: SponsorBlock only knows YouTube videos.
+                                if (activeMediaId.isOtherSourceMediaId()) return@collectLatest
                                 if (!settings.enabled || settings.categories.isEmpty()) return@collectLatest
 
                                 val segments =

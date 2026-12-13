@@ -412,6 +412,7 @@ dependencies {
     implementation(project(":lyrics:binimum"))
     implementation(project(":lyrics:megalobiz"))
     implementation(project(":lastfm"))
+    implementation(project(":sources"))
     implementation(project(":canvas"))
     implementation(project(":shazamkit"))
     implementation(project(":spotifycore"))

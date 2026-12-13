@@ -5,6 +5,8 @@
 
 package moe.rukamori.archivetune.resona
 
+import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -39,6 +41,8 @@ object MostReplayed {
     private val missing = ConcurrentHashMap.newKeySet<String>()
 
     suspend fun heatmap(videoId: String): Heatmap? {
+        // Round 17: only YouTube has "most replayed" data.
+        if (videoId.isOtherSourceMediaId()) return null
         cache[videoId]?.let { return it }
         if (videoId in missing) return null
         val result = withContext(Dispatchers.IO) { runCatching { fetch(videoId) }.getOrNull() }

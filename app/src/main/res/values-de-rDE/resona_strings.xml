@@ -704,4 +704,14 @@
     <string name="resona_live_lyrics_previous">Zurück</string>
     <string name="resona_live_lyrics_next">Weiter</string>
     <string name="resona_live_lyrics_pause">Pause</string>
+    <!-- Round 17: Mixcloud -->
+    <string name="resona_mixcloud_error_geo">Dieser Mix ist in deinem Land nicht verfügbar (Mixcloud-Lizenz).</string>
+    <string name="resona_mixcloud_error_repeat">Wiedergabelimit von Mixcloud für diesen Mix erreicht. Versuch es später noch mal.</string>
+    <string name="resona_mixcloud_error_login">Dieser Mix ist nur für Mixcloud-Abonnenten.</string>
+    <string name="resona_mixcloud_error_not_found">Mix auf Mixcloud nicht gefunden.</string>
+    <string name="resona_mixcloud_error_rate">Mixcloud bremst gerade die Anfragen. Versuch es gleich noch mal.</string>
+    <string name="resona_mixcloud_error_network">Keine Verbindung zu Mixcloud.</string>
+    <string name="resona_mixcloud_error_extraction">Der Mixcloud-Stream ließ sich nicht abrufen. Du kannst den Mix stattdessen im Mixcloud-Player hören.</string>
+    <string name="resona_mixcloud_widget_fallback">Im Mixcloud-Player abspielen</string>
+    <string name="resona_source_via_mixcloud">via Mixcloud</string>
 </resources>

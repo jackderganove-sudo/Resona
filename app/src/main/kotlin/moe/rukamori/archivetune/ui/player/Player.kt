@@ -9,6 +9,9 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
+import moe.rukamori.archivetune.resona.sources.MixcloudWidgetDialog
+
 import moe.rukamori.archivetune.resona.queue.resonaSwipeToSkip
 import android.graphics.Bitmap
 import android.os.Build
@@ -2052,13 +2055,56 @@ fun BottomSheetPlayer(
                 { navigateToLogin(errorInfo.loginRecoveryUrl) }
             }
 
-        PlaybackErrorDialog(
-            failure = activePlaybackFailure,
-            showLoginAction = errorInfo.loginRecoveryUrl != null,
-            onRetry = retryPlayback,
-            onClose = dismissPlaybackError,
-            onLogin = loginClick,
-        )
+        // Resona round 17: a failed Mixcloud stream gets its own message and the widget fallback.
+        val mixcloudFailure by MixcloudPlayback.failure.collectAsStateWithLifecycle()
+        val currentMediaId = playerConnection.player.currentMediaItem?.mediaId
+        val mcFailure = mixcloudFailure?.takeIf { it.mediaId == currentMediaId }
+        if (mcFailure != null) {
+            var showWidget by remember(mcFailure) { mutableStateOf(false) }
+            if (showWidget) {
+                MixcloudWidgetDialog(
+                    mediaId = mcFailure.mediaId,
+                    title = activePlaybackFailure.trackTitle,
+                    startSeconds = (playerConnection.player.currentPosition / 1000).toInt(),
+                    dark = useDarkTheme,
+                    onDismiss = {
+                        showWidget = false
+                        dismissPlaybackError()
+                    },
+                )
+            } else {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = dismissPlaybackError,
+                    title = { Text(activePlaybackFailure.trackTitle ?: "Mixcloud") },
+                    text = { Text(mcFailure.message) },
+                    confirmButton = {
+                        if (mcFailure.widgetFallback) {
+                            androidx.compose.material3.TextButton(onClick = {
+                                playerConnection.player.pause()
+                                showWidget = true
+                            }) { Text(stringResource(R.string.resona_mixcloud_widget_fallback)) }
+                        } else {
+                            androidx.compose.material3.TextButton(onClick = retryPlayback) {
+                                Text(stringResource(R.string.resona_retry))
+                            }
+                        }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = dismissPlaybackError) {
+                            Text(stringResource(R.string.close))
+                        }
+                    },
+                )
+            }
+        } else {
+            PlaybackErrorDialog(
+                failure = activePlaybackFailure,
+                showLoginAction = errorInfo.loginRecoveryUrl != null,
+                onRetry = retryPlayback,
+                onClose = dismissPlaybackError,
+                onLogin = loginClick,
+            )
+        }
     }
 }
 

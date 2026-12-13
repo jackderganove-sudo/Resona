@@ -131,6 +131,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
+import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
+import moe.rukamori.archivetune.resona.sources.capabilitiesOf
+import moe.rukamori.archivetune.resona.sources.isMixcloudMediaId
+import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.androidauto.AndroidAutoConfiguration
@@ -1623,7 +1627,8 @@ class MusicService :
         ) { mediaMetadata, showLyrics ->
             mediaMetadata to showLyrics
         }.collectLatest(ioScope) { (mediaMetadata, showLyrics) ->
-            if (showLyrics && mediaMetadata != null && !mediaMetadata.isPodcast && database
+            if (showLyrics && mediaMetadata != null && !mediaMetadata.isPodcast &&
+                capabilitiesOf(mediaMetadata.id, mediaMetadata.duration).hasLyrics && database
                     .lyrics(mediaMetadata.id)
                     .first()
                     .needsRemoteFetch()
@@ -4304,11 +4309,17 @@ class MusicService :
             song?.song?.duration?.takeIf { it != -1 }
                 ?: mediaMetadata.duration.takeIf { it != -1 }
                 ?: (
-                    playbackData?.videoDetails ?: YTPlayerUtils
-                        .playerResponseForMetadata(mediaId)
-                        .getOrNull()
-                        ?.videoDetails
-                )?.lengthSeconds?.toInt()
+                    if (mediaId.isOtherSourceMediaId()) {
+                        null
+                    } else {
+                        (
+                            playbackData?.videoDetails ?: YTPlayerUtils
+                                .playerResponseForMetadata(mediaId)
+                                .getOrNull()
+                                ?.videoDetails
+                        )?.lengthSeconds?.toInt()
+                    }
+                )
                 ?: -1
         database.query {
             if (song == null) {
@@ -4317,7 +4328,7 @@ class MusicService :
                 update(song.song.copy(duration = duration))
             }
         }
-        if (mediaMetadata.isPodcast) return
+        if (mediaMetadata.isPodcast || mediaId.isOtherSourceMediaId()) return
         if (!database.hasRelatedSongs(mediaId)) {
             val relatedEndpoint =
                 YouTube.next(WatchEndpoint(videoId = mediaId)).getOrNull()?.relatedEndpoint
@@ -8129,6 +8140,9 @@ class MusicService :
         if (scheme == "http" || scheme == "https") {
             return PlaybackFailureSource.DirectLink(uri?.host.orEmpty())
         }
+        if (scheme == "mixcloud") {
+            return PlaybackFailureSource.DirectLink("mixcloud.com")
+        }
         val preparationFailed = error.hasCause<ModuleSourcePreparationException>()
         val resolved = moduleSourceOutcomes[item.mediaId]
         return when (val outcome = resolved?.outcome) {
@@ -8454,10 +8468,18 @@ class MusicService :
                 spec.key?.let { resonaDownloadFiles.uriFor(it) }?.let { spec.withUri(it) } ?: spec
             }
 
+        // Resona round 17: Mixcloud mixes resolve their own stream and never use the disk caches.
+        val mixcloudFactory = MixcloudPlayback.dataSourceFactory(this, mediaOkHttpClient)
+
         return DataSource.Factory {
             SchemeRoutingDataSource { dataSpec ->
                 val mediaId = dataSpec.key
                 when {
+                    dataSpec.uri.scheme == "mixcloud" || mediaId.isMixcloudMediaId() -> {
+                        // History/library need the song row; recoverSong skips YouTube lookups for mixes.
+                        if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                        mixcloudFactory
+                    }
                     mediaId != null && resonaDownloadFiles.uriFor(mediaId) != null -> fileFactory
                     dataSpec.uri.shouldBypassPlayerCache() || (mediaId != null && mediaId in cacheBypassMediaIds) -> directFactory
                     else -> {
@@ -8761,7 +8783,9 @@ class MusicService :
             normalizedScheme == "file" ||
             normalizedScheme == "android.resource" ||
             normalizedScheme == "http" ||
-            normalizedScheme == "https"
+            normalizedScheme == "https" ||
+            // Resona round 17: other sources resolve themselves (no YouTube resolver, no preloading).
+            normalizedScheme == "mixcloud"
     }
 
     private fun Uri.shouldBypassPlayerCache(): Boolean {
