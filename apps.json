@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.36",
+          "buildVersion": "104",
+          "date": "2026-12-13T18:26:18Z",
+          "localizedDescription": "- App-Icons: doppeltes stroke-width in Neon/Vice behoben (Batik bricht sonst ab)\n- App-Icons: Vice-Thema (GTA-6-Look) statt GT\n- App-Icons: GT-Thema (Chrom-Logo auf Nachtblau, rote Linie)\n- App-Icons (iPad): ArchiveTune-Community-Icons als vierte Gruppe\n- Wählbare App-Icons: 26 Resona-Icons (Logo-Farben, Noten, Themen) unter Aussehen › App-Icon",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.36/Resona.ipa",
+          "size": 59566132,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.35",
           "buildVersion": "103",
           "date": "2026-12-13T16:53:54Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.22/Resona.ipa",
           "size": 36783184,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.21",
-          "buildVersion": "79",
-          "date": "2026-11-15T11:39:42Z",
-          "localizedDescription": "- UI test test1Portrait: drop menu opened with retries (button or menu item), jump checked as two jumps landing on the same spot instead of 'moved by more than 4 s', leftover menu dismissed before the lyrics pill, lyrics pill tapped again when the player is still in front; live suggestions depend on YouTube answering the runner and are only noted\n- AI sync on the iPad like Android (round 12): CTC forced alignment (wav2vec2-base-960h int8, ONNX Runtime) is the default when the lyrics are known and Latin script; WhisperKit for lyrics from audio, non-Latin lyrics and as fallback; same aligner and calibration; synthetic tests shared with Android incl. German placeholder lyrics\n- Docs: round 11 closing summary with open items",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.21/Resona.ipa",
-          "size": 36737445,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.35",
-      "versionDate": "2026-12-13T16:53:54Z",
-      "versionDescription": "- R17: alle vollständigen SoundCloud-Tracks herunterladbar (keine Go+-Vorschauen)\n- R17: Download-Zeile im Menü bleibt für vorhandene SoundCloud-Downloads\n- Runde 17 Punkt 4c (iPad): heruntergeladene SoundCloud-Tracks spielen aus der Datei\n- Runde 17 Punkt 4c (iPad): freigegebene SoundCloud-Tracks herunterladen (AAC-Stream als m4a)\n- Runde 17: Doku (progress-runde17, angleichung)\n- Runde 17 Punkt 5 (iPad): Such-Tab \"Alle\" mit SoundCloud + Mixcloud nach YouTube Music, Duplikate zusammengefasst\n- Runde 17 Punkt 4 (iPad): SoundCloud als Quelle\n- Runde 17 Punkt 3 (iPad): Mixcloud-Suche, DJ-Seiten, Badge, Tracklist, Radio, Home-Regal\n- MixcloudPlayback (iPad): import Combine\n- Mixcloud parser (iPad): 0 s sections were read as Bool and dropped\n- Round 17 point 2 (iPad): Mixcloud plays through mpv, widget fallback\n- Round 17 point 1 (iPad): music source abstraction, Mixcloud API + stream extraction\n- docs: Runde 16 – PiP-Abschnitt, Status v0.8.34, Angleichung, nächste Schritte",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.35/Resona.ipa",
-      "size": 39174422,
+      "version": "0.8.36",
+      "versionDate": "2026-12-13T18:26:18Z",
+      "versionDescription": "- App-Icons: doppeltes stroke-width in Neon/Vice behoben (Batik bricht sonst ab)\n- App-Icons: Vice-Thema (GTA-6-Look) statt GT\n- App-Icons: GT-Thema (Chrom-Logo auf Nachtblau, rote Linie)\n- App-Icons (iPad): ArchiveTune-Community-Icons als vierte Gruppe\n- Wählbare App-Icons: 26 Resona-Icons (Logo-Farben, Noten, Themen) unter Aussehen › App-Icon",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.36/Resona.ipa",
+      "size": 59566132,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
