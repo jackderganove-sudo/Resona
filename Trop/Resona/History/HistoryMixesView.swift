@@ -7,6 +7,7 @@
 //  (HistoryMixesScreens.kt); hidden while the history is too short.
 //
 
+import Combine
 import GRDB
 import SwiftUI
 
