@@ -442,6 +442,15 @@ private fun HomeContent(
                         }
                     }
 
+                    // Resona round 18: offline mixes from the listening history (hidden while too short).
+                    item(key = "home_history_mixes", contentType = "history_mixes") {
+                        moe.rukamori.archivetune.resona.history.HistoryMixesShelf(
+                            navController = navController,
+                            header = { HomeSectionHeader(title = stringResource(R.string.resona_history_mixes_section)) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+
                     // Resona round 17: optional "DJ mixes" shelf from Mixcloud.
                     if (showDjMixes) {
                         item(key = "home_dj_mixes_header", contentType = "section_header") {

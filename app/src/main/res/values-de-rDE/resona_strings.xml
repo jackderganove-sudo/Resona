@@ -746,4 +746,31 @@
     <string name="resona_test_mode_description">Für Tests auf diesem Handy: nichts landet im Hör- oder Suchverlauf, in den YouTube-Empfehlungen, bei Last.fm oder ListenBrainz. Auch per adb schaltbar.</string>
     <string name="resona_test_mode_active_manual">Aktiv bis zum Ausschalten: Verlauf und Empfehlungen bleiben unberührt</string>
     <string name="resona_test_mode_active_until">Aktiv bis %1$s Uhr: Verlauf und Empfehlungen bleiben unberührt</string>
+
+    <!-- Runde 18: Mixe aus dem Verlauf -->
+    <string name="resona_history_mixes_section">Für dich aus deinem Verlauf</string>
+    <string name="resona_history_mix_one_year_ago">Vor einem Jahr</string>
+    <string name="resona_history_mix_one_year_ago_sub">Rund um den %1$s</string>
+    <string name="resona_history_mix_this_time">Um diese Uhrzeit</string>
+    <string name="resona_history_mix_this_time_sub">Typisch für %1$s</string>
+    <string name="resona_history_daypart_morning">%1$smorgen</string>
+    <string name="resona_history_daypart_midday">%1$smittag</string>
+    <string name="resona_history_daypart_afternoon">%1$snachmittag</string>
+    <string name="resona_history_daypart_evening">%1$sabend</string>
+    <string name="resona_history_daypart_night">%1$snacht</string>
+    <string name="resona_history_mix_underrated">Unterschätzt</string>
+    <string name="resona_history_mix_underrated_sub">Komplett gehört, selten gespielt</string>
+    <string name="resona_history_mix_long_time">Lange nicht gehört</string>
+    <string name="resona_history_mix_long_time_sub">Frühere Favoriten, seit über 2 Monaten nicht gelaufen</string>
+    <string name="resona_history_mix_on_repeat">Deine Dauerbrenner</string>
+    <string name="resona_history_mix_on_repeat_sub">Deine Top-Songs der letzten 30 Tage</string>
+    <string name="resona_history_mix_discovered">Entdeckt im %1$s</string>
+    <string name="resona_history_mix_discovered_sub">In diesem Monat zum ersten Mal gehört</string>
+    <string name="resona_history_mix_save">Als Playlist speichern</string>
+    <string name="resona_history_mix_saved">Playlist „%1$s“ gespeichert</string>
+    <string name="resona_history_mix_gone">Dieser Mix ist gerade nicht verfügbar</string>
+    <plurals name="resona_history_mix_songs">
+        <item quantity="one">%1$d Song</item>
+        <item quantity="other">%1$d Songs</item>
+    </plurals>
 </resources>

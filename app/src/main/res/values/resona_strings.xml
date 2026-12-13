@@ -273,4 +273,31 @@
     <string name="resona_test_mode_description">For tests on this phone: nothing is added to the listen or search history, YouTube recommendations, Last.fm or ListenBrainz. Also switchable via adb.</string>
     <string name="resona_test_mode_active_manual">Active until switched off: history and recommendations stay untouched</string>
     <string name="resona_test_mode_active_until">Active until %1$s: history and recommendations stay untouched</string>
+
+    <!-- Round 18: history mixes -->
+    <string name="resona_history_mixes_section">For you from your history</string>
+    <string name="resona_history_mix_one_year_ago">One year ago</string>
+    <string name="resona_history_mix_one_year_ago_sub">Around %1$s</string>
+    <string name="resona_history_mix_this_time">At this time</string>
+    <string name="resona_history_mix_this_time_sub">Typical for %1$s</string>
+    <string name="resona_history_daypart_morning">%1$s morning</string>
+    <string name="resona_history_daypart_midday">%1$s midday</string>
+    <string name="resona_history_daypart_afternoon">%1$s afternoon</string>
+    <string name="resona_history_daypart_evening">%1$s evening</string>
+    <string name="resona_history_daypart_night">%1$s night</string>
+    <string name="resona_history_mix_underrated">Underrated</string>
+    <string name="resona_history_mix_underrated_sub">Heard in full, rarely played</string>
+    <string name="resona_history_mix_long_time">Long time no hear</string>
+    <string name="resona_history_mix_long_time_sub">Former favourites, not played for over 2 months</string>
+    <string name="resona_history_mix_on_repeat">On repeat</string>
+    <string name="resona_history_mix_on_repeat_sub">Your top songs of the last 30 days</string>
+    <string name="resona_history_mix_discovered">Discovered in %1$s</string>
+    <string name="resona_history_mix_discovered_sub">First heard that month</string>
+    <string name="resona_history_mix_save">Save as playlist</string>
+    <string name="resona_history_mix_saved">Saved playlist “%1$s”</string>
+    <string name="resona_history_mix_gone">This mix is not available right now</string>
+    <plurals name="resona_history_mix_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>

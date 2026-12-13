@@ -135,6 +135,16 @@ fun NavGraphBuilder.navigationBuilder(
     composable("history") {
         HistoryScreen(navController)
     }
+    // Resona round 18: one mix from the listening history.
+    composable(
+        route = moe.rukamori.archivetune.resona.history.HistoryMixRoutes.MIX,
+        arguments = listOf(navArgument("kind") { type = NavType.StringType }),
+    ) { backStackEntry ->
+        moe.rukamori.archivetune.resona.history.HistoryMixScreen(
+            kindName = backStackEntry.arguments?.getString("kind").orEmpty(),
+            navController = navController,
+        )
+    }
     // Resona round 17: a Mixcloud DJ's mixes or a tag page.
     composable(
         route = moe.rukamori.archivetune.resona.sources.MixcloudRoutes.LIST,
