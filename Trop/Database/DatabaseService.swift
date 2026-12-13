@@ -74,6 +74,7 @@ actor DatabaseService {
         migrator.registerMigration("v6", migrate: DatabaseMigrations.v6)
         migrator.registerMigration("v7", migrate: DatabaseMigrations.v7)
         migrator.registerMigration("v8", migrate: DatabaseMigrations.v8)
+        migrator.registerMigration("v9", migrate: DatabaseMigrations.v9)
     }
 }
 
@@ -148,6 +149,13 @@ extension DatabaseService {
     }
 
     func write(_ block: @escaping @Sendable (Database) throws -> Void) async throws {
+        try await dbPool.write { db in
+            try block(db)
+        }
+    }
+
+    /// Write that returns a value (e.g. the ID of an inserted row).
+    func writeReturning<T: Sendable>(_ block: @escaping @Sendable (Database) throws -> T) async throws -> T {
         try await dbPool.write { db in
             try block(db)
         }

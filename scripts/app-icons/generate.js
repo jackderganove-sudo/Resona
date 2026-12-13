@@ -159,7 +159,7 @@ function pixelNote(fill, cell = 52, ox = 122, oy = 96) {
 }
 
 const themes = {
-  // Vice-City-Look (GTA 6): Sonnenuntergang Pink/Orange, Palmen, Resona-Logo in Weiß mit Neon-Schein.
+  // Vice: eigener Sonnenuntergangs-Look (Pink/Orange, Palmen), Resona-Logo in Weiß mit Neon-Schein. Keine fremden Logos, Schriften oder Motive.
   vice: (id) => {
     const palm = (x, y, h, tilt) => `<g fill="#1A0B2E">
 <rect x="${x - 9}" y="${y}" width="18" height="${h}" rx="9" transform="rotate(${tilt} ${x} ${y + h})"/>

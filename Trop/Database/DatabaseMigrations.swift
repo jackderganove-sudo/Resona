@@ -257,4 +257,63 @@ enum DatabaseMigrations {
             }
         }
     }
+
+    /// Round 18: complete history. Event gets source, length, skipped and import ID
+    /// (old rows: YouTube / SoundCloud / Mixcloud / local from the song ID, not skipped);
+    /// new tables for skips below the threshold, history imports and remembered matches.
+    /// Only additions, nothing is dropped or rewritten.
+    static let v9: (Database) throws -> Void = logged("v9") { db in
+        let columns = Set(try db.columns(in: "event").map(\.name))
+        if !columns.contains("source") {
+            try db.alter(table: "event") { t in t.add(column: "source", .text).notNull().defaults(to: "youtube") }
+        }
+        if !columns.contains("duration_ms") {
+            try db.alter(table: "event") { t in t.add(column: "duration_ms", .integer) }
+        }
+        if !columns.contains("skipped") {
+            try db.alter(table: "event") { t in t.add(column: "skipped", .boolean).notNull().defaults(to: false) }
+        }
+        if !columns.contains("import_id") {
+            try db.alter(table: "event") { t in t.add(column: "import_id", .integer) }
+        }
+        try db.execute(sql: "CREATE INDEX IF NOT EXISTS event_import_id ON event(import_id)")
+        try db.execute(sql: "UPDATE event SET source = 'soundcloud' WHERE song_id LIKE 'soundcloud:%'")
+        try db.execute(sql: "UPDATE event SET source = 'mixcloud' WHERE song_id LIKE 'mixcloud:%'")
+        try db.execute(sql: "UPDATE event SET source = 'local' WHERE song_id LIKE 'local-%'")
+        try db.execute(sql: """
+            UPDATE event SET duration_ms = (SELECT song.duration * 1000 FROM song WHERE song.id = event.song_id AND song.duration > 0)
+            WHERE duration_ms IS NULL
+            """)
+
+        if try !db.tableExists("listen_skip") {
+            try db.create(table: "listen_skip") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("song_id", .text).notNull().indexed()
+                t.column("timestamp", .datetime).notNull()
+                t.column("play_time", .integer).notNull()
+                t.column("duration_ms", .integer)
+                t.column("source", .text).notNull().defaults(to: "youtube")
+                t.column("import_id", .integer).indexed()
+            }
+        }
+        if try !db.tableExists("history_import") {
+            try db.create(table: "history_import") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("source", .text).notNull()
+                t.column("label", .text).notNull()
+                t.column("created_at", .datetime).notNull()
+                t.column("event_count", .integer).notNull()
+                t.column("skip_count", .integer).notNull()
+                t.column("first_timestamp", .datetime)
+                t.column("last_timestamp", .datetime)
+            }
+        }
+        if try !db.tableExists("import_match") {
+            try db.create(table: "import_match") { t in
+                t.column("key", .text).primaryKey()
+                t.column("song_id", .text)
+                t.column("checked_at", .datetime).notNull()
+            }
+        }
+    }
 }
