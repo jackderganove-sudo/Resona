@@ -303,6 +303,15 @@ final class SettingsStore {
         didSet { Self.defaults.set(equalizerGains, forKey: Keys.equalizerGains) }
     }
 
+    /// Round 16: AutoEq profile (bundle line, "" = off) and its strength in % (per output via OutputEqualizer).
+    var autoEqProfile: String {
+        didSet { Self.defaults.set(autoEqProfile, forKey: Keys.autoEqProfile) }
+    }
+
+    var autoEqStrength: Int {
+        didSet { Self.defaults.set(autoEqStrength, forKey: Keys.autoEqStrength) }
+    }
+
     var audioQuality: AudioQuality {
         didSet { Self.defaults.set(audioQuality.rawValue, forKey: Keys.audioQuality) }
     }
@@ -628,6 +637,8 @@ final class SettingsStore {
         static let equalizerEnabled = "settings.equalizerEnabled"
         static let equalizerPresetID = "settings.equalizerPresetID"
         static let equalizerGains = "settings.equalizerGains"
+        static let autoEqProfile = "settings.autoEqProfile"
+        static let autoEqStrength = "settings.autoEqStrength"
         static let audioQuality = "settings.audioQuality"
         static let audioNormalization = "settings.audioNormalization"
         static let gaplessPlayback = "settings.gaplessPlayback"
@@ -724,6 +735,8 @@ final class SettingsStore {
         romanizeCurrentTrack = Self.load(Keys.romanizeCurrentTrack, default: true)
         equalizerEnabled = Self.load(Keys.equalizerEnabled, default: false)
         equalizerPresetID = Self.loadString(Keys.equalizerPresetID, default: "flat")
+        autoEqProfile = Self.loadString(Keys.autoEqProfile, default: "")
+        autoEqStrength = Self.load(Keys.autoEqStrength, default: 100)
         if let saved = d.array(forKey: Keys.equalizerGains) as? [Double], saved.count == equalizerFrequencies.count {
             equalizerGains = saved
         } else {

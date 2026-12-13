@@ -121,6 +121,8 @@ struct ContentView: View {
         .fullScreenCover(isPresented: $onboarding.isPresented) {
             OnboardingView()
         }
+        // Round 16: "Use the AutoEq profile for <model>?" when a headphone connects.
+        .modifier(AutoEqSuggestionModifier())
         .sheet(isPresented: Binding(
             get: { whatsNew.presented != nil && !onboarding.isPresented },
             set: { if !$0 { whatsNew.acknowledge() } }

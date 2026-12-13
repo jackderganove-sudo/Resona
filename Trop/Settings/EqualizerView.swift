@@ -24,6 +24,9 @@ struct EqualizerView: View {
                 // EQ per output device (round 12).
                 OutputEqHeader()
                     .padding(.horizontal, 16)
+                // AutoEq headphone profile (round 16).
+                AutoEqSection()
+                    .padding(.horizontal, 16)
                 VStack(spacing: 16) {
                     Toggle(isOn: $settings.equalizerEnabled) {
                         Text(LocalizedStringKey(settings.equalizerEnabled ? "Equalizer On" : "Equalizer Off"))

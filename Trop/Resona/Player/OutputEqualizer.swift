@@ -25,6 +25,27 @@ struct EqSnapshot: Codable, Equatable {
     var enabled: Bool
     var presetID: String
     var gains: [Double]
+    /// Round 16: AutoEq profile of this output (bundle line, "" = none) and its strength (0–100 %).
+    var autoEq: String = ""
+    var autoEqStrength: Int = 100
+
+    init(enabled: Bool, presetID: String, gains: [Double], autoEq: String = "", autoEqStrength: Int = 100) {
+        self.enabled = enabled
+        self.presetID = presetID
+        self.gains = gains
+        self.autoEq = autoEq
+        self.autoEqStrength = autoEqStrength
+    }
+
+    // Snapshots saved before round 16 have no AutoEq fields.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decode(Bool.self, forKey: .enabled)
+        presetID = try c.decode(String.self, forKey: .presetID)
+        gains = try c.decode([Double].self, forKey: .gains)
+        autoEq = try c.decodeIfPresent(String.self, forKey: .autoEq) ?? ""
+        autoEqStrength = try c.decodeIfPresent(Int.self, forKey: .autoEqStrength) ?? 100
+    }
 }
 
 struct OutputEqState: Codable, Equatable {
@@ -115,7 +136,8 @@ final class OutputEqualizer {
 
     static func currentSnapshot() -> EqSnapshot {
         let s = SettingsStore.shared
-        return EqSnapshot(enabled: s.equalizerEnabled, presetID: s.equalizerPresetID, gains: s.equalizerGains)
+        return EqSnapshot(enabled: s.equalizerEnabled, presetID: s.equalizerPresetID, gains: s.equalizerGains,
+                          autoEq: s.autoEqProfile, autoEqStrength: s.autoEqStrength)
     }
 
     /// From AudioOutputMonitor whenever the route changes.
@@ -124,6 +146,52 @@ final class OutputEqualizer {
         output = new
         guard changed else { return }
         applyResolved(showHint: true)
+        suggestAutoEq(for: new)
+    }
+
+    // MARK: AutoEq suggestion (round 16)
+
+    struct AutoEqSuggestion: Equatable {
+        var outputKey: String
+        var deviceName: String
+        var profile: AutoEqProfile
+    }
+
+    /// "Use the AutoEq profile for <model>?" when a known headphone connects.
+    var autoEqSuggestion: AutoEqSuggestion?
+    private static let declinedKey = "resona.autoEq.declined"
+
+    private func suggestAutoEq(for output: AudioOutput) {
+        autoEqSuggestion = nil
+        guard output.isExternal, !output.name.isEmpty, SettingsStore.shared.autoEqProfile.isEmpty else { return }
+        let key = OutputEqRules.key(for: output)
+        guard !(UserDefaults.standard.stringArray(forKey: Self.declinedKey) ?? []).contains(key) else { return }
+        Task { @MainActor in
+            guard let profile = await AutoEqLibrary.shared.match(output.name), self.key == key else { return }
+            Log.player.info("AutoEq suggestion: \(profile.name) (\(profile.source))")
+            self.autoEqSuggestion = AutoEqSuggestion(outputKey: key, deviceName: output.displayName, profile: profile)
+        }
+    }
+
+    func answerAutoEqSuggestion(use: Bool, never: Bool = false) {
+        guard let suggestion = autoEqSuggestion else { return }
+        autoEqSuggestion = nil
+        if use {
+            setAutoEq(suggestion.profile, strength: 100)
+        } else if never {
+            var declined = UserDefaults.standard.stringArray(forKey: Self.declinedKey) ?? []
+            declined.append(suggestion.outputKey)
+            UserDefaults.standard.set(declined, forKey: Self.declinedKey)
+        }
+    }
+
+    /// AutoEq profile (nil = off) for the current output; saved like any EQ edit.
+    func setAutoEq(_ profile: AutoEqProfile?, strength: Int) {
+        let s = SettingsStore.shared
+        s.autoEqProfile = profile?.line ?? ""
+        s.autoEqStrength = max(0, min(100, strength))
+        PlayerController.shared.applyPlaybackSettings()
+        recordEdit()
     }
 
     /// The EQ screen changed something: remember it for this output (or for all).
@@ -155,6 +223,8 @@ final class OutputEqualizer {
         s.equalizerEnabled = target.enabled
         s.equalizerPresetID = target.presetID
         if target.gains.count == equalizerFrequencies.count { s.equalizerGains = target.gains }
+        s.autoEqProfile = target.autoEq
+        s.autoEqStrength = target.autoEqStrength
         PlayerController.shared.applyPlaybackSettings()
         if showHint { show(Self.hintText(target, device: output.displayName)) }
     }
@@ -168,7 +238,8 @@ final class OutputEqualizer {
     }
 
     nonisolated static func hintText(_ eq: EqSnapshot, device: String) -> String {
-        String(format: String(localized: "EQ: %1$@ for %2$@"), presetName(eq), device)
+        let autoEq = AutoEqProfile.parse(line: eq.autoEq).map { " + AutoEq \($0.name)" } ?? ""
+        return String(format: String(localized: "EQ: %1$@ for %2$@"), presetName(eq) + autoEq, device)
     }
 
     private func show(_ text: String) {

@@ -370,6 +370,8 @@ extension PlayerController {
         let norm = settings.audioNormalization
         let tempo = TempoPitch.shared.tempo
         let pitch = TempoPitch.shared.pitch
+        let autoEqLine = settings.autoEqProfile
+        let autoEqStrength = settings.autoEqStrength
 
         let chain: String = {
             var filters: [String] = []
@@ -380,6 +382,10 @@ extension PlayerController {
                 if !entries.isEmpty {
                     filters.append("firequalizer=gain_entry=\"\(entries)\"")
                 }
+            }
+            // Round 16: AutoEq profile of the current output (preamp + curve).
+            if let autoEq = AutoEqMath.mpvFilters(AutoEqProfile.parse(line: autoEqLine), strength: Double(autoEqStrength) / 100) {
+                filters.append(autoEq)
             }
             if norm, let loudness, loudness.isFinite {
                 let gain = max(-12, min(12, -14 - loudness))
