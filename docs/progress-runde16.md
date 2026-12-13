@@ -161,6 +161,11 @@ berechnete Kurve (±3 dB).
 - **Pixel (13.12.):** EQ-Dialog → Karte „AutoEq-Kopfhörerprofil“; Suche „Space One“ findet
   „Anker Soundcore Space One“ (oratory1990), Kurve wird gezeichnet, Stärke 100 % →
   Preamp −4,7 dB, 50 % → −2,4 dB; „Profil entfernen“ und „Standard-EQ verwenden“ stellen
-  den vorherigen Zustand wieder her. **Offen:** die Frage beim Verbinden mit echten
-  Bluetooth-Kopfhörern – beim Test war kein Kopfhörer verbunden (Erkennung des Namens
-  ist per Unit-Test abgedeckt).
+  den vorherigen Zustand wieder her.
+- **Pixel, echte BT-Kopfhörer (13.12., v1.0.23):** „soundcore Space One“ verbunden →
+  Frage in derselben Sekunde („AutoEq-Profil für Anker Soundcore Space One verwenden?“,
+  oratory1990); nach „Verwenden“ gilt der EQ für das Gerät, Karte mit Kurve, Stärke 100 %,
+  Preamp −4,7 dB; keine Abstürze. „Echo Dot-6QU“ (Lautsprecher) → keine Frage (Score 0,25,
+  Schwelle 0,7). Gefunden: Titel der Frage war auf Deutsch noch englisch
+  (`resona_autoeq_suggest_title`) → „AutoEq-Profil“. iPad: Test mit echten Kopfhörern
+  steht noch aus (nur Simulator-CI).
