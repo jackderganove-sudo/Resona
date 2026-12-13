@@ -98,6 +98,10 @@ struct HomeScreenView: View {
                     } else {
                         sectionView(for: section)
                     }
+                    // Round 18: offline mixes from the history (hidden while it is too short).
+                    if index == 0 {
+                        HistoryMixesShelf().padding(.vertical, 8)
+                    }
                     // Round 17: "DJ mixes" (Mixcloud) after the first shelf (quick picks).
                     if index == 0, settings.showDjMixes {
                         MixcloudHomeShelf().padding(.vertical, 8)
