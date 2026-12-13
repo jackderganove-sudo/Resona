@@ -250,4 +250,20 @@
     <string name="resona_home_dj_mixes">DJ mixes</string>
     <string name="resona_mixcloud_tracklist">Tracklist</string>
     <string name="resona_mixcloud_search_on_youtube">Search this track on YouTube Music</string>
+    <!-- Round 17 point 4: SoundCloud -->
+    <string name="resona_source_tab_soundcloud">SoundCloud</string>
+    <string name="resona_source_empty">Nothing found on %1$s.</string>
+    <string name="resona_soundcloud_tracks">Tracks</string>
+    <string name="resona_soundcloud_artists">Artists</string>
+    <string name="resona_soundcloud_playlists">Playlists</string>
+    <string name="resona_soundcloud_albums">Albums</string>
+    <string name="resona_soundcloud_preview">Preview</string>
+    <string name="resona_soundcloud_preview_hint">Only a 30-second preview (SoundCloud Go+).</string>
+    <string name="resona_mixcloud_search_on_youtube_short">On YouTube Music</string>
+    <string name="resona_soundcloud_error_geo">This track is not available in your country.</string>
+    <string name="resona_soundcloud_error_not_found">Track not found on SoundCloud.</string>
+    <string name="resona_soundcloud_error_rate">SoundCloud is limiting requests. Try again in a moment.</string>
+    <string name="resona_soundcloud_error_network">No connection to SoundCloud.</string>
+    <string name="resona_soundcloud_error_restricted">This track can\'t be played outside SoundCloud (private or protected).</string>
+    <string name="resona_soundcloud_error_extraction">Could not get the SoundCloud stream.</string>
 </resources>

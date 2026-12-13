@@ -132,6 +132,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
 import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
+import moe.rukamori.archivetune.resona.sources.SoundCloudPlayback
+import moe.rukamori.archivetune.resona.sources.isSoundCloudMediaId
 import moe.rukamori.archivetune.resona.sources.capabilitiesOf
 import moe.rukamori.archivetune.resona.sources.isMixcloudMediaId
 import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
@@ -8143,6 +8145,9 @@ class MusicService :
         if (scheme == "mixcloud") {
             return PlaybackFailureSource.DirectLink("mixcloud.com")
         }
+        if (scheme == "soundcloud") {
+            return PlaybackFailureSource.DirectLink("soundcloud.com")
+        }
         val preparationFailed = error.hasCause<ModuleSourcePreparationException>()
         val resolved = moduleSourceOutcomes[item.mediaId]
         return when (val outcome = resolved?.outcome) {
@@ -8470,6 +8475,8 @@ class MusicService :
 
         // Resona round 17: Mixcloud mixes resolve their own stream and never use the disk caches.
         val mixcloudFactory = MixcloudPlayback.dataSourceFactory(this, mediaOkHttpClient)
+        val soundcloudFactory = SoundCloudPlayback.dataSourceFactory(this, mediaOkHttpClient)
+        val soundcloudSegments = SoundCloudPlayback.segmentFactory(mediaOkHttpClient)
 
         return DataSource.Factory {
             SchemeRoutingDataSource { dataSpec ->
@@ -8480,6 +8487,12 @@ class MusicService :
                         if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                         mixcloudFactory
                     }
+                    dataSpec.uri.scheme == "soundcloud" || mediaId.isSoundCloudMediaId() -> {
+                        if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                        soundcloudFactory
+                    }
+                    // HLS segments of SoundCloud tracks: straight from the CDN, no disk cache.
+                    mediaId == null && SoundCloudPlayback.isStreamHost(dataSpec.uri.host) -> soundcloudSegments
                     mediaId != null && resonaDownloadFiles.uriFor(mediaId) != null -> fileFactory
                     dataSpec.uri.shouldBypassPlayerCache() || (mediaId != null && mediaId in cacheBypassMediaIds) -> directFactory
                     else -> {
@@ -8785,7 +8798,8 @@ class MusicService :
             normalizedScheme == "http" ||
             normalizedScheme == "https" ||
             // Resona round 17: other sources resolve themselves (no YouTube resolver, no preloading).
-            normalizedScheme == "mixcloud"
+            normalizedScheme == "mixcloud" ||
+            normalizedScheme == "soundcloud"
     }
 
     private fun Uri.shouldBypassPlayerCache(): Boolean {

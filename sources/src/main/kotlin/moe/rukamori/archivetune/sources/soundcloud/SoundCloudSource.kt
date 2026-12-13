@@ -18,6 +18,7 @@ import moe.rukamori.archivetune.sources.SourceException
 import moe.rukamori.archivetune.sources.SourceId
 import moe.rukamori.archivetune.sources.SourceItem
 import moe.rukamori.archivetune.sources.StreamFormat
+import moe.rukamori.archivetune.sources.StreamProtocol
 import java.net.URLEncoder
 
 /**
@@ -57,13 +58,16 @@ class SoundCloudSource(
     suspend fun track(key: String, cachePrefix: String = "t:", ttl: Long = DETAIL_TTL): SoundCloudParser.Track =
         SoundCloudParser.parseTrack(api("tracks/${numeric(key)}", ttl, cachePrefix))
 
-    override suspend fun resolveStream(key: String): ResolvedStream {
+    override suspend fun resolveStream(key: String): ResolvedStream = resolveStream(key, StreamProtocol.entries.toSet())
+
+    /** [protocols]: what the player can open (ExoPlayer items are typed HLS up front). */
+    suspend fun resolveStream(key: String, protocols: Set<StreamProtocol>): ResolvedStream {
         // track_authorization and the signed URLs expire: short cache only.
         val t = track(key, "ts:", STREAM_TTL)
         SoundCloudParser.failureFor(t)?.let { throw it }
         val formats = mutableListOf<StreamFormat>()
         var lastError: SourceException? = null
-        for (tc in SoundCloudParser.orderTranscodings(t.transcodings)) {
+        for (tc in SoundCloudParser.orderTranscodings(t.transcodings).filter { it.protocol in protocols }) {
             val auth = t.trackAuthorization?.let { "&track_authorization=" + URLEncoder.encode(it, "UTF-8") }.orEmpty()
             val body = try {
                 fetchWithClientId(tc.url, auth, "s:" + tc.url, STREAM_TTL)
@@ -84,8 +88,10 @@ class SoundCloudSource(
         return ResolvedStream(item = t.item, formats = formats, headers = mapOf("User-Agent" to BROWSER_USER_AGENT))
     }
 
+    /** Radio / autoplay: related tracks, Go+ previews left out. */
     override suspend fun related(key: String, limit: Int): List<SourceItem> =
-        SoundCloudParser.parseCollection(api("tracks/${numeric(key)}/related?limit=$limit", LIST_TTL), 0, limit).items
+        SoundCloudParser.parseCollection(api("tracks/${numeric(key)}/related?limit=$limit", LIST_TTL), 0, limit)
+            .items.filter { !it.capabilities.previewOnly }
 
     suspend fun user(userId: String): SourceItem = SoundCloudParser.parseObject(api("users/${numeric(userId)}", DETAIL_TTL))
 

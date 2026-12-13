@@ -153,30 +153,35 @@ fun MixcloudListScreen(path: String, title: String, navController: NavController
 }
 
 @Composable
-private fun MixcloudItemList(
+internal fun MixcloudItemList(
     vm: MixcloudListViewModel,
     navController: NavController,
     title: String,
     playAsList: Boolean = false,
+    source: SourceId = SourceId.MIXCLOUD,
 ) {
     val playerConnection = LocalPlayerConnection.current
     LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
         itemsIndexed(vm.items, key = { _, it -> it.key }) { index, item ->
             if (index >= vm.items.size - 4) LaunchedEffect(vm.items.size) { vm.loadMore() }
-            MixcloudRow(item) {
+            SourceItemRow(item) {
                 when (item.kind) {
-                    ItemKind.MIX -> {
+                    ItemKind.MIX, ItemKind.TRACK -> {
+                        val playable = vm.items.filter { it.kind == ItemKind.MIX || it.kind == ItemKind.TRACK }
                         val queue =
                             if (playAsList) {
-                                mixcloudListQueue(vm.items.filter { it.kind == ItemKind.MIX }, vm.items.filter { it.kind == ItemKind.MIX }.indexOf(item), title)
+                                sourceListQueue(playable, playable.indexOf(item), title)
                             } else {
-                                MixcloudRadioQueue(item)
+                                SourceRadioQueue(item)
                             }
                         playerConnection?.playQueue(queue)
                     }
-                    ItemKind.ARTIST -> navController.navigate(MixcloudRoutes.user(item))
+                    ItemKind.ARTIST ->
+                        navController.navigate(
+                            if (item.source == SourceId.SOUNDCLOUD) SoundCloudRoutes.user(item) else MixcloudRoutes.user(item),
+                        )
+                    ItemKind.PLAYLIST, ItemKind.ALBUM -> navController.navigate(SoundCloudRoutes.playlist(item))
                     ItemKind.TAG -> navController.navigate(MixcloudRoutes.tag(item))
-                    else -> Unit
                 }
             }
         }
@@ -188,15 +193,16 @@ private fun MixcloudItemList(
                         Text(vm.error.orEmpty(), style = MaterialTheme.typography.bodyMedium)
                         TextButton(onClick = vm::loadMore) { Text(stringResource(R.string.resona_retry)) }
                     }
-                    vm.items.isEmpty() -> Text(stringResource(R.string.resona_mixcloud_empty), style = MaterialTheme.typography.bodyMedium)
+                    vm.items.isEmpty() -> Text(stringResource(R.string.resona_source_empty, source.displayName), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
     }
 }
 
+/** One row of a source list (Mixcloud / SoundCloud) with the origin badge. */
 @Composable
-private fun MixcloudRow(item: SourceItem, onClick: () -> Unit) {
+internal fun SourceItemRow(item: SourceItem, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -213,7 +219,8 @@ private fun MixcloudRow(item: SourceItem, onClick: () -> Unit) {
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SourceBadge(SourceId.MIXCLOUD)
+                SourceBadge(item.source)
+                if (item.capabilities.previewOnly) PreviewLabel()
                 val sub = listOfNotNull(item.subtitle, item.durationSeconds?.let { makeTimeString(it * 1000L) }).joinToString(" • ")
                 if (sub.isNotEmpty()) {
                     Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -246,7 +253,7 @@ fun MixcloudHomeShelf(modifier: Modifier = Modifier) {
     ) {
         itemsIndexed(vm.items, key = { _, it -> it.key }) { _, item ->
             Column(
-                modifier = Modifier.size(width = 150.dp, height = 210.dp).clickable { playerConnection?.playQueue(MixcloudRadioQueue(item)) },
+                modifier = Modifier.size(width = 150.dp, height = 210.dp).clickable { playerConnection?.playQueue(SourceRadioQueue(item)) },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 AsyncImage(

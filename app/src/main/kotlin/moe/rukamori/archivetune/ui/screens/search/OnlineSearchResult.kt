@@ -309,7 +309,7 @@ fun OnlineSearchResult(
             viewModel.sortedItems(itemsPage?.items.orEmpty().distinctBy { it.id }, searchSort)
         }
 
-    // Resona round 17: source tabs (YouTube Music / Mixcloud).
+    // Resona round 17: source tabs (YouTube Music / SoundCloud / Mixcloud).
     var sourceTab by rememberSaveable { mutableStateOf(SourceId.YOUTUBE) }
 
     Column(
@@ -330,6 +330,7 @@ fun OnlineSearchResult(
         ) {
             listOf(
                 SourceId.YOUTUBE to R.string.resona_source_tab_youtube,
+                SourceId.SOUNDCLOUD to R.string.resona_source_tab_soundcloud,
                 SourceId.MIXCLOUD to R.string.resona_source_tab_mixcloud,
             ).forEach { (source, label) ->
                 androidx.compose.material3.FilterChip(
@@ -341,6 +342,14 @@ fun OnlineSearchResult(
         }
         if (sourceTab == SourceId.MIXCLOUD) {
             moe.rukamori.archivetune.resona.sources.MixcloudSearchResults(
+                query = viewModel.query,
+                navController = navController,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+            return@Column
+        }
+        if (sourceTab == SourceId.SOUNDCLOUD) {
+            moe.rukamori.archivetune.resona.sources.SoundCloudSearchResults(
                 query = viewModel.query,
                 navController = navController,
                 modifier = Modifier.weight(1f).fillMaxWidth(),

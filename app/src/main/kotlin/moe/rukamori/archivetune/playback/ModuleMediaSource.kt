@@ -55,7 +55,8 @@ internal class ModuleMediaSourceFactory(
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
         val configuration = mediaItem.localConfiguration ?: return delegate.createMediaSource(mediaItem)
-        if (configuration.uri.scheme in listOf("content", "file", "android.resource", "http", "https") ||
+        // Resona round 17: Mixcloud / SoundCloud items resolve their own stream (no module audio).
+        if (configuration.uri.scheme in listOf("content", "file", "android.resource", "http", "https", "mixcloud", "soundcloud") ||
             mediaItem.metadata?.let { !it.moduleMatchMetadata().eligible } == true) return delegate.createMediaSource(mediaItem)
         return ModuleMediaSource(mediaItem, delegate, resolver, bindings, storage, completedDownload, selected)
     }

@@ -77,6 +77,16 @@ fun ClickableArtists(
         }
         return
     }
+    // SoundCloud: Cloudmark badge (opens soundcloud.com) and the Go+ preview hint.
+    val soundcloudMediaId = LocalPlayerConnection.current?.mediaMetadata?.collectAsState()?.value?.id
+        ?.takeIf { it.startsWith("soundcloud:") && artists.any { a -> a.id?.startsWith("soundcloud:") == true } }
+    if (soundcloudMediaId != null) {
+        Column(modifier = modifier) {
+            ArtistText(annotatedString, style, color, textAlign, Modifier, onArtistClick, onLongClick)
+            moe.rukamori.archivetune.resona.sources.SoundCloudNowPlayingLine(soundcloudMediaId, Modifier.padding(top = 2.dp))
+        }
+        return
+    }
     ArtistText(annotatedString, style, color, textAlign, modifier, onArtistClick, onLongClick)
 }
 

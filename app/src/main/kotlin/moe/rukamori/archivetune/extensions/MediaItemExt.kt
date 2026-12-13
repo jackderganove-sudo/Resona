@@ -53,6 +53,7 @@ fun Song.toMediaItem() =
         .Builder()
         .setMediaId(song.id)
         .setUri(song.id)
+        .setMimeType(sourceMimeType(song.id))
         .setCacheKeyIfRemote(song.id)
         .setTag(toMediaMetadata())
         .setMediaMetadata(
@@ -122,6 +123,7 @@ fun MediaMetadata.toMediaItem() =
         .Builder()
         .setMediaId(id)
         .setUri(id)
+        .setMimeType(sourceMimeType(id))
         .setCacheKeyIfRemote(id)
         .setTag(this)
         .setMediaMetadata(
@@ -151,6 +153,14 @@ fun MediaMetadata.toMediaItem() =
                 )
                 .build(),
         ).build()
+
+/** Round 17: SoundCloud items are HLS (ExoPlayer needs the type before resolving the URL). */
+private fun sourceMimeType(mediaId: String): String? =
+    if (mediaId.mediaSource() == moe.rukamori.archivetune.sources.SourceId.SOUNDCLOUD) {
+        androidx.media3.common.MimeTypes.APPLICATION_M3U8
+    } else {
+        null
+    }
 
 /** Round 17: lock screen / notification subtitle "DJ · via Mixcloud" for other sources. */
 private fun viaSource(mediaId: String, artists: String): String {

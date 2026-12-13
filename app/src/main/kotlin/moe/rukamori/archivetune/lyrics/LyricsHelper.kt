@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.lyrics
 
+import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -138,7 +139,14 @@ class LyricsHelper
             moe.rukamori.archivetune.resona.editor.OwnLyricsStore.get(mediaMetadata.id)?.let { own ->
                 return@withContext FetchedLyrics(lyrics = own.lyrics, providerName = own.label)
             }
-            val ordered = orderedProviders()
+            // Resona round 17: SoundCloud tracks search lyrics by title/artist only (no YouTube id).
+            val ordered = orderedProviders().let { list ->
+                if (mediaMetadata.id.isOtherSourceMediaId()) {
+                    list.filterNot { it == YouTubeSubtitleLyricsProvider || it == YouTubeLyricsProvider }
+                } else {
+                    list
+                }
+            }
             val providers = if (preferredProviderOnly) ordered.take(1) else ordered
             val request = RequestKey(
                 mediaMetadata.id,

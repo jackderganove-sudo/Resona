@@ -153,6 +153,41 @@ fun NavGraphBuilder.navigationBuilder(
             navController = navController,
         )
     }
+    // Resona round 17 point 4: SoundCloud artist profiles, playlists and albums.
+    composable(
+        route = moe.rukamori.archivetune.resona.sources.SoundCloudRoutes.USER,
+        arguments =
+            listOf(
+                navArgument("id") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+    ) { backStackEntry ->
+        moe.rukamori.archivetune.resona.sources.SoundCloudUserScreen(
+            userId = backStackEntry.arguments?.getString("id").orEmpty(),
+            title = backStackEntry.arguments?.getString("title").orEmpty(),
+            navController = navController,
+        )
+    }
+    composable(
+        route = moe.rukamori.archivetune.resona.sources.SoundCloudRoutes.PLAYLIST,
+        arguments =
+            listOf(
+                navArgument("id") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+    ) { backStackEntry ->
+        moe.rukamori.archivetune.resona.sources.SoundCloudPlaylistScreen(
+            playlistId = backStackEntry.arguments?.getString("id").orEmpty(),
+            title = backStackEntry.arguments?.getString("title").orEmpty(),
+            navController = navController,
+        )
+    }
     composable("stats") {
         StatsScreen(navController)
     }
@@ -297,6 +332,12 @@ fun NavGraphBuilder.navigationBuilder(
             moe.rukamori.archivetune.resona.sources.MixcloudListScreen(
                 path = moe.rukamori.archivetune.sources.mixcloud.MixcloudList.UserMixes(user).path,
                 title = user,
+                navController = navController,
+            )
+        } else if (artistId.startsWith("soundcloud:")) {
+            moe.rukamori.archivetune.resona.sources.SoundCloudUserScreen(
+                userId = artistId.removePrefix("soundcloud:"),
+                title = "",
                 navController = navController,
             )
         } else {

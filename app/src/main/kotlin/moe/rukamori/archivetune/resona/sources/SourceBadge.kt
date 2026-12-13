@@ -28,6 +28,7 @@ import moe.rukamori.archivetune.sources.SourceId
  * Round 17: small origin badge for content that is not from YouTube Music (the default
  * source gets none). Subtitle size, translucent pill, readable on light and dark.
  * Mixcloud: neutral cloud symbol + "Mixcloud" (no logo licence for third-party apps).
+ * SoundCloud: the official orange Cloudmark + "SoundCloud" (allowed unchanged, with a link).
  */
 @Composable
 fun SourceBadge(source: SourceId, modifier: Modifier = Modifier) {
@@ -42,11 +43,20 @@ fun SourceBadge(source: SourceId, modifier: Modifier = Modifier) {
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(50))
                 .padding(horizontal = 6.dp, vertical = 1.dp),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.resona_source_cloud),
-            contentDescription = null,
-            modifier = Modifier.size(11.dp),
-        )
+        if (source == SourceId.SOUNDCLOUD) {
+            // Brand colour kept: Image instead of a tinted Icon.
+            androidx.compose.foundation.Image(
+                painter = painterResource(R.drawable.resona_source_soundcloud),
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+            )
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.resona_source_cloud),
+                contentDescription = null,
+                modifier = Modifier.size(11.dp),
+            )
+        }
         Text(text = label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
