@@ -24,8 +24,11 @@ actor PlaybackManager {
     func resolveAndPlay(videoId: String) async throws -> PlaybackResult {
         // Round 17: Mixcloud mixes resolve their own stream (no YouTube chain, no SponsorBlock).
         if videoId.isMixcloudMediaId { return try await resolveAndPlayMixcloud(mediaId: videoId) }
-        if videoId.isSoundCloudMediaId { return try await resolveAndPlaySource(mediaId: videoId) }
-        await MainActor.run { SponsorBlockIntegration.shared.warm(for: videoId) }
+        // SoundCloud: a downloaded track (point 4c) plays from its file like any download.
+        if videoId.isSoundCloudMediaId, await DownloadManager.shared.localURL(for: videoId) == nil {
+            return try await resolveAndPlaySource(mediaId: videoId)
+        }
+        if !videoId.isOtherSourceMediaId { await MainActor.run { SponsorBlockIntegration.shared.warm(for: videoId) } }
         var local = await DownloadManager.shared.localURL(for: videoId)
         #if DEBUG
         // UI tests in the simulator: YouTube answers CI runner IPs with a bot
