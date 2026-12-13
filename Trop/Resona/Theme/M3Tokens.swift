@@ -63,7 +63,7 @@ enum M3Font {
     static func registerFonts() {
         guard !registered else { return }
         registered = true
-        for name in ["Poppins-Regular", "Poppins-Medium", "Poppins-SemiBold", "Poppins-Bold"] {
+        for name in ["Poppins-Regular", "Poppins-Medium", "Poppins-SemiBold", "Poppins-Bold", ViceTheme.headlineFontName] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
@@ -83,6 +83,10 @@ extension Font {
     /// Material 3 type style rendered in Poppins, scaling with Dynamic Type.
     static func m3(_ style: M3TypeStyle, weight: Font.Weight? = nil) -> Font {
         let spec = style.spec
+        // Resona Vice: retro headlines (Righteous).
+        if ViceTheme.usesHeadlineFont(style), ViceTheme.isOn {
+            return .custom(ViceTheme.headlineFontName, size: spec.size, relativeTo: style.textStyle)
+        }
         return .custom(M3Font.name(for: weight ?? spec.weight), size: spec.size, relativeTo: style.textStyle)
     }
 

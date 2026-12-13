@@ -45,8 +45,11 @@ struct PlayerBackground: View {
         let style = settings.playerBackgroundStyle.effective
         // Moves only while music plays (round 11); static style never moves;
         // round 15: also still in Low Power Mode.
-        let animate = style != .staticGradient && np.isPlaying && !reduceMotion && scenePhase == .active
+        let motionAllowed = np.isPlaying && !reduceMotion && scenePhase == .active
             && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        // Resona Vice: the sunset replaces the cover gradient (which then stays still).
+        let vice = ThemeStore.shared.vice
+        let animate = !vice && style != .staticGradient && motionAllowed
         let wantsCover = style == .animatedCover || (style == .canvasGradient && canvasMissing)
         let coverShown = wantsCover && blurredCover != nil
         let pulsing = settings.playerBassPulse && animate
@@ -80,8 +83,13 @@ struct PlayerBackground: View {
                     .transition(.opacity)
             }
 
+            if vice {
+                ViceSunsetBackground(animate: motionAllowed && !dimmed)
+                    .transition(.opacity)
+            }
+
             // WCAG AA guard for white text (uniform, only when needed).
-            Color.black.opacity(contrastDimming)
+            Color.black.opacity(vice ? 0 : contrastDimming)
                 .animation(.easeInOut(duration: Self.fadeDuration), value: contrastDimming)
 
             // Slightly darker behind title, times and controls (lower part).
@@ -283,6 +291,7 @@ struct PlaybackButtonGroup: View {
             .foregroundStyle(playerAccent.on.opacity(enabled ? 1 : 0.4))
             .frame(width: max(0, width), height: max(0, height))
             .background(playerAccent.container, in: RoundedRectangle(cornerRadius: pressed == slot ? 14 : 24, style: .continuous))
+            .viceGlow(radius: slot == .play ? 12 : 6)
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .gesture(pressGesture(slot, enabled: enabled, action: action))
             .accessibilityElement()

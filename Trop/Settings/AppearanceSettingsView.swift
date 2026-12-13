@@ -27,6 +27,19 @@ struct AppearanceSettingsView: View {
 
             M3Section {
                 Toggle(isOn: Binding(
+                    get: { ThemeStore.shared.vice },
+                    set: { ThemeStore.shared.vice = $0 }
+                )) {
+                    Label("Vice", systemImage: "sun.horizon")
+                }
+            } header: {
+                Text("Vice")
+            } footer: {
+                Text("Sunset theme in pink, orange and purple with palms and neon. Always dark. Also switched on by the Vice app icon.")
+            }
+
+            M3Section {
+                Toggle(isOn: Binding(
                     get: { ThemeStore.shared.dynamicColor },
                     set: { ThemeStore.shared.dynamicColor = $0 }
                 )) {

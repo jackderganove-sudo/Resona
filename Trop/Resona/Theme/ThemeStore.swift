@@ -38,6 +38,42 @@ final class ThemeStore {
         }
     }
 
+    /// Resona Vice sunset theme: fixed palette, always dark, palm player background.
+    var vice: Bool {
+        didSet {
+            UserDefaults.standard.set(vice, forKey: Self.viceKey)
+            rebuildSchemes(seed: currentSeed, animated: true)
+        }
+    }
+
+    static let viceKey = ViceTheme.defaultsKey
+    private static let viceFromIconKey = "resona.theme.viceFromIcon"
+
+    /// The Vice app icon brings its theme along; any other icon switches it off
+    /// again, but only if the icon had switched it on (Emil, 13.12.2026).
+    func appIconChanged(to iconName: String?) {
+        let defaults = UserDefaults.standard
+        defaults.set(iconName ?? "", forKey: Self.viceIconSeenKey)
+        if iconName == ViceTheme.iconName {
+            defaults.set(true, forKey: Self.viceFromIconKey)
+            if !vice { vice = true }
+        } else if defaults.bool(forKey: Self.viceFromIconKey) {
+            defaults.set(false, forKey: Self.viceFromIconKey)
+            if vice { vice = false }
+        }
+    }
+
+    /// Catches icon changes made outside the in-app picker (call when the app becomes active).
+    func syncWithAppIcon() {
+        let current = UIApplication.shared.alternateIconName ?? ""
+        let defaults = UserDefaults.standard
+        guard defaults.string(forKey: Self.viceIconSeenKey) != current else { return }
+        defaults.set(current, forKey: Self.viceIconSeenKey)
+        appIconChanged(to: current.isEmpty ? nil : current)
+    }
+
+    private static let viceIconSeenKey = "resona.theme.viceIconSeen"
+
     func scheme(for colorScheme: ColorScheme) -> M3Scheme {
         colorScheme == .dark ? dark : light
     }
@@ -57,6 +93,7 @@ final class ThemeStore {
         let defaults = UserDefaults.standard
         dynamicColor = defaults.object(forKey: Keys.dynamicColor) as? Bool ?? true
         pureBlack = defaults.bool(forKey: Keys.pureBlack)
+        vice = defaults.bool(forKey: Self.viceKey)
         observeArtwork()
         refresh(force: true)
     }
@@ -128,6 +165,10 @@ final class ThemeStore {
                 self.dark = .generate(seed: colors.seed, dark: true, pureBlack: self.pureBlack)
                 self.light = .generate(seed: colors.seed, dark: false)
             }
+            if self.vice {
+                self.dark = ViceTheme.scheme(pureBlack: self.pureBlack)
+                self.light = self.dark
+            }
         }
         if animated {
             withAnimation(M3Motion.colorChange, update)
@@ -139,8 +180,13 @@ final class ThemeStore {
 
     private func rebuildSchemes(seed: RGB, animated: Bool) {
         let update = {
-            self.dark = .generate(seed: seed, dark: true, pureBlack: self.pureBlack)
-            self.light = .generate(seed: seed, dark: false)
+            if self.vice {
+                self.dark = ViceTheme.scheme(pureBlack: self.pureBlack)
+                self.light = self.dark
+            } else {
+                self.dark = .generate(seed: seed, dark: true, pureBlack: self.pureBlack)
+                self.light = .generate(seed: seed, dark: false)
+            }
         }
         if animated { withAnimation(M3Motion.colorChange, update) } else { update() }
         ResonaAppearance.applyNavigationBars(dark: dark, light: light, animated: animated)
@@ -193,7 +239,7 @@ struct M3ThemeProvider: ViewModifier {
             .environment(\.m3, scheme)
             .environment(\.artworkColors, theme.artwork)
             .environment(\.coverPalette, theme.palette)
-            .environment(\.playerAccent, theme.dark.playerAccent)
+            .environment(\.playerAccent, theme.vice ? ViceTheme.playerAccent : theme.dark.playerAccent)
             .tint(scheme.primary)
     }
 }

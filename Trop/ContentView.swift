@@ -140,6 +140,7 @@ struct ContentView: View {
             // Downloaded playlists: new songs are fetched in the foreground
             // (at most every 4 h).
             if phase == .active {
+                ThemeStore.shared.syncWithAppIcon()
                 PlaylistDownloadRefresher.shared.refreshIfDue()
                 SmartDownloads.shared.refreshIfDue()
             }
