@@ -328,6 +328,11 @@ fun RowScope.MiniPlayerInfo(
             label = "artist",
         ) { artists ->
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Resona: source badge (Mixcloud/SoundCloud), nothing for YouTube.
+                moe.rukamori.archivetune.resona.sources.SourceBadge(
+                    mediaId = mediaMetadata.id,
+                    modifier = Modifier.padding(end = 6.dp),
+                )
                 Text(
                     text = artists.joinToString { it.name },
                     style = MaterialTheme.typography.bodySmall,

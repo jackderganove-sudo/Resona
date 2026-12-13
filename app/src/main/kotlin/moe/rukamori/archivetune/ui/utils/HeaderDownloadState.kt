@@ -42,7 +42,7 @@ fun headerDownloadState(
     downloads: Map<String, Download>,
 ): HeaderDownloadState {
     // Resona round 17: Mixcloud & co. are never downloaded.
-    val distinctSongIds = songIds.filterNot { it.isLocalMediaId() || !capabilitiesOf(it).canDownload }.distinct()
+    val distinctSongIds = songIds.filterNot { it.isLocalMediaId() || !(capabilitiesOf(it).canDownload || downloads.containsKey(it)) }.distinct()
     if (distinctSongIds.isEmpty()) return HeaderDownloadState.None
 
     var completedCount = 0

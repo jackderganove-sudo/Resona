@@ -621,7 +621,8 @@ fun PlayerMenu(
 
         if (!isLocalMedia) {
             // Resona round 17: no downloads for Mixcloud (buttons hidden, not disabled).
-            if (moe.rukamori.archivetune.resona.sources.capabilitiesOf(mediaMetadata.id).canDownload) {
+            // An existing download always keeps its section (SoundCloud capability cache is empty after a restart).
+            if (download != null || moe.rukamori.archivetune.resona.sources.capabilitiesOf(mediaMetadata.id).canDownload) {
                 MenuSection(title = stringResource(R.string.menu_section_offline)) {
                     downloadAction(
                         state = download?.state,
