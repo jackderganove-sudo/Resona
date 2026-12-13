@@ -1178,6 +1178,7 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .size(70.dp)
+                                .viceGlow(RoundedCornerShape(50))
                                 .clip(RoundedCornerShape(50))
                                 .background(textBackgroundColor)
                                 .clickable {
@@ -1384,6 +1385,7 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .padding(horizontal = 20.dp)
+                                .viceGlow(RoundedCornerShape(cinematicPlayPauseCorner))
                                 .size(88.dp),
                     ) {
                         Box(
@@ -1696,6 +1698,7 @@ fun PlayerPlaybackControls(
                             color = textButtonColor,
                             modifier =
                                 Modifier
+                                    .viceGlow(RoundedCornerShape(28.dp))
                                     .size(width = 88.dp, height = 80.dp),
                         ) {
                             Box(

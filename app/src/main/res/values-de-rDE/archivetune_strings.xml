@@ -570,4 +570,8 @@
     <string name="import_include_song">Einschließen</string>
     <string name="import_filter_all">Alle</string>
     <string name="change_song_source">Quelle ändern</string>
+    <string name="system_dynamic_theme">Material-You-Farben</string>
+    <string name="system_dynamic_theme_desc">App-Farben ans Hintergrundbild anpassen</string>
+    <string name="album_art_dynamic_theme">Farben aus dem Cover</string>
+    <string name="album_art_dynamic_theme_desc">Die ganze App übernimmt ihre Farben vom aktuellen Album-Cover.</string>
 </resources>

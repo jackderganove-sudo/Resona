@@ -766,7 +766,7 @@ private fun IconIdentity(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconTypeBadge(isDefault = icon.isDefault)
+            IconTypeBadge(isDefault = icon.isDefault || icon.author == ResonaIconAuthor)
             if (!icon.isDefault) {
                 IdentifierBadge(iconId = icon.id)
             }
@@ -1628,3 +1628,6 @@ private val StageIconSize = 124.dp
 private val SheetArtworkSize = 168.dp
 private val SheetIconSize = 112.dp
 private val DefaultIconInset = 6.dp
+
+// Resona: eigene Icons (ResonaIcons/) tragen den Autor "Resona" und gelten als integriert.
+private const val ResonaIconAuthor = "Resona"
