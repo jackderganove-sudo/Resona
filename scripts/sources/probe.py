@@ -27,7 +27,7 @@ def mixcloud():
                  "discover/house/popular/?limit=2", "spartacus/?metadata=1",
                  "spartacus/cloudcasts/?limit=2", "spartacus/party-time/"]:
         s, h, b = get("https://api.mixcloud.com/" + path)
-        show("mixcloud api " + path, s, b, 4000)
+        show("mixcloud api " + path, s, b, 20000)
         print("rate headers:", {k: v for k, v in h.items() if "rate" in k.lower() or "retry" in k.lower()})
     q = """{ cloudcastLookup(lookup: {username: "spartacus", slug: "party-time"}) {
       id name audioLength isExclusive restrictedReason
@@ -60,6 +60,15 @@ def soundcloud():
         if m:
             cid = m.group(1).decode(); break
     print("client_id found:", bool(cid))
+    if not cid:
+        srcs = re.findall(rb'<script[^>]+src="([^"]+)"', b)
+        print("script srcs:", [x.decode()[:90] for x in srcs])
+        for m in re.finditer(rb'client_?[iI]d[^\n]{0,40}', b):
+            print("html hit:", m.group(0)[:80])
+        for src in srcs:
+            _, _, js = get(src.decode())
+            for m in re.finditer(rb'.{0,30}client_?[iI]d.{0,50}', js):
+                print("js hit", src.decode()[-40:], m.group(0)[:100])
     if not cid:
         return
     api = "https://api-v2.soundcloud.com/"
