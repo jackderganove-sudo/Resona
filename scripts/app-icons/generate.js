@@ -111,9 +111,9 @@ ${body}
 </svg>
 `;
 
-function logoBody(dot, a1, a2, a3, extraStroke = '') {
+function logoBody(dot, a1, a2, a3, strokeWidth = 56) {
   return `<circle cx="372" cy="512" r="122" fill="${dot}"/>
-<g fill="none" stroke-linecap="round" stroke-width="56"${extraStroke}>
+<g fill="none" stroke-linecap="round" stroke-width="${strokeWidth}">
 <path d="${arc(219, 58)}" stroke="${a1}"/>
 <path d="${arc(320, 50.5)}" stroke="${a2}"/>
 <path d="${arc(419, 42.5)}" stroke="${a3}"/>
@@ -178,7 +178,7 @@ const themes = {
 <rect x="0" y="800" width="${S}" height="224" fill="#1A0B2E"/>
 <rect x="0" y="780" width="${S}" height="24" fill="#1A0B2E" opacity="0.6"/>
 ${palm(110, 470, 340, -6)}${palm(905, 420, 390, 7)}${palm(800, 560, 250, 4)}
-<g opacity="0.4" transform="translate(0 -20)">${logoBody('#FF4FD8', '#7A1FA2', '#7A1FA2', '#7A1FA2', ' stroke-width="84"').replace('r="122"', 'r="134"')}</g>
+<g opacity="0.4" transform="translate(0 -20)">${logoBody('#FF4FD8', '#7A1FA2', '#7A1FA2', '#7A1FA2', 84).replace('r="122"', 'r="134"')}</g>
 <g transform="translate(0 -20)">${logoBody('#FFFFFF', '#FFFFFF', '#FFE3F4', '#FFC6E8')}</g>`);
   },
 
@@ -205,7 +205,7 @@ ${beamed('#FFFFFF')}`),
   neon: (id) => svgWrap(
     `<radialGradient id="bg-${id}" cx="0.35" cy="0.5" r="0.9"><stop offset="0" stop-color="#2A0F3D"/><stop offset="1" stop-color="#07030C"/></radialGradient>`,
     `<rect x="0" y="0" width="${S}" height="${S}" fill="url(#bg-${id})"/>
-<g opacity="0.35">${logoBody('#3DF5FF', '#FF3DCB', '#B04DFF', '#3D7BFF', ' stroke-width="96"').replace('r="122"', 'r="150"')}</g>
+<g opacity="0.35">${logoBody('#3DF5FF', '#FF3DCB', '#B04DFF', '#3D7BFF', 96).replace('r="122"', 'r="150"')}</g>
 ${logoBody('#B9FCFF', '#FF6AD5', '#C77DFF', '#6E9BFF')}`),
 
   pixel: (id) => {
