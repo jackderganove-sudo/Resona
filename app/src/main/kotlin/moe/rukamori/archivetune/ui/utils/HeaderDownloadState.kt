@@ -7,6 +7,8 @@
 
 package moe.rukamori.archivetune.ui.utils
 
+import moe.rukamori.archivetune.resona.sources.capabilitiesOf
+
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.core.net.toUri
@@ -39,7 +41,8 @@ fun headerDownloadState(
     songIds: List<String>,
     downloads: Map<String, Download>,
 ): HeaderDownloadState {
-    val distinctSongIds = songIds.filterNot { it.isLocalMediaId() }.distinct()
+    // Resona round 17: Mixcloud & co. are never downloaded.
+    val distinctSongIds = songIds.filterNot { it.isLocalMediaId() || !capabilitiesOf(it).canDownload }.distinct()
     if (distinctSongIds.isEmpty()) return HeaderDownloadState.None
 
     var completedCount = 0
@@ -109,7 +112,10 @@ fun sendAddMissingDownloads(
 ) {
     songs
         .distinctBy { it.id }
-        .filter { item -> !item.id.isLocalMediaId() && downloads[item.id]?.state.shouldRequestDownload() }
+        .filter { item ->
+            !item.id.isLocalMediaId() && capabilitiesOf(item.id).canDownload &&
+                downloads[item.id]?.state.shouldRequestDownload()
+        }
         .forEach { item ->
             val downloadRequest =
                 DownloadRequest

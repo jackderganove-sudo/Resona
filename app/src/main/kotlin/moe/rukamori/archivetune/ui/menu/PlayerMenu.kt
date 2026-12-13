@@ -620,63 +620,66 @@ fun PlayerMenu(
         }
 
         if (!isLocalMedia) {
-            MenuSection(title = stringResource(R.string.menu_section_offline)) {
-                downloadAction(
-                    state = download?.state,
-                    onDownload = {
-                        database.transaction {
-                            insert(mediaMetadata)
-                        }
-                        val downloadRequest =
-                            DownloadRequest
-                                .Builder(mediaMetadata.id, mediaMetadata.id.toUri())
-                                .setCustomCacheKey(mediaMetadata.id)
-                                .setData(mediaMetadata.title.toByteArray())
-                                .build()
-                        DownloadService.sendAddDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            downloadRequest,
-                            false,
-                        )
-                    },
-                    onRemove = {
-                        DownloadService.sendRemoveDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            mediaMetadata.id,
-                            false,
-                        )
-                    },
-                )
-                if (externalDownloaderEnabled) {
-                    action(
-                        title = stringResource(R.string.open_with_downloader),
-                        icon = R.drawable.download,
-                        onClick = {
-                            onDismiss()
-                            val url = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                            when (context.openExternalDownloader(externalDownloaderPackage, url)) {
-                                ExternalDownloaderLaunchResult.STARTED -> Unit
-                                ExternalDownloaderLaunchResult.NOT_CONFIGURED -> {
-                                    Toast
-                                        .makeText(
-                                            context,
-                                            context.getString(R.string.external_downloader_not_configured),
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                }
-                                ExternalDownloaderLaunchResult.NOT_INSTALLED -> {
-                                    Toast
-                                        .makeText(
-                                            context,
-                                            context.getString(R.string.external_downloader_not_installed),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                }
+            // Resona round 17: no downloads for Mixcloud (buttons hidden, not disabled).
+            if (moe.rukamori.archivetune.resona.sources.capabilitiesOf(mediaMetadata.id).canDownload) {
+                MenuSection(title = stringResource(R.string.menu_section_offline)) {
+                    downloadAction(
+                        state = download?.state,
+                        onDownload = {
+                            database.transaction {
+                                insert(mediaMetadata)
                             }
+                            val downloadRequest =
+                                DownloadRequest
+                                    .Builder(mediaMetadata.id, mediaMetadata.id.toUri())
+                                    .setCustomCacheKey(mediaMetadata.id)
+                                    .setData(mediaMetadata.title.toByteArray())
+                                    .build()
+                            DownloadService.sendAddDownload(
+                                context,
+                                ExoDownloadService::class.java,
+                                downloadRequest,
+                                false,
+                            )
+                        },
+                        onRemove = {
+                            DownloadService.sendRemoveDownload(
+                                context,
+                                ExoDownloadService::class.java,
+                                mediaMetadata.id,
+                                false,
+                            )
                         },
                     )
+                    if (externalDownloaderEnabled) {
+                        action(
+                            title = stringResource(R.string.open_with_downloader),
+                            icon = R.drawable.download,
+                            onClick = {
+                                onDismiss()
+                                val url = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
+                                when (context.openExternalDownloader(externalDownloaderPackage, url)) {
+                                    ExternalDownloaderLaunchResult.STARTED -> Unit
+                                    ExternalDownloaderLaunchResult.NOT_CONFIGURED -> {
+                                        Toast
+                                            .makeText(
+                                                context,
+                                                context.getString(R.string.external_downloader_not_configured),
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                    }
+                                    ExternalDownloaderLaunchResult.NOT_INSTALLED -> {
+                                        Toast
+                                            .makeText(
+                                                context,
+                                                context.getString(R.string.external_downloader_not_installed),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
