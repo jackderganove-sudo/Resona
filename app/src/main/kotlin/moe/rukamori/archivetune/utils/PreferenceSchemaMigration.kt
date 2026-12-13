@@ -23,9 +23,13 @@ import moe.rukamori.archivetune.constants.PreferenceValueType
 internal object PreferenceSchemaMigration : DataMigration<Preferences> {
     override suspend fun shouldMigrate(currentData: Preferences): Boolean {
         val declaredTypes = DeclaredPreferenceTypes
+        // Only declared keys with a wrong type count. Keys this table does not know (Resona's
+        // own settings outside PreferenceKeys: per-device EQ, play/pause fade, smart downloads,
+        // live lyrics …) are kept – deleting them wiped those settings at every app start.
         val hasTypeMismatch =
             currentData.asMap().any { (key, value) ->
-                declaredTypes[key.name]?.accepts(value) != true
+                val declared = declaredTypes[key.name]
+                declared != null && !declared.accepts(value)
             }
         return hasTypeMismatch || !currentData.contains(DynamicAlbumArtThemeKey)
     }
@@ -34,12 +38,10 @@ internal object PreferenceSchemaMigration : DataMigration<Preferences> {
         val declaredTypes = DeclaredPreferenceTypes
         val migrated = currentData.toMutablePreferences()
         currentData.asMap().forEach { (key, value) ->
-            val declaredType = declaredTypes[key.name]
-            if (declaredType?.accepts(value) == true) return@forEach
+            val declaredType = declaredTypes[key.name] ?: return@forEach
+            if (declaredType.accepts(value)) return@forEach
             migrated -= key
-            if (declaredType != null) {
-                migrated.putConverted(key.name, declaredType, value)
-            }
+            migrated.putConverted(key.name, declaredType, value)
         }
         if (migrated[DynamicAlbumArtThemeKey] == null) {
             migrated[DynamicAlbumArtThemeKey] = migrated[DynamicThemeKey] ?: true
