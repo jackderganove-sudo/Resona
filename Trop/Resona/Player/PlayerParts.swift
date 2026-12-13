@@ -132,6 +132,7 @@ struct PlayerBackground: View {
         // Round 15: bass pulse — decode the song once more, silently, for its bass timeline.
         .task(id: "\(np.videoId ?? "")|\(pulsing)") {
             guard pulsing, let videoId = np.videoId else { return }
+            Log.player.info("PULSE wanted for \(videoId)")
             PlaybackClock.shared.retain()
             defer {
                 PlaybackClock.shared.release()

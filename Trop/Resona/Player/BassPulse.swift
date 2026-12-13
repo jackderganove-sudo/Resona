@@ -129,6 +129,7 @@ final class BassPulse: @unchecked Sendable {
         lock.unlock()
 
         let token = run.token
+        Log.player.info("PULSE decode start key=\(key) source=\(source.hasPrefix("http") ? "stream" : "file")")
         let thread = Thread { [weak self] in
             let samples = Self.decode(source: source) { [weak self] in self?.isCancelled(token) ?? true }
             let timeline = samples.map { BassTimeline.envelope(samples: $0) }
@@ -161,7 +162,7 @@ final class BassPulse: @unchecked Sendable {
         while order.count > Self.keep {
             timelines[order.removeFirst()] = nil
         }
-        Logger(subsystem: "Resona", category: "BassPulse").info("bass timeline ready: \(timeline.count) steps")
+        Log.player.info("PULSE bass timeline ready: \(timeline.count) steps")
     }
 
     /// Decodes with a silent mpv instance (ao=pcm, mono s16 11 kHz) and returns the samples.
@@ -193,6 +194,7 @@ final class BassPulse: @unchecked Sendable {
             case MPV_EVENT_END_FILE:
                 if let data = event.pointee.data?.assumingMemoryBound(to: mpv_event_end_file.self) {
                     ok = data.pointee.reason == MPV_END_FILE_REASON_EOF
+                    if !ok { Log.player.info("PULSE decode ended reason=\(data.pointee.reason.rawValue) error=\(data.pointee.error)") }
                 }
                 break loop
             case MPV_EVENT_SHUTDOWN:
@@ -202,6 +204,10 @@ final class BassPulse: @unchecked Sendable {
             }
         }
         mpv_terminate_destroy(mpv)
+        let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+        if !ok || isCancelled() || size < 2 {
+            Log.player.info("PULSE decode no timeline ok=\(ok) cancelled=\(isCancelled()) bytes=\(size) seconds=\(Int(Date().timeIntervalSince(started)))")
+        }
         guard ok, !isCancelled(), let data = try? Data(contentsOf: file), data.count >= 2 else { return nil }
         return data.withUnsafeBytes { raw in
             Array(raw.bindMemory(to: Int16.self))

@@ -288,7 +288,7 @@ enum BassPulseVideoCase {
             try? await Task.sleep(for: .milliseconds(200))
         }
         let ready = BassPulse.shared.timeline(for: "pulse-kicks") != nil
-        log.info("XFTEST done case=pulse timeline=\(ready)")
+        log.info("XFTEST done case=pulse timeline=\(ready) pulse=\(settings.playerBassPulse) style=\(settings.playerBackgroundStyle.effective) playing=\(NowPlaying.shared.isPlaying) lowPower=\(ProcessInfo.processInfo.isLowPowerModeEnabled)")
         try? "timeline=\(ready)\n".write(to: documents.appendingPathComponent("crossfade-pulse.done"), atomically: true, encoding: .utf8)
     }
 
