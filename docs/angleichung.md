@@ -80,3 +80,6 @@ bleiben bewusst.
 | Such-Tabs Alle / YouTube Music / SoundCloud / Mixcloud (Runde 17) | gleich | „Alle“ = YouTube Music + „Weitere Quellen“, Duplikate zusammengefasst (YouTube bevorzugt) | Branch |
 | SoundCloud Go+-Vorschau (Runde 17) | gleich | „Vorschau“-Pille, Hinweis im Player mit „Auf YouTube Music suchen“, im Radio übersprungen | Branch |
 | Home-Regal „DJ-Mixe“ (Runde 17) | gleich | beliebte Mixe aus House/Techno/Deep House/Drum & Bass, abschaltbar unter Inhalt | Branch |
+| Verlauf vollständig (Runde 18) | gleich | Quelle, Songlänge, „übersprungen“ (vor der Hälfte, max. 10 min), Wiedergaben unter der Schwelle in `listen_skip`; gleiche Regeln und Tests (`ListenRules`) | Branch claude/project-thread-qeq1v5 |
+| Mixe aus dem Verlauf (Runde 18) | gleich | „Für dich aus deinem Verlauf“ nach dem ersten Regal: Vor einem Jahr, Um diese Uhrzeit, Unterschätzt, Lange nicht gehört, Deine Dauerbrenner, Entdeckt im <Monat>; gleiche Regeln, Texte, Reihenfolge und Tests (`HistoryMixes`); Android eigener Bildschirm, iPad Sheet | Branch |
+| Verlauf-Import (Runde 18) | gleich, Technik je Plattform | Last.fm (Name/Export), Spotify, Google Takeout; gleiche Parser, Zuordnung und Tests; Vorschau, „Nicht zugeordnet“, Rückgängig. Android Vordergrunddienst, iPad solange die App offen ist | Branch |
