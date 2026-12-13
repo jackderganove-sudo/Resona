@@ -43,6 +43,15 @@ abstract class GenerateIconPackTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val svgDirectory: DirectoryProperty
 
+    // Resona: eigene Icons (ResonaIcons/), vor den ArchiveTune-Community-Icons gelistet.
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val resonaMetadataFile: RegularFileProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val resonaSvgDirectory: DirectoryProperty
+
     @get:Input
     abstract val applicationId: Property<String>
 
@@ -60,7 +69,9 @@ abstract class GenerateIconPackTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        val metadata = parseMetadata()
+        val metadata =
+            parseMetadata(resonaMetadataFile.get().asFile).map { it to resonaSvgDirectory.get().asFile } +
+                parseMetadata(metadataFile.get().asFile).map { it to svgDirectory.get().asFile }
         val resourcesDirectory = resourceOutputDirectory.get().asFile
         val assetsDirectory = assetOutputDirectory.get().asFile
         val manifestFile = manifestOutputFile.get().asFile
@@ -74,7 +85,7 @@ abstract class GenerateIconPackTask : DefaultTask() {
         val seenIds = mutableSetOf<String>()
         val seenHashes = mutableSetOf<String>()
         val catalog =
-            metadata.mapIndexed { index, rawEntry ->
+            metadata.mapIndexed { index, (rawEntry, entrySvgDirectory) ->
                 val entry =
                     rawEntry as? Map<*, *>
                         ?: throw GradleException("IconPack metadata entry $index must be an object.")
@@ -99,7 +110,7 @@ abstract class GenerateIconPackTask : DefaultTask() {
                     throw GradleException("IconPack generated identifier collision for Id \"$id\".")
                 }
 
-                val sourceFile = resolveSource(source)
+                val sourceFile = resolveSource(source, entrySvgDirectory)
                 val analysis = analyzeSvg(sourceFile)
                 val hasIntegratedBackground =
                     when (backgroundMode.lowercase()) {
@@ -174,10 +185,10 @@ abstract class GenerateIconPackTask : DefaultTask() {
         manifestFile.writeText(buildManifest(catalog))
     }
 
-    private fun parseMetadata(): List<*> {
+    private fun parseMetadata(file: File): List<*> {
         val parsed =
             try {
-                JsonSlurper().parse(metadataFile.get().asFile)
+                JsonSlurper().parse(file)
             } catch (error: Exception) {
                 throw GradleException("Unable to parse IconPack metadata.json.", error)
             }
@@ -185,7 +196,10 @@ abstract class GenerateIconPackTask : DefaultTask() {
             ?: throw GradleException("IconPack metadata.json must contain a JSON array.")
     }
 
-    private fun resolveSource(source: String): File {
+    private fun resolveSource(
+        source: String,
+        directory: File,
+    ): File {
         if (!source.endsWith(".svg", ignoreCase = true) ||
             source.contains('/') ||
             source.contains('\\')
@@ -193,7 +207,7 @@ abstract class GenerateIconPackTask : DefaultTask() {
             throw GradleException("IconPack Source \"$source\" must be an SVG basename.")
         }
 
-        val root = svgDirectory.get().asFile.canonicalFile
+        val root = directory.canonicalFile
         val sourceFile = File(root, source).canonicalFile
         if (sourceFile.parentFile != root || !sourceFile.isFile) {
             throw GradleException("IconPack Source \"$source\" is missing from ${root.path}.")

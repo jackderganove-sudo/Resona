@@ -692,6 +692,7 @@
     <string name="app_icon_community">社区图标</string>
     <string name="app_icon_builtin_description">Resona 原创图标</string>
     <string name="app_icon_identifier">ID %1$s</string>
+    <string name="app_icon_community_notice">社区图标由用户创建，可能会随时间有所变动</string>
     <plurals name="app_icon_count">
         <item quantity="other">%d 个图标</item>
     </plurals>

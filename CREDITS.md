@@ -43,5 +43,6 @@ Depth, Pixel, Block, Ramadan, Kawaii) takes its ideas from the community
 with the Resona logo and music notes; no files from that pack are included.
 The pack itself is licensed CC BY-SA 4.0 (attribution + share-alike); some of
 its icons show third-party characters or brands (e.g. Hatsune Miku,
-Minecraft), which that licence does not cover – one more reason Resona does
-not ship them.
+Minecraft), which that licence does not cover. On Android the original
+community icons stay available as well (IconPack submodule, listed after
+Resona's own icons with their authors and links).
