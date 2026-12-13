@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -309,8 +311,25 @@ fun OnlineSearchResult(
             viewModel.sortedItems(itemsPage?.items.orEmpty().distinctBy { it.id }, searchSort)
         }
 
-    // Resona round 17: source tabs (YouTube Music / SoundCloud / Mixcloud).
-    var sourceTab by rememberSaveable { mutableStateOf(SourceId.YOUTUBE) }
+    // Resona round 17: source tabs (Alle / YouTube Music / SoundCloud / Mixcloud); null = "Alle".
+    var sourceTab by rememberSaveable { mutableStateOf<SourceId?>(null) }
+    // "Alle": SoundCloud + Mixcloud results below YouTube Music's, duplicates left out.
+    val otherSources = remember(viewModel.query) { mutableStateOf<List<moe.rukamori.archivetune.sources.SourceItem>>(emptyList()) }
+    val youTubeKnown =
+        (topResults + allModeSections.flatMap { it.second }).filterIsInstance<SongItem>().map { song ->
+            moe.rukamori.archivetune.sources.SourceMerge.Known(song.title, song.artists.map { it.name }, song.duration)
+        }
+    androidx.compose.runtime.LaunchedEffect(viewModel.query, sourceTab, viewModel.allModeResolved) {
+        if (sourceTab != null || !viewModel.allModeResolved || viewModel.query.isBlank()) return@LaunchedEffect
+        val q = viewModel.query
+        val soundcloud = runCatching {
+            moe.rukamori.archivetune.resona.sources.ResonaSources.soundcloud.search(q, moe.rukamori.archivetune.sources.ItemKind.TRACK, 0, 10).items
+        }.getOrDefault(emptyList())
+        val mixcloud = runCatching {
+            moe.rukamori.archivetune.resona.sources.ResonaSources.mixcloud.search(q, moe.rukamori.archivetune.sources.ItemKind.MIX, 0, 6).items
+        }.getOrDefault(emptyList())
+        otherSources.value = moe.rukamori.archivetune.sources.SourceMerge.mergeOthers(youTubeKnown, soundcloud, mixcloud)
+    }
 
     Column(
         modifier =
@@ -322,6 +341,7 @@ fun OnlineSearchResult(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier =
                 Modifier
+                    .horizontalScroll(rememberScrollState())
                     .windowInsetsPadding(
                         WindowInsets.systemBars
                             .only(WindowInsetsSides.Top)
@@ -329,6 +349,7 @@ fun OnlineSearchResult(
                     ).padding(horizontal = 16.dp),
         ) {
             listOf(
+                null to R.string.resona_source_tab_all,
                 SourceId.YOUTUBE to R.string.resona_source_tab_youtube,
                 SourceId.SOUNDCLOUD to R.string.resona_source_tab_soundcloud,
                 SourceId.MIXCLOUD to R.string.resona_source_tab_mixcloud,
@@ -390,6 +411,9 @@ fun OnlineSearchResult(
                     onSeeAll = selectFilter,
                     onRetry = viewModel::retry,
                 )
+                if (sourceTab == null && otherSources.value.isNotEmpty()) {
+                    otherSourcesContent(otherSources.value, playerConnection, navController)
+                }
             } else {
                 filteredContent(
                     query = viewModel.query,
@@ -404,6 +428,28 @@ fun OnlineSearchResult(
                     onRetry = viewModel::retry,
                     onLoadMore = viewModel::loadMore,
                 )
+            }
+        }
+    }
+}
+
+/** Resona round 17: "Alle" – SoundCloud tracks and Mixcloud mixes after YouTube Music, with badges. */
+private fun LazyGridScope.otherSourcesContent(
+    items: List<moe.rukamori.archivetune.sources.SourceItem>,
+    playerConnection: moe.rukamori.archivetune.playback.PlayerConnection?,
+    navController: NavController,
+) {
+    fullLineItem(key = "other_sources_header", contentType = "header") {
+        Text(
+            stringResource(R.string.resona_source_other_sources),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+        )
+    }
+    items.forEach { item ->
+        fullLineItem(key = "other_" + item.source.key + item.key, contentType = "other_source") {
+            moe.rukamori.archivetune.resona.sources.SourceItemRow(item) {
+                playerConnection?.playQueue(moe.rukamori.archivetune.resona.sources.SourceRadioQueue(item))
             }
         }
     }

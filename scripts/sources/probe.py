@@ -18,6 +18,9 @@ def show(name, status, body, n=6000):
     print(f"\n===== {name}: HTTP {status} =====")
     print(body[:n].decode("utf-8", "replace") if isinstance(body, bytes) else str(body)[:n])
 
+# Daily check: the job fails when extraction breaks (Mixcloud stream, SoundCloud client_id/stream).
+FAILURES = []
+
 KEY = "IFYOUWANTTHEARTISTSTOGETPAIDDONOTDOWNLOADFROMMIXCLOUD"
 def xor(s):
     return "".join(chr(c ^ ord(k)) for c, k in zip(base64.b64decode(s), itertools.cycle(KEY)))
@@ -53,8 +56,13 @@ def mixcloud():
                 print(k, "->", re.sub(r"\?.*", "?…", u))
                 hs, hh, _ = get(u, method="HEAD")
                 print("   HEAD", hs, hh.get("Content-Type"), hh.get("Content-Length"))
+                if k == "url" and hs != 200:
+                    FAILURES.append(f"mixcloud: progressive stream HEAD {hs}")
+        if not si.get("url"):
+            FAILURES.append("mixcloud: no progressive stream url")
     except Exception as e:
         print("decode failed:", e)
+        FAILURES.append(f"mixcloud: graphql/decode failed ({e})")
 
 
 def dump(name, status, body):
@@ -82,9 +90,15 @@ def soundcloud_fixtures(cid):
         uid = track["user"]["id"]
         s, _, b = q(f"users/{uid}"); dump("sc_user", s, b)
         s, _, b = q(f"users/{uid}/tracks?limit=3"); dump("sc_user_tracks", s, b)
+        ok = False
         for tr in track.get("media", {}).get("transcodings", [])[:2]:
             s, _, b = get(tr["url"] + "?client_id=" + cid + "&track_authorization=" + track.get("track_authorization", ""))
             dump("sc_stream_" + tr.get("preset", "x"), s, b)
+            ok = ok or (s == 200 and b'"url"' in b)
+        if not ok:
+            FAILURES.append("soundcloud: no stream url for the test track")
+    else:
+        FAILURES.append("soundcloud: test track not resolvable")
     s, _, b = q("resolve?url=" + urllib.parse.quote("https://soundcloud.com/forss/sets/soulhack")); dump("sc_playlist", s, b)
     # Go+ preview (snipped) and a downloadable track.
     for term in ["the weeknd blinding lights", "dua lipa levitating"]:
@@ -118,6 +132,8 @@ def soundcloud():
             cid = m.group(1).decode(); break
     print("client_id found:", bool(cid))
     if not cid:
+        FAILURES.append("soundcloud: client_id not found")
+    if not cid:
         srcs = re.findall(rb'<script[^>]+src="([^"]+)"', b)
         print("script srcs:", [x.decode()[:90] for x in srcs])
         for m in re.finditer(rb'client_?[iI]d[^\n]{0,40}', b):
@@ -146,3 +162,9 @@ def soundcloud():
 
 if __name__ == "__main__":
     (mixcloud if "mixcloud" in sys.argv else soundcloud if "soundcloud" in sys.argv else lambda: (mixcloud(), soundcloud()))()
+    print("\n===== RESULT =====")
+    for f in FAILURES:
+        print("FAIL", f)
+    if FAILURES:
+        sys.exit(1)
+    print("extraction OK (Mixcloud + SoundCloud)")

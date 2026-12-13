@@ -739,4 +739,6 @@
     <string name="resona_soundcloud_error_network">Keine Verbindung zu SoundCloud.</string>
     <string name="resona_soundcloud_error_restricted">Dieser Track lässt sich außerhalb von SoundCloud nicht abspielen (privat oder geschützt).</string>
     <string name="resona_soundcloud_error_extraction">SoundCloud-Stream konnte nicht geladen werden.</string>
+    <string name="resona_source_tab_all">Alle</string>
+    <string name="resona_source_other_sources">Weitere Quellen</string>
 </resources>

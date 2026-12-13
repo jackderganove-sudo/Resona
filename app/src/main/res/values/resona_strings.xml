@@ -266,4 +266,6 @@
     <string name="resona_soundcloud_error_network">No connection to SoundCloud.</string>
     <string name="resona_soundcloud_error_restricted">This track can\'t be played outside SoundCloud (private or protected).</string>
     <string name="resona_soundcloud_error_extraction">Could not get the SoundCloud stream.</string>
+    <string name="resona_source_tab_all">All</string>
+    <string name="resona_source_other_sources">More sources</string>
 </resources>
