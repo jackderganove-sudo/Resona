@@ -368,14 +368,16 @@ final class ResonaUITests: XCTestCase {
         let jumpAgain = openMenu(expecting: jump)
         XCTAssertTrue(jumpAgain.exists)
         jumpAgain.tap()
-        sleep(1)
+        // 3 s, not 1: a reading right after the tap can still show the old position while
+        // the seek is under way (seen: 54 / 51 s with the drop at ~50 s).
+        sleep(3)
         // Read before the screenshot, like the second reading: snap() takes a while.
         let first = elapsedSeconds()
         snap("drop-jumped")
         sleep(5)
         let secondJump = openMenu(expecting: jump)
         if secondJump.exists { secondJump.tap() }
-        sleep(1)
+        sleep(3)
         let second = elapsedSeconds()
         if let first, let second {
             XCTAssertLessThanOrEqual(abs(second - first), 2, "[\(prefix)] jump to the drop lands on the same spot (\(first) / \(second) s)")
