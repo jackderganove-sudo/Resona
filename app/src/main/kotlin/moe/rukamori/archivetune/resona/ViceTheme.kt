@@ -1,12 +1,17 @@
 package moe.rukamori.archivetune.resona
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.ui.theme.ThemeSeedPalette
 
 /**
  * Resona "Vice" theme: fixed sunset colours (pink / orange / purple) for the whole app.
- * Emil, 13.12.2026: the theme covers only the app icon and the app colours.
+ * Emil, 13.12.2026: app icon, app colours and a neon glow on the play button; layout unchanged.
  * Colours match the "Vice" app icon (ResonaIcons/svg/theme-vice.svg).
  */
 object ViceTheme {
@@ -33,3 +38,22 @@ object ViceTheme {
 
 /** True while the Vice theme is active. */
 val LocalViceTheme = staticCompositionLocalOf { false }
+
+/** Pink neon glow behind a control, only while the Vice theme is on. */
+fun Modifier.viceGlow(
+    shape: Shape,
+    elevation: Int = 18,
+): Modifier =
+    composed {
+        if (LocalViceTheme.current) {
+            shadow(
+                elevation = elevation.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = ViceTheme.Pink,
+                spotColor = ViceTheme.Pink,
+            )
+        } else {
+            this
+        }
+    }
