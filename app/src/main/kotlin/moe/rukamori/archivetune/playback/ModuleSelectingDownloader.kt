@@ -38,7 +38,8 @@ internal class ModuleSelectingDownloader(
             worker = Thread.currentThread()
         }
         try {
-            val selection = await {
+            // Resona round 17: Mixcloud / SoundCloud items never get module audio.
+            val selection = if (request.id.startsWith("soundcloud:") || request.id.startsWith("mixcloud:")) null else await {
                 val pinned = bindings.find(request.id)
                 val audio = if (pinned != null) withTimeout(15_000) { resolver.refresh(pinned) } else resolver.resolve(request.id)
                 if (audio != null) { bindings.put(audio); storage.record(audio) }

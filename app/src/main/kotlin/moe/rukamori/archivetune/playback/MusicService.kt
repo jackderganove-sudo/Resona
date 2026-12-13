@@ -8487,6 +8487,9 @@ class MusicService :
                         if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                         mixcloudFactory
                     }
+                    // Downloaded SoundCloud tracks (point 4c): exported file or download cache.
+                    mediaId.isSoundCloudMediaId() && resonaDownloadFiles.uriFor(mediaId!!) != null -> fileFactory
+                    mediaId.isSoundCloudMediaId() && downloadCache.isFullyCached(mediaId!!) -> downloadedFactory
                     dataSpec.uri.scheme == "soundcloud" || mediaId.isSoundCloudMediaId() -> {
                         if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                         soundcloudFactory
@@ -8818,6 +8821,12 @@ class MusicService :
         }.getOrDefault(false)
 
     private fun createMediaSourceFactory(): androidx.media3.exoplayer.source.MediaSource.Factory =
+        // Resona round 17: downloaded SoundCloud tracks play progressive, not as HLS.
+        moe.rukamori.archivetune.resona.sources.SourceDownloadAwareMediaSourceFactory(createModuleMediaSourceFactory()) { id ->
+            resonaDownloadFiles.uriFor(id) != null || downloadCache.isFullyCached(id)
+        }
+
+    private fun createModuleMediaSourceFactory(): androidx.media3.exoplayer.source.MediaSource.Factory =
         ModuleMediaSourceFactory(
             delegate = DefaultMediaSourceFactory(createDataSourceFactory(), DefaultExtractorsFactory()),
             resolver = moduleAudio,

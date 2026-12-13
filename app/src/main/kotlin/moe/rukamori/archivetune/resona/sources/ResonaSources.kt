@@ -84,10 +84,8 @@ fun capabilitiesOf(mediaId: String?, durationSeconds: Int? = null): SourceCapabi
     val base = when (mediaId.mediaSource()) {
         SourceId.MIXCLOUD -> SourceCapabilities.MIXCLOUD
         // Unknown SoundCloud track: no download until SoundCloud said it is allowed.
-        SourceId.SOUNDCLOUD -> (
-            mediaId?.let { SourceCapabilityCache.get(it) }
-                ?: SourceCapabilities.soundCloud(downloadable = false, durationSeconds = durationSeconds, previewOnly = false)
-        ).copy(canDownload = false) // Downloads of free tracks follow in point 4c; until then no button at all.
+        SourceId.SOUNDCLOUD -> mediaId?.let { SourceCapabilityCache.get(it) }
+            ?: SourceCapabilities.soundCloud(downloadable = false, durationSeconds = durationSeconds, previewOnly = false)
         else -> SourceCapabilities.YOUTUBE
     }
     return if (base.hasLyrics && (durationSeconds ?: 0) > SourceCapabilities.LYRICS_MAX_SECONDS) base.copy(hasLyrics = false) else base

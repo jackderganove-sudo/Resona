@@ -207,7 +207,7 @@ class DownloadUtil
                 )
             }
 
-        private val downloadUpstreamDataSourceFactory =
+        private val standardDownloadUpstreamDataSourceFactory =
             DataSource.Factory {
                 CompletePlaybackCacheDataSource(
                     downloadCache = downloadCache,
@@ -216,6 +216,20 @@ class DownloadUtil
                     networkDataSourceFactory = chunkedNetworkDataSourceFactory,
                     playbackCacheReuseIds = playbackCacheReuseIds,
                 )
+            }
+
+        // Resona round 17 point 4c: SoundCloud tracks the artist made downloadable are saved
+        // from their AAC stream (SoundCloud's own download link needs a login).
+        private val downloadUpstreamDataSourceFactory =
+            DataSource.Factory {
+                moe.rukamori.archivetune.resona.sources.RoutingDataSource { spec ->
+                    val id = spec.key ?: spec.uri.toString()
+                    if (id.startsWith("soundcloud:")) {
+                        DataSource.Factory { moe.rukamori.archivetune.resona.sources.SoundCloudHlsDownloadDataSource(moe.rukamori.archivetune.sources.OkHttpGet.defaultClient) }
+                    } else {
+                        standardDownloadUpstreamDataSourceFactory
+                    }
+                }
             }
 
         val downloadNotificationHelper =
