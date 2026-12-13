@@ -56,6 +56,9 @@ struct ContentSettingsView: View {
             M3Section {
                 SettingsToggleRow("Track Search History", icon: "magnifyingglass", isOn: $settings.trackSearchHistory)
                 SettingsToggleRow("Track Play History", icon: "clock.arrow.circlepath", isOn: $settings.trackPlayHistory)
+                SettingsNavigationRow("Import history", icon: "square.and.arrow.down.on.square") {
+                    HistoryImportView()
+                }
             } header: {
                 Text("Privacy")
             } footer: {
