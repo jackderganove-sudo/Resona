@@ -219,7 +219,9 @@ final class ResonaUITests: XCTestCase {
         let field = element("search.field")
         guard field.waitForExistence(timeout: 8) else { return softFail("search field missing") }
         field.tap()
-        field.typeText("numb")
+        // Specific query: with plain "numb" YouTube sometimes answers with remixes only
+        // (no artist/album card, first song without most-replayed data → no drop button).
+        field.typeText("numb linkin park")
         // Live suggestions while typing.
         let suggestion = element("suggestion.item")
         if suggestion.waitForExistence(timeout: 10) || element("suggestion.text").waitForExistence(timeout: 3) {
@@ -234,8 +236,10 @@ final class ResonaUITests: XCTestCase {
         field.typeText("\n")
         sleep(5)
         snap("search-results")
-        // Play the first song.
-        let song = app.descendants(matching: .any).matching(identifier: "result.song").firstMatch
+        // Play the original if it is listed (has most-replayed data for the drop test), else the first song.
+        let songs = app.descendants(matching: .any).matching(identifier: "result.song")
+        let original = songs.containing(NSPredicate(format: "label CONTAINS[c] 'Linkin Park'")).firstMatch
+        let song = original.waitForExistence(timeout: 10) ? original : songs.firstMatch
         if song.waitForExistence(timeout: 10) {
             // Tap the title (the row's own button), not the container centre.
             let title = song.staticTexts.firstMatch
