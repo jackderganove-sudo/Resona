@@ -24,7 +24,7 @@ bleiben bewusst.
 | Mini-Player | gleich | Cover, Titel/Künstler, Zurück/Play/Weiter | ja |
 | Lyrics-Ansicht | gleich | Kopf mit Cover, ✕ und …, Fortschritt + Steuerung unten | ja |
 | Warteschlange | gleich | beide mit Empfehlungs-Chips, Sperren, Auswahl | ja |
-| App-Icon-Auswahl | gleich | Einstellungen › Aussehen › App-Icon: 27 eigene Icons in drei Gruppen (Resona-Logo-Farben, Noten, Themen nach Ideen aus dem ArchiveTune Icon Pack); gemeinsame Quelle `scripts/app-icons/generate.js` (iPad) → Android `ResonaIcons/`. iPad: alternative Icons (iOS zeigt beim Wechsel einen Systemhinweis), Android: Launcher-Aliasse, dazu weiterhin die ArchiveTune-Community-Icons (nur Android) | Branch claude/project-thread-n0xv3i |
+| App-Icon-Auswahl | gleich | Einstellungen › Aussehen › App-Icon: 27 eigene Icons in drei Gruppen plus die 15 ArchiveTune-Community-Icons (auf beiden Geräten) (Resona-Logo-Farben, Noten, Themen nach Ideen aus dem ArchiveTune Icon Pack); gemeinsame Quelle `scripts/app-icons/generate.js` (iPad) → Android `ResonaIcons/`. iPad: alternative Icons (iOS zeigt beim Wechsel einen Systemhinweis), Android: Launcher-Aliasse | Branch claude/project-thread-n0xv3i |
 | Einstellungen | iPad-Gruppierung | Konto/Verlauf · Aussehen/Wiedergabe/Canvas/Songtext/Inhalt · Integration/Equalizer/Speicher/Über – Android hat dieselbe Reihenfolge plus eigene Unterseiten (Android Auto, Module, Sicherung …) | ja (geprüft) |
 | Glas-Look (Mini-Player, Leisten, Sheets, Player) | iPad | Teil D2 | ja (Android v1.0.8) |
 | KI-Sync/-Kalibrierung | iPad | Teil D1 | ja (Android v1.0.9) |
@@ -80,3 +80,6 @@ bleiben bewusst.
 | Such-Tabs Alle / YouTube Music / SoundCloud / Mixcloud (Runde 17) | gleich | „Alle“ = YouTube Music + „Weitere Quellen“, Duplikate zusammengefasst (YouTube bevorzugt) | Branch |
 | SoundCloud Go+-Vorschau (Runde 17) | gleich | „Vorschau“-Pille, Hinweis im Player mit „Auf YouTube Music suchen“, im Radio übersprungen | Branch |
 | Home-Regal „DJ-Mixe“ (Runde 17) | gleich | beliebte Mixe aus House/Techno/Deep House/Drum & Bass, abschaltbar unter Inhalt | Branch |
+| Verlauf vollständig (Runde 18) | gleich | Quelle, Songlänge, „übersprungen“ (vor der Hälfte, max. 10 min), Wiedergaben unter der Schwelle in `listen_skip`; gleiche Regeln und Tests (`ListenRules`) | Branch claude/project-thread-qeq1v5 |
+| Mixe aus dem Verlauf (Runde 18) | gleich | „Für dich aus deinem Verlauf“ nach dem ersten Regal: Vor einem Jahr, Um diese Uhrzeit, Unterschätzt, Lange nicht gehört, Deine Dauerbrenner, Entdeckt im <Monat>; gleiche Regeln, Texte, Reihenfolge und Tests (`HistoryMixes`); Android eigener Bildschirm, iPad Sheet | Branch |
+| Verlauf-Import (Runde 18) | gleich, Technik je Plattform | Last.fm (Name/Export), Spotify, Google Takeout; gleiche Parser, Zuordnung und Tests; Vorschau, „Nicht zugeordnet“, Rückgängig. Android Vordergrunddienst, iPad solange die App offen ist | Branch |
