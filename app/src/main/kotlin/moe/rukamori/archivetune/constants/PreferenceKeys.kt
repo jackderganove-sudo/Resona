@@ -250,6 +250,9 @@ val LyricsWordStyleKey = stringKey("lyricsWordStyle")
 
 /** Resona round 15: radio without repeats (hours / last songs). */
 val RadioNoRepeatKey = booleanKey("radioNoRepeat")
+
+// Round 17: "DJ mixes" shelf (Mixcloud) on the home screen.
+val ResonaHomeDjMixesKey = booleanKey("resonaHomeDjMixes")
 val RadioNoRepeatHoursKey = intKey("radioNoRepeatHours")
 val RadioNoRepeatSongsKey = intKey("radioNoRepeatSongs")
 val EnableSimpMusicLyricsKey = booleanKey("enableSimpMusicLyrics")

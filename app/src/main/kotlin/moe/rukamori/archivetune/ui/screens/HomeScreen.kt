@@ -352,6 +352,10 @@ private fun HomeContent(
             )
         }
 
+        val showDjMixes by moe.rukamori.archivetune.utils.rememberPreference(
+            moe.rukamori.archivetune.constants.ResonaHomeDjMixesKey,
+            defaultValue = true,
+        )
         ExpressivePullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onAction(HomeAction.Refresh) },
@@ -435,6 +439,16 @@ private fun HomeContent(
                                 haptic = haptic,
                                 modifier = Modifier.animateItem(),
                             )
+                        }
+                    }
+
+                    // Resona round 17: optional "DJ mixes" shelf from Mixcloud.
+                    if (showDjMixes) {
+                        item(key = "home_dj_mixes_header", contentType = "section_header") {
+                            HomeSectionHeader(title = stringResource(R.string.resona_home_dj_mixes), modifier = Modifier.animateItem())
+                        }
+                        item(key = "home_dj_mixes", contentType = "dj_mixes") {
+                            moe.rukamori.archivetune.resona.sources.MixcloudHomeShelf(Modifier.animateItem())
                         }
                     }
 

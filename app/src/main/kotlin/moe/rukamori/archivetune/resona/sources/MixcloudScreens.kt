@@ -223,3 +223,44 @@ private fun MixcloudRow(item: SourceItem, onClick: () -> Unit) {
         }
     }
 }
+
+/** Home "DJ mixes": popular mixes of a few tags, a horizontal shelf (optional, setting). */
+@Composable
+fun MixcloudHomeShelf(modifier: Modifier = Modifier) {
+    val vm: MixcloudListViewModel = viewModel(key = "mixcloud-home")
+    LaunchedEffect(Unit) {
+        vm.load("home") { offset ->
+            if (offset > 0) return@load moe.rukamori.archivetune.sources.Page(emptyList(), null)
+            val tags = listOf("house", "techno", "deep-house", "drum-and-bass")
+            val pages = tags.map { tag -> runCatching { ResonaSources.mixcloud.browse(MixcloudList.TagPopular(tag), limit = 6).items }.getOrDefault(emptyList()) }
+            val mixed = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.interleave(pages) { it.key }
+            moe.rukamori.archivetune.sources.Page(mixed.take(16), null)
+        }
+    }
+    val playerConnection = LocalPlayerConnection.current
+    if (vm.items.isEmpty()) return
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(vm.items, key = { _, it -> it.key }) { _, item ->
+            Column(
+                modifier = Modifier.size(width = 150.dp, height = 210.dp).clickable { playerConnection?.playQueue(MixcloudRadioQueue(item)) },
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AsyncImage(
+                    model = item.artworkUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(150.dp).clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                )
+                Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SourceBadge(SourceId.MIXCLOUD)
+                    Text(item.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

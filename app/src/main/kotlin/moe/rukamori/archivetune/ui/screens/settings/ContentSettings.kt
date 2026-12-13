@@ -91,6 +91,8 @@ fun ContentSettings(
         )
     val (hideExplicit, onHideExplicitChange) = rememberPreference(key = HideExplicitKey, defaultValue = false)
     val (hideVideo, onHideVideoChange) = rememberPreference(key = HideVideoKey, defaultValue = false)
+    val (homeDjMixes, onHomeDjMixesChange) =
+        rememberPreference(key = moe.rukamori.archivetune.constants.ResonaHomeDjMixesKey, defaultValue = true)
     val (lengthTop, onLengthTopChange) = rememberPreference(key = TopSize, defaultValue = "50")
     val (quickPicks, onQuickPicksChange) = rememberEnumPreference(key = QuickPicksKey, defaultValue = QuickPicks.QUICK_PICKS)
 
@@ -190,6 +192,15 @@ fun ContentSettings(
                     icon = { Icon(painterResource(R.drawable.slow_motion_video), null) },
                     checked = hideVideo,
                     onCheckedChange = onHideVideoChange,
+                )
+            }
+
+            item {
+                SwitchPreference(
+                    title = { Text(stringResource(R.string.resona_home_dj_mixes)) },
+                    icon = { Icon(painterResource(R.drawable.resona_source_cloud), null) },
+                    checked = homeDjMixes,
+                    onCheckedChange = onHomeDjMixesChange,
                 )
             }
         }
