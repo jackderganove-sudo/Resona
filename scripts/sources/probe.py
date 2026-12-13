@@ -56,6 +56,55 @@ def mixcloud():
     except Exception as e:
         print("decode failed:", e)
 
+
+def dump(name, status, body):
+    """Full response between markers, for building test fixtures from the job log."""
+    print(f"\n<<<FIXTURE {name} HTTP {status}>>>")
+    try:
+        print(json.dumps(json.loads(body), separators=(",", ":"))[:60000])
+    except Exception:
+        print(body[:2000])
+    print(f"<<<END {name}>>>")
+
+def soundcloud_fixtures(cid):
+    api = "https://api-v2.soundcloud.com/"
+    def q(path):
+        sep = "&" if "?" in path else "?"
+        return get(api + path + sep + "client_id=" + cid)
+    s, _, b = q("search/tracks?q=forss&limit=3"); dump("sc_search_tracks", s, b)
+    s, _, b = q("search/users?q=forss&limit=2"); dump("sc_search_users", s, b)
+    s, _, b = q("search/playlists?q=lofi&limit=2"); dump("sc_search_playlists", s, b)
+    s, _, b = q("search/albums?q=lofi&limit=2"); dump("sc_search_albums", s, b)
+    s, _, b = q("resolve?url=" + urllib.parse.quote("https://soundcloud.com/forss/flickermood")); dump("sc_track", s, b)
+    track = json.loads(b) if s == 200 else {}
+    if track:
+        s, _, b = q(f"tracks/{track['id']}/related?limit=3"); dump("sc_related", s, b)
+        uid = track["user"]["id"]
+        s, _, b = q(f"users/{uid}"); dump("sc_user", s, b)
+        s, _, b = q(f"users/{uid}/tracks?limit=3"); dump("sc_user_tracks", s, b)
+        for tr in track.get("media", {}).get("transcodings", [])[:2]:
+            s, _, b = get(tr["url"] + "?client_id=" + cid + "&track_authorization=" + track.get("track_authorization", ""))
+            dump("sc_stream_" + tr.get("preset", "x"), s, b)
+    s, _, b = q("resolve?url=" + urllib.parse.quote("https://soundcloud.com/forss/sets/soulhack")); dump("sc_playlist", s, b)
+    # Go+ preview (snipped) and a downloadable track.
+    for term in ["the weeknd blinding lights", "dua lipa levitating"]:
+        s, _, b = q("search/tracks?q=" + urllib.parse.quote(term) + "&limit=10")
+        if s != 200: continue
+        for t in json.loads(b).get("collection", []):
+            if t.get("policy") == "SNIP" or any(x.get("snipped") for x in t.get("media", {}).get("transcodings", [])):
+                dump("sc_track_snipped", 200, json.dumps(t).encode()); break
+        else:
+            continue
+        break
+    s, _, b = q("search/tracks?q=free+download&limit=20")
+    if s == 200:
+        for t in json.loads(b).get("collection", []):
+            if t.get("downloadable") and t.get("has_downloads_left"):
+                dump("sc_track_downloadable", 200, json.dumps(t).encode())
+                s2, _, b2 = q(f"tracks/{t['id']}/download")
+                print("download endpoint:", s2, list(json.loads(b2).keys()) if s2 == 200 else b2[:200])
+                break
+
 def soundcloud():
     s, h, b = get("https://soundcloud.com/")
     print("\nsoundcloud.com", s)
@@ -79,6 +128,7 @@ def soundcloud():
                 print("js hit", src.decode()[-40:], m.group(0)[:100])
     if not cid:
         return
+    soundcloud_fixtures(cid)
     api = "https://api-v2.soundcloud.com/"
     for path in ["search/tracks?q=daft+punk&limit=2", "search/users?q=odesza&limit=1",
                  "search/playlists?q=lofi&limit=1",
