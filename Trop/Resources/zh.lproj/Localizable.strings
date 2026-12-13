@@ -469,6 +469,8 @@
 "Lyrics database, also per YouTube upload and its variants" = "Lyrics database, also per YouTube upload and its variants";
 "Lyrics from %@" = "Lyrics from %@";
 "Lyrics from many sources" = "Lyrics from many sources";
+"Lyrics in Picture in Picture" = "Lyrics in Picture in Picture";
+"Lyrics in Picture in Picture when leaving the app" = "Lyrics in Picture in Picture when leaving the app";
 "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win." = "Lyrics in other languages are translated into German on the device (Apple Translation); translations from the lyrics source (e.g. Better Lyrics, YouLyPlus) are preferred. \"On request\": switch it on per song in the lyrics menu. Hiding the controls only affects full-screen lyrics on the iPad in landscape; the screen stays on either way. Word animation: line-synced lyrics get estimated word timing; real word times always win.";
 "Lyrics not found" = "未找到歌词";
 "Lyrics options" = "Lyrics options";

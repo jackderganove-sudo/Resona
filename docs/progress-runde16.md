@@ -10,7 +10,7 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 | 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad (Bass-Puls-Fix) v0.8.34 |
 | 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | Release iPad v0.8.33 (alle UI-Tests grün) |
 | 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
-| 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) folgt |
+| 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) v0.8.34 |
 
 ## 0. Reste aus Runde 15
 
@@ -242,3 +242,30 @@ vom 13.12. haben denselben Stand.
   nicht stören, Pause/Weiter/Zurück, Wischen schließt. Alle Test-Einstellungen danach
   zurückgesetzt (Schalter aus, Overlay-Erlaubnis wieder Standard).
 
+### iPad (Bild-in-Bild)
+- **Technik:** `LyricsPiP` gibt einer `AVSampleBufferDisplayLayer` ein gerendertes Bild
+  pro Zeilen- oder Wortwechsel (aktuelle Zeile mit Wort-Hervorhebung, nächste Zeile,
+  Titel/Interpret); kein Video und keine Bildschleife. Dazwischen schläft der Takt
+  (`LiveLyricsTimeline`, gleiche Logik wie Android `ResonaLiveLyrics`, ohne Wortzeiten
+  geschätzt wie in Runde 15). Läuft nur, solange das Bild-in-Bild-Fenster offen ist.
+  Play/Pause im Fenster steuert die Musik.
+- **Start:** Lyrics-Menü → „Lyrics im Bild-in-Bild“, oder automatisch beim Verlassen der
+  App, während Musik läuft (Einstellungen → Songtext → „Lyrics im Bild-in-Bild beim
+  Verlassen der App“). Sperrbildschirm und schwebende Leiste gibt es auf dem iPad nicht;
+  Bild-in-Bild ist der iOS-Weg für Inhalte über anderen Apps.
+- **Akku (Simulator-CI, Platzhalter-Song, je 20 s):**
+
+  | Lauf | Fenster 1 (direkt nach Songstart) | Fenster 2 (warm) | Bilder mit PiP |
+  |---|---|---|---|
+  | #138: ohne PiP, dann mit PiP | 5,52 s | 2,38 s (mit PiP) | 20 |
+  | #141: mit PiP, dann ohne PiP | 5,18 s (mit PiP) | 2,54 s | 20 |
+
+  Das erste Fenster ist in beiden Reihenfolgen doppelt so teuer: das ist der Songstart
+  (Puffern/Dekodieren), nicht Bild-in-Bild. Warm gemessen liegt PiP mit 2,38 s im Rahmen
+  der Wiedergabe ohne PiP (2,54 s); messbar ist wie auf Android nur die Zahl der Bilder:
+  1 pro Sekunde statt 60 bei einer Bildschleife.
+- **Tests:** 4 Unit-Tests für `LiveLyricsTimeline`; Simulator-Fall `pip` (startet,
+  aktiv, Bilder, CPU, Beispielbild nur als CI-Artefakt).
+- **Lauf #141 rot, nicht wegen PiP:** `test1Portrait` fand keinen Drop-Knopf (keine
+  Most-Replayed-Daten für den gespielten Song); dafür ist der Cache-Fix für Most Replayed
+  da (fehlgeschlagene Abfragen nicht mehr cachen, bis zu 3 Versuche).

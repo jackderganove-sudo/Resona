@@ -212,6 +212,20 @@ else
     cp "$DATA/Documents/crossfade-pulse".levels "$OUT/pulse/" 2>/dev/null || true
     cp "$DATA/Documents/crossfade-pulse".kicks "$DATA/Documents/crossfade-pulse".done "$OUT/pulse/" 2>/dev/null \
         || echo "no result for the pulse case" | tee -a "$OUT/crossfade/summary.md"
+    # Round 16: lyrics in Picture in Picture (starts? frames only on changes?).
+    rm -f "$DATA/Documents/crossfade-pip".*
+    xcrun simctl launch "$UDID" "$BUNDLE_ID" -ResonaCrossfadeTest pip -ResonaUITest >/dev/null
+    for _ in $(seq 1 120); do
+        [ -f "$DATA/Documents/crossfade-pip.done" ] && break
+        sleep 1
+    done
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    if [ -f "$DATA/Documents/crossfade-pip.txt" ]; then
+        cp "$DATA/Documents/crossfade-pip.txt" "$DATA/Documents/crossfade-pip.png" "$OUT/pulse/" 2>/dev/null || true
+        { echo; cat "$DATA/Documents/crossfade-pip.txt"; } | tee -a "$OUT/crossfade/summary.md"
+    else
+        echo "no result for the PiP case" | tee -a "$OUT/crossfade/summary.md"
+    fi
     # Round 16: the Rise/Filter sweep filter through MPVKit's own libavfilter.
     rm -f "$DATA/Documents/crossfade-filter".*
     xcrun simctl launch "$UDID" "$BUNDLE_ID" -ResonaCrossfadeTest filter -ResonaUITest >/dev/null
