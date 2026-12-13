@@ -784,7 +784,7 @@
     <string name="lyrics_search_result_stats">%1$d Zeilen, %2$d Zeichen</string>
     <string name="lyrics_word_sync">Wortsynchronisation</string>
     <string name="app_icon_builtin">Integriert</string>
-    <string name="app_icon_community_notice">Community-Symbole werden von Nutzern erstellt und können sich ändern.</string>
+    <string name="app_icon_community_notice">Community-Symbole stammen aus dem ArchiveTune Icon Pack (CC BY-SA 4.0), werden von Nutzern erstellt und können sich ändern. Die Themen oben sind davon inspiriert und im Resona-Stil neu gezeichnet.</string>
     <string name="font_preference_custom">Benutzerdefiniert</string>
     <string name="custom_font">Benutzerdefinierte Schriftart</string>
     <string name="custom_font_desc">Wähle eine .ttf-Schriftart</string>
@@ -986,4 +986,6 @@
     <string name="custom_background_permission_error">Resona konnte den Zugriff auf dieses Bild nicht aufrechterhalten.</string>
     <string name="eq_signal">Signal</string>
     <string name="enable_betterlyrics_portato">BetterLyrics Portato aktivieren</string>
+    <string name="resona_vice_theme">Vice</string>
+    <string name="resona_vice_theme_desc">Sunset-Farben in Pink, Orange und Lila für die ganze App, Neon-Glow am Play-Button. Immer dunkel. Schaltet sich auch mit dem Vice-App-Icon ein.</string>
 </resources>

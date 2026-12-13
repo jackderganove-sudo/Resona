@@ -32,3 +32,17 @@ whose licence matters for how Resona uses them.
 | [Accompanist Lyrics UI](https://github.com/6xingyv/accompanist-lyrics-ui) v2.0.0-rc.4 | Android: `third_party/accompanist-lyrics-ui/` (karaoke renderer of the Enhanced lyrics mode) | Apache-2.0 (`LICENSE` in that folder) | Copied instead of the Maven artifact so Resona's word styles (Fill/Glow/Bounce/Wave/Off) can hook into the draw phase; every change is listed in `RESONA_CHANGES.md` there. The iPad has its own renderer. |
 
 Same file in both repos (`Resona/CREDITS.md`, `Resona-Android/CREDITS.md`).
+
+## App icons
+
+The selectable app icons (Settings › Appearance › App icon) are Resona's own
+artwork, generated from `scripts/app-icons/generate.js` in the iPad repo
+(Android copy: `ResonaIcons/`). The "Themes" group (Sakura, Retro, Frost, Neon,
+Depth, Pixel, Block, Ramadan, Kawaii) takes its ideas from the community
+[ArchiveTune Icon Pack](https://github.com/rukamori/IconPack) and redraws them
+with the Resona logo and music notes; no files from that pack are included.
+The pack itself is licensed CC BY-SA 4.0 (attribution + share-alike); some of
+its icons show third-party characters or brands (e.g. Hatsune Miku,
+Minecraft), which that licence does not cover. On Android the original
+community icons stay available as well (IconPack submodule, listed after
+Resona's own icons with their authors and links).

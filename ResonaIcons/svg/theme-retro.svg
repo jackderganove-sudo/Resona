@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs></defs>
+<rect x="0" y="0" width="1024" height="1024" fill="#FFB347"/><rect x="0" y="0" width="1024" height="171.66666666666666" fill="#FFB347"/><rect x="0" y="170.66666666666666" width="1024" height="171.66666666666666" fill="#FF8A5B"/><rect x="0" y="341.3333333333333" width="1024" height="171.66666666666666" fill="#F2607A"/><rect x="0" y="512" width="1024" height="171.66666666666666" fill="#C94B8C"/><rect x="0" y="682.6666666666666" width="1024" height="171.66666666666666" fill="#7E3A8F"/><rect x="0" y="853.3333333333334" width="1024" height="171.66666666666666" fill="#3F2A6B"/>
+<g transform="translate(26 26)"><g fill="#2A1840">
+<ellipse cx="0" cy="0" rx="112" ry="82" transform="translate(352 738) rotate(-24)"/>
+<ellipse cx="0" cy="0" rx="112" ry="82" transform="translate(694 666) rotate(-24)"/>
+<rect x="414" y="300" width="48" height="430" rx="6"/>
+<rect x="756" y="228" width="48" height="430" rx="6"/>
+<path d="M414,300 L804,228 L804,338 L414,410 Z"/>
+</g></g>
+<g fill="#FFF4E0">
+<ellipse cx="0" cy="0" rx="112" ry="82" transform="translate(352 738) rotate(-24)"/>
+<ellipse cx="0" cy="0" rx="112" ry="82" transform="translate(694 666) rotate(-24)"/>
+<rect x="414" y="300" width="48" height="430" rx="6"/>
+<rect x="756" y="228" width="48" height="430" rx="6"/>
+<path d="M414,300 L804,228 L804,338 L414,410 Z"/>
+</g>
+</svg>

@@ -84,6 +84,8 @@ fun ArchiveTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
+    // Resona: Vice sunset theme (fixed palette, always dark).
+    vice: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -112,7 +114,7 @@ fun ArchiveTuneTheme(
                 AppFontPreference.CUSTOM -> customFontFamily ?: AppFontFamily
             }
         }
-    val typography =
+    val baseTypography =
         remember(resolvedFontFamily) {
             when (resolvedFontFamily) {
                 AppFontFamily -> AppTypography
@@ -120,6 +122,7 @@ fun ArchiveTuneTheme(
                 else -> typographyFor(resolvedFontFamily)
             }
         }
+    val typography = baseTypography
     val motionScheme =
         remember(disableAnimations) {
             if (disableAnimations) DisabledMotionScheme else MotionScheme.expressive()
@@ -153,8 +156,12 @@ fun ArchiveTuneTheme(
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+        remember(baseColorScheme, pureBlack, darkTheme, vice) {
+            when {
+                vice -> viceColorScheme(pureBlack)
+                darkTheme && pureBlack -> baseColorScheme.pureBlack(true)
+                else -> baseColorScheme
+            }
         }
 
     val animatedColorScheme =
@@ -192,6 +199,7 @@ fun ArchiveTuneTheme(
         LocalArchiveTuneFontPreference provides fontPreference,
         LocalArchiveTuneFontFamily provides resolvedFontFamily,
     ) {
+        CompositionLocalProvider(moe.rukamori.archivetune.resona.LocalViceTheme provides vice) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,
             motionScheme = motionScheme,
@@ -199,6 +207,7 @@ fun ArchiveTuneTheme(
             shapes = expressiveShapes,
             content = content,
         )
+        }
     }
 }
 
@@ -672,4 +681,33 @@ object ThemeSeedPaletteCodec {
             Color(android.graphics.Color.parseColor(withHash))
         }.getOrNull()
     }
+}
+
+// Resona: Vice sunset scheme. Seeded from the Vice icon colours, with night-purple
+// surfaces so the whole app reads as "after sunset" rather than neutral grey.
+private fun viceColorScheme(pureBlack: Boolean): ColorScheme {
+    val v = moe.rukamori.archivetune.resona.ViceTheme
+    val base = v.seedPalette.toColorScheme(isDark = true)
+    if (pureBlack) return base.pureBlack(true).copy(primary = v.Pink, secondary = v.Orange)
+    return base.copy(
+        primary = v.Pink,
+        onPrimary = Color(0xFF2A0018),
+        secondary = v.Orange,
+        onSecondary = Color(0xFF2A0A00),
+        background = Color(0xFF170A2C),
+        surface = Color(0xFF170A2C),
+        surfaceDim = Color(0xFF12071F),
+        surfaceBright = Color(0xFF3A1F5E),
+        surfaceContainerLowest = Color(0xFF12071F),
+        surfaceContainerLow = Color(0xFF1E0F38),
+        surfaceContainer = Color(0xFF241243),
+        surfaceContainerHigh = Color(0xFF2D1752),
+        surfaceContainerHighest = Color(0xFF371D61),
+        surfaceVariant = Color(0xFF371D61),
+        onBackground = Color(0xFFFFEAF4),
+        onSurface = Color(0xFFFFEAF4),
+        onSurfaceVariant = Color(0xFFE3C6E0),
+        outline = Color(0xFF9C6FA8),
+        outlineVariant = Color(0xFF4E2D6E),
+    )
 }

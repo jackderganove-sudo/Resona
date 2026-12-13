@@ -705,8 +705,14 @@ fun BottomSheetPlayer(
             }
         }
 
+    // Resona Vice: white glyphs on the neon-pink buttons.
+    val resonaViceIcons =
+        moe.rukamori.archivetune.resona.LocalViceTheme.current &&
+            playerDesignStyle !in setOf(PlayerDesignStyle.V9, PlayerDesignStyle.V10, PlayerDesignStyle.V11)
     val icBackgroundColor =
-        if (playerDesignStyle == PlayerDesignStyle.V11) {
+        if (resonaViceIcons) {
+            Color.White
+        } else if (playerDesignStyle == PlayerDesignStyle.V11) {
             Color.Black
         } else if (playerDesignStyle == PlayerDesignStyle.V9 || playerDesignStyle == PlayerDesignStyle.V10) {
             dynamicBgColor
@@ -725,8 +731,12 @@ fun BottomSheetPlayer(
             }
         }
 
+    val resonaVice = moe.rukamori.archivetune.resona.LocalViceTheme.current
     val (textButtonColor, iconButtonColor) =
-        when (playerDesignStyle) {
+        if (resonaVice && playerDesignStyle !in setOf(PlayerDesignStyle.V9, PlayerDesignStyle.V10, PlayerDesignStyle.V11)) {
+            // Resona Vice: neon-pink buttons and slider with white icons.
+            Pair(moe.rukamori.archivetune.resona.ViceTheme.Pink, Color.White)
+        } else when (playerDesignStyle) {
             PlayerDesignStyle.V7, PlayerDesignStyle.V8 -> {
                 Pair(Color.White, Color.Black)
             }

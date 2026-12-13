@@ -801,7 +801,9 @@ class MainActivity : ComponentActivity() {
                     if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
                 }
             val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-            val pureBlack = pureBlackEnabled && useDarkTheme
+            // Resona: the Vice theme is always dark.
+            val viceTheme by rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
+            val pureBlack = pureBlackEnabled && (useDarkTheme || viceTheme)
 
             val customThemeSeedPalette =
                 remember(customThemeColorValue) {
@@ -926,9 +928,12 @@ class MainActivity : ComponentActivity() {
                 }
 
             // Resona: glass tint follows the resolved theme colour (cover / wallpaper / custom).
-            androidx.compose.runtime.SideEffect { moe.rukamori.archivetune.resona.ResonaGlass.coverColor = resolvedThemeColor.takeUnless { it == DefaultThemeColor } }
+            androidx.compose.runtime.SideEffect {
+                moe.rukamori.archivetune.resona.ResonaGlass.coverColor =
+                    if (viceTheme) moe.rukamori.archivetune.resona.ViceTheme.Pink else resolvedThemeColor.takeUnless { it == DefaultThemeColor }
+            }
             ArchiveTuneTheme(
-                darkTheme = useDarkTheme,
+                darkTheme = useDarkTheme || viceTheme,
                 pureBlack = pureBlack,
                 themeColor = resolvedThemeColor,
                 seedPalette = resolvedSeedPalette,
@@ -936,6 +941,7 @@ class MainActivity : ComponentActivity() {
                 disableAnimations = disableAnimations,
                 fontPreference = fontPreference,
                 customFontUri = customFontUri,
+                vice = viceTheme,
             ) {
                 val navController = rememberNavController()
                 val onboardingViewModel: OnboardingViewModel = hiltViewModel()
@@ -1289,7 +1295,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    LaunchedEffect(useDarkTheme, playerBottomSheetState.isExpanded, playerBackground, aodModeEnabled, isAppUpdateScreen) {
+                    LaunchedEffect(useDarkTheme, viceTheme, playerBottomSheetState.isExpanded, playerBackground, aodModeEnabled, isAppUpdateScreen) {
                         if (aodModeEnabled) return@LaunchedEffect
                         val isDarkStatusBar =
                             if (!isAppUpdateScreen && playerBottomSheetState.isExpanded &&
@@ -1297,7 +1303,7 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 true
                             } else {
-                                useDarkTheme
+                                useDarkTheme || viceTheme
                             }
                         setSystemBarAppearance(isDarkStatusBar)
                     }

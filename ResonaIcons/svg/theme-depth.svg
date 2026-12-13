@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><radialGradient id="bg-theme-depth" cx="0.36" cy="0.5" r="0.8"><stop offset="0" stop-color="#123B5C"/><stop offset="1" stop-color="#030A14"/></radialGradient></defs>
+<rect x="0" y="0" width="1024" height="1024" fill="url(#bg-theme-depth)"/>
+<circle cx="372" cy="512" r="640" fill="#05121F" opacity="0.5"/>
+<circle cx="372" cy="512" r="520" fill="#0A1E33" opacity="0.6"/>
+<circle cx="372" cy="512" r="400" fill="#0E2944" opacity="0.6"/>
+<circle cx="372" cy="512" r="280" fill="#133656" opacity="0.6"/>
+<circle cx="372" cy="512" r="122" fill="#7FF0FF"/>
+<g fill="none" stroke-linecap="round" stroke-width="56">
+<path d="M488.1,326.3 A219,219 0 0 1 488.1,697.7" stroke="#4FD1E8"/>
+<path d="M575.5,265.1 A320,320 0 0 1 575.5,758.9" stroke="#2E9CC4"/>
+<path d="M680.9,228.9 A419,419 0 0 1 680.9,795.1" stroke="#1E6C95"/>
+</g>
+</svg>

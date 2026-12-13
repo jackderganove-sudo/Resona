@@ -10,6 +10,7 @@
 package moe.rukamori.archivetune.ui.player
 
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
+import moe.rukamori.archivetune.resona.viceGlow
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -1177,6 +1178,7 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .size(70.dp)
+                                .viceGlow(RoundedCornerShape(50))
                                 .clip(RoundedCornerShape(50))
                                 .background(textBackgroundColor)
                                 .clickable {
@@ -1383,6 +1385,7 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .padding(horizontal = 20.dp)
+                                .viceGlow(RoundedCornerShape(cinematicPlayPauseCorner))
                                 .size(88.dp),
                     ) {
                         Box(
@@ -1544,6 +1547,7 @@ fun PlayerPlaybackControls(
                     modifier =
                         Modifier
                             .size(72.dp)
+                            .viceGlow(RoundedCornerShape(playPauseRoundness))
                             .clip(RoundedCornerShape(playPauseRoundness))
                             .background(textButtonColor)
                             .clickable {
@@ -1694,6 +1698,7 @@ fun PlayerPlaybackControls(
                             color = textButtonColor,
                             modifier =
                                 Modifier
+                                    .viceGlow(RoundedCornerShape(28.dp))
                                     .size(width = 88.dp, height = 80.dp),
                         ) {
                             Box(

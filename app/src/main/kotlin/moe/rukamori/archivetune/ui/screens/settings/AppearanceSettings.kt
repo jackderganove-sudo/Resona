@@ -223,6 +223,8 @@ fun AppearanceSettings(navController: NavController) {
             defaultValue = MiniPlayerBackgroundStyle.THEME,
         )
     val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
+    val (viceTheme, onViceThemeChange) =
+        rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
     val (navigationBarBackground, onNavigationBarBackgroundChange) =
         rememberEnumPreference(
             NavigationBarBackgroundStyleKey,
@@ -709,6 +711,17 @@ fun AppearanceSettings(navController: NavController) {
                                 DarkMode.AUTO -> stringResource(R.string.dark_theme_follow_system)
                             }
                         },
+                    )
+                }
+
+                // Resona: Vice sunset theme.
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.resona_vice_theme)) },
+                        description = stringResource(R.string.resona_vice_theme_desc),
+                        icon = { Icon(painterResource(R.drawable.palette), null) },
+                        checked = viceTheme,
+                        onCheckedChange = onViceThemeChange,
                     )
                 }
 
