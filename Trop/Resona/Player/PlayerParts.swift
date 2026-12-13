@@ -45,11 +45,8 @@ struct PlayerBackground: View {
         let style = settings.playerBackgroundStyle.effective
         // Moves only while music plays (round 11); static style never moves;
         // round 15: also still in Low Power Mode.
-        let motionAllowed = np.isPlaying && !reduceMotion && scenePhase == .active
+        let animate = style != .staticGradient && np.isPlaying && !reduceMotion && scenePhase == .active
             && !ProcessInfo.processInfo.isLowPowerModeEnabled
-        // Resona Vice: the sunset replaces the cover gradient (which then stays still).
-        let vice = ThemeStore.shared.vice
-        let animate = !vice && style != .staticGradient && motionAllowed
         let wantsCover = style == .animatedCover || (style == .canvasGradient && canvasMissing)
         let coverShown = wantsCover && blurredCover != nil
         let pulsing = settings.playerBassPulse && animate
@@ -83,13 +80,8 @@ struct PlayerBackground: View {
                     .transition(.opacity)
             }
 
-            if vice {
-                ViceSunsetBackground(animate: motionAllowed && !dimmed)
-                    .transition(.opacity)
-            }
-
             // WCAG AA guard for white text (uniform, only when needed).
-            Color.black.opacity(vice ? 0 : contrastDimming)
+            Color.black.opacity(contrastDimming)
                 .animation(.easeInOut(duration: Self.fadeDuration), value: contrastDimming)
 
             // Slightly darker behind title, times and controls (lower part).

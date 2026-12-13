@@ -35,7 +35,7 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Vice")
             } footer: {
-                Text("Sunset theme in pink, orange and purple with palms and neon. Always dark. Also switched on by the Vice app icon.")
+                Text("Sunset colors in pink, orange and purple for the whole app, neon glow on the player buttons. Always dark. Also switched on by the Vice app icon.")
             }
 
             M3Section {
