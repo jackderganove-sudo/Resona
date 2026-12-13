@@ -240,6 +240,8 @@ import moe.rukamori.archivetune.constants.NavigationBarHorizontalPadding
 import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.constants.NavigationBarModeKey
 import moe.rukamori.archivetune.constants.PauseSearchHistoryKey
+import moe.rukamori.archivetune.constants.DevTestModeUntilKey
+import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
@@ -1095,7 +1097,10 @@ class MainActivity : ComponentActivity() {
                             defaultValue = COLLAPSED_ANCHOR,
                         )
                     val defaultOpenTab by rememberEnumPreference(DefaultOpenTabKey, NavigationTab.HOME)
-                    val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
+                    val pauseSearchHistoryPref by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
+                    val testModeUntil by rememberPreference(DevTestModeUntilKey, defaultValue = 0L)
+                    // Resona test mode also keeps searches out of the history.
+                    val pauseSearchHistory = pauseSearchHistoryPref || TestMode.isActive(testModeUntil)
                     val tabOpenedFromShortcut =
                         remember {
                             when (intent?.action) {

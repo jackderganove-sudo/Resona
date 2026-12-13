@@ -445,6 +445,11 @@ val StorageFolderDisplayNameKey = stringKey("storageFolderDisplayName")
 
 val PauseListenHistoryKey = booleanKey("pauseListenHistory")
 val PauseSearchHistoryKey = booleanKey("pauseSearchHistory")
+
+// Resona test mode (developer options): epoch ms until which nothing is written to the
+// listen/search history or reported to YouTube, Last.fm or ListenBrainz. 0 = off,
+// Long.MAX_VALUE = on until switched off. See utils/TestMode.kt.
+val DevTestModeUntilKey = longKey("devTestModeUntil")
 val DisableScreenshotKey = booleanKey("disableScreenshot")
 
 val DiscordTokenKey = stringKey("discordToken")

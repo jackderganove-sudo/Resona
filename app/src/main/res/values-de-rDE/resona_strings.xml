@@ -741,4 +741,9 @@
     <string name="resona_soundcloud_error_extraction">SoundCloud-Stream konnte nicht geladen werden.</string>
     <string name="resona_source_tab_all">Alle</string>
     <string name="resona_source_other_sources">Weitere Quellen</string>
+    <!-- Test mode (developer options) -->
+    <string name="resona_test_mode">Testmodus (kein Verlauf)</string>
+    <string name="resona_test_mode_description">Für Tests auf diesem Handy: nichts landet im Hör- oder Suchverlauf, in den YouTube-Empfehlungen, bei Last.fm oder ListenBrainz. Auch per adb schaltbar.</string>
+    <string name="resona_test_mode_active_manual">Aktiv bis zum Ausschalten: Verlauf und Empfehlungen bleiben unberührt</string>
+    <string name="resona_test_mode_active_until">Aktiv bis %1$s Uhr: Verlauf und Empfehlungen bleiben unberührt</string>
 </resources>

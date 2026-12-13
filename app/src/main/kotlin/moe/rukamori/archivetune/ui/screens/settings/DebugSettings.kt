@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.screens.settings
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,6 +31,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,8 +42,10 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.DevShowDiscordDebugKey
+import moe.rukamori.archivetune.constants.DevTestModeUntilKey
 import moe.rukamori.archivetune.constants.DevShowNerdStatsKey
 import moe.rukamori.archivetune.constants.ShowCodecOnPlayerKey
+import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
@@ -49,6 +53,7 @@ import moe.rukamori.archivetune.ui.component.PreferenceGroupTitle
 import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +75,23 @@ fun DebugSettings(navController: NavController) {
             key = ShowCodecOnPlayerKey,
             defaultValue = false,
         )
+
+    val (testModeUntil, onTestModeUntilChange) =
+        rememberPreference(
+            key = DevTestModeUntilKey,
+            defaultValue = 0L,
+        )
+    val testModeActive = TestMode.isActive(testModeUntil)
+    val testModeDescription =
+        when {
+            !testModeActive -> stringResource(R.string.resona_test_mode_description)
+            testModeUntil == TestMode.FOREVER -> stringResource(R.string.resona_test_mode_active_manual)
+            else ->
+                stringResource(
+                    R.string.resona_test_mode_active_until,
+                    DateFormat.getTimeFormat(LocalContext.current).format(Date(testModeUntil)),
+                )
+        }
 
     val playerConnection = LocalPlayerConnection.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -133,6 +155,18 @@ fun DebugSettings(navController: NavController) {
 
             item(key = "experimental_features", contentType = "preferences") {
                 PreferenceGroup(title = stringResource(R.string.experimental_features)) {
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.resona_test_mode)) },
+                            description = testModeDescription,
+                            icon = { Icon(painterResource(R.drawable.history), null) },
+                            checked = testModeActive,
+                            onCheckedChange = { enabled ->
+                                onTestModeUntilChange(if (enabled) TestMode.FOREVER else 0L)
+                            },
+                        )
+                    }
+
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.show_discord_debug_ui)) },
