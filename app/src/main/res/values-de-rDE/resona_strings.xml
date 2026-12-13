@@ -691,4 +691,17 @@
     <string name="resona_autoeq_not_now">Nicht jetzt</string>
     <string name="resona_autoeq_never">Nie für dieses Gerät</string>
     <string name="resona_autoeq_credit">Profile: AutoEq von Jaakko Pasanen (MIT)</string>
+    <string name="resona_live_lyrics_group">Lyrics außerhalb der App</string>
+    <string name="resona_lock_screen_lyrics">Lyrics auf dem Sperrbildschirm</string>
+    <string name="resona_lock_screen_lyrics_desc">Während Musik läuft: aktuelle Zeile mit Wort-Hervorhebung und Steuerung bei gesperrtem Bildschirm</string>
+    <string name="resona_lock_screen_lyrics_permission">Braucht „Vollbild-Benachrichtigungen“ für Resona – tippen zum Erlauben</string>
+    <string name="resona_floating_lyrics">Schwebende Lyrics</string>
+    <string name="resona_floating_lyrics_desc">Aktuelle und nächste Zeile über anderen Apps. Ziehen verschiebt, Tippen öffnet Resona, seitlich Wischen blendet sie bis zum nächsten Song aus</string>
+    <string name="resona_floating_lyrics_permission">Braucht „Über anderen Apps einblenden“ – tippen zum Erlauben</string>
+    <string name="resona_floating_lyrics_size">Größe der schwebenden Lyrics</string>
+    <string name="resona_floating_lyrics_opacity">Deckkraft der schwebenden Lyrics</string>
+    <string name="resona_live_lyrics_swipe_hint">Nach oben wischen zum Schließen</string>
+    <string name="resona_live_lyrics_previous">Zurück</string>
+    <string name="resona_live_lyrics_next">Weiter</string>
+    <string name="resona_live_lyrics_pause">Pause</string>
 </resources>

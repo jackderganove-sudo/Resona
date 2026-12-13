@@ -1380,6 +1380,7 @@ class MusicService :
                     sleepTimer = SleepTimer(scope, this, this@MusicService)
                     addListener(sleepTimer)
                 }
+        setUpResonaLiveLyrics()
         crossfadeHandler =
             CrossfadeHandler(
                 scope = { scope },
@@ -1612,7 +1613,13 @@ class MusicService :
 
         combine(
             currentMediaMetadata.distinctUntilChangedBy { it?.id },
-            dataStore.data.map { it[ShowLyricsKey] ?: false }.distinctUntilChanged(),
+            // Round 16: lyrics outside the app (lock screen, floating bar) need them loaded too.
+            dataStore.data
+                .map {
+                    (it[ShowLyricsKey] ?: false) ||
+                        (it[moe.rukamori.archivetune.resona.livelyrics.ResonaFloatingLyricsKey] ?: false) ||
+                        (it[moe.rukamori.archivetune.resona.livelyrics.ResonaLockScreenLyricsKey] ?: false)
+                }.distinctUntilChanged(),
         ) { mediaMetadata, showLyrics ->
             mediaMetadata to showLyrics
         }.collectLatest(ioScope) { (mediaMetadata, showLyrics) ->
@@ -9358,8 +9365,57 @@ class MusicService :
         }
     }
 
+    // Resona round 16: lyrics outside the app (lock screen, floating lyrics).
+    private var resonaFloatingLyrics: moe.rukamori.archivetune.resona.livelyrics.FloatingLyrics? = null
+    private var resonaScreenOffReceiver: android.content.BroadcastReceiver? = null
+
+    private fun setUpResonaLiveLyrics() {
+        val live = moe.rukamori.archivetune.resona.livelyrics.ResonaLiveLyrics
+        live.attach(scope, player, currentMediaMetadata.map { it?.id }, database::lyrics)
+        live.controls = { control ->
+            android.util.Log.i("ResonaLiveLyrics", "control $control")
+            when (control) {
+                moe.rukamori.archivetune.resona.livelyrics.ResonaLiveLyrics.Control.PLAY_PAUSE ->
+                    if (player.isPlaying) player.pause() else player.play()
+                moe.rukamori.archivetune.resona.livelyrics.ResonaLiveLyrics.Control.PREVIOUS -> player.seekToPrevious()
+                moe.rukamori.archivetune.resona.livelyrics.ResonaLiveLyrics.Control.NEXT -> player.seekToNext()
+            }
+        }
+        player.addListener(
+            object : Player.Listener {
+                override fun onEvents(
+                    player: Player,
+                    events: Player.Events,
+                ) {
+                    live.wakeUp()
+                }
+            },
+        )
+        resonaFloatingLyrics =
+            moe.rukamori.archivetune.resona.livelyrics.FloatingLyrics(this, scope).also { it.start() }
+        val receiver =
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    if (intent.action != Intent.ACTION_SCREEN_OFF || !player.isPlaying || live.lines.value.isEmpty()) return
+                    val enabled =
+                        dataStore.get(moe.rukamori.archivetune.resona.livelyrics.ResonaLockScreenLyricsKey, false)
+                    if (enabled) moe.rukamori.archivetune.resona.livelyrics.LockScreenLyrics.onScreenOff(this@MusicService)
+                }
+            }
+        registerReceiver(receiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+        resonaScreenOffReceiver = receiver
+    }
+
     override fun onDestroy() {
         isServiceDestroyed = true
+        resonaScreenOffReceiver?.let { runCatching { unregisterReceiver(it) } }
+        resonaScreenOffReceiver = null
+        resonaFloatingLyrics?.stop()
+        resonaFloatingLyrics = null
+        moe.rukamori.archivetune.resona.livelyrics.ResonaLiveLyrics.detach()
         moe.rukamori.archivetune.resona.ResonaBassMeter.positionProvider = null
         persistentQueueRestoreJob?.cancel()
         persistentQueueRestoreJob = null

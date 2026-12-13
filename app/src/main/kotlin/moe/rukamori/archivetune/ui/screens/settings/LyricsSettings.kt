@@ -104,6 +104,7 @@ import moe.rukamori.archivetune.ui.component.MultiSelectListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.resona.livelyrics.liveLyricsItems
 import moe.rukamori.archivetune.ui.component.TextFieldDialog
 import moe.rukamori.archivetune.ui.component.formatLyricsSyncOffset
 import moe.rukamori.archivetune.ui.utils.backToMain
@@ -616,6 +617,11 @@ fun LyricsSettings(
             }
         }
 
+
+        // Resona round 16: lock-screen and floating lyrics.
+        PreferenceGroup(title = stringResource(R.string.resona_live_lyrics_group)) {
+            liveLyricsItems()
+        }
 
         PreferenceGroup(title = stringResource(R.string.cache)) {
             item {

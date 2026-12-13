@@ -10,7 +10,7 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 | 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad-Video im Simulator-Lauf von Punkt 1 |
 | 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | Release iPad v0.8.33 (alle UI-Tests grün) |
 | 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
-| 3 | Lyrics außerhalb der App | offen |
+| 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) folgt |
 
 ## 0. Reste aus Runde 15
 
@@ -164,3 +164,66 @@ berechnete Kurve (±3 dB).
   den vorherigen Zustand wieder her. **Offen:** die Frage beim Verbinden mit echten
   Bluetooth-Kopfhörern – beim Test war kein Kopfhörer verbunden (Erkennung des Namens
   ist per Unit-Test abgedeckt).
+
+### Nebenbei gefunden: Einstellungen gingen bei jedem App-Start verloren (Android)
+Die Schema-Migration aus ArchiveTune (seit dem Merge in Runde 13) löschte beim Öffnen des
+DataStore jeden Schlüssel, der nicht in `PreferenceKeys.kt` deklariert ist. Betroffen
+waren alle Resona-Einstellungen, die woanders definiert sind: **EQ pro Ausgabegerät**
+(`resonaOutputEq` – nach jedem Start aus dem globalen EQ neu angelegt, eigene Kurven je
+Gerät also weg), Play/Pause-Überblendung, Smart Downloads und die neuen
+Live-Lyrics-Schalter. Aufgefallen auf dem Pixel: „Schwebende Lyrics“ war nach einem
+Neustart wieder aus. Jetzt werden nur deklarierte Schlüssel mit falschem Typ umgewandelt,
+unbekannte bleiben. Zwei Unit-Tests; auf dem Pixel geprüft (Schalter übersteht Update und
+zwei Neustarts). Schon verlorene Werte lassen sich nicht zurückholen – die Sicherungen
+vom 13.12. haben denselben Stand.
+
+## 3. Lyrics außerhalb der App
+
+### Android
+- **Gemeinsamer Takt:** `ResonaLiveLyrics` (im MusicService) rechnet aktuelle Zeile,
+  Wort und nächste Zeile nur, solange eine Ansicht sie anfordert, und schläft bis zum
+  nächsten Zeilen-/Wortwechsel (Player-Ereignisse wecken sofort). Liest dieselben Formate
+  wie der Lyrics-Bildschirm: TTML (BetterLyrics/AMLL, mit Wortzeiten) und LRC; ohne
+  Wortzeiten schätzt es wie in Runde 15. Ist eine der beiden Ansichten an, lädt die App
+  die Lyrics beim Songwechsel, auch ohne geöffneten Lyrics-Bildschirm.
+- **Sperrbildschirm** (Einstellungen → Songtext → „Lyrics außerhalb der App“, aus als
+  Standard): beim Ausschalten des Bildschirms, nur während Musik läuft und es synchrone
+  Lyrics gibt, eine Ansicht über der Sperre (`showWhenLocked`): aktuelle Zeile mit
+  Wort-Hervorhebung, nächste Zeile, Zurück/Pause/Weiter, nach oben wischen schließt.
+  Schließt sich beim Entsperren, nach 60 s Pause und wenn der Song keine Lyrics hat.
+  Start über eine Vollbild-Benachrichtigung (lautloser Kanal). **Bitte nicht stören**
+  unterdrückt solche Benachrichtigungen bei ausgeschaltetem Bildschirm – dann versucht
+  die App zusätzlich einen direkten Start; Android erlaubt den nur, wenn „Über anderen
+  Apps einblenden“ erlaubt ist (sonst bleibt bei Bitte nicht stören die normale Sperre).
+  Zuerst kam die Ansicht gar nicht: `setSilent()` packt die Benachrichtigung in eine
+  Gruppe „nur Zusammenfassung meldet sich“, SystemUI verwirft dann die Vollbild-Absicht.
+- **Zeile in der Medien-Benachrichtigung: nicht umgesetzt.** Ab Android 13 zeigt die
+  Medien-Benachrichtigung nur die Metadaten der MediaSession; eine Zeile dort hieße, den
+  Titel pro Zeile zu ändern – das sähen auch Auto, Bluetooth-Anzeige und Uhr.
+- **Schwebende Lyrics:** kleine Leiste über anderen Apps mit aktueller und nächster Zeile;
+  ziehen verschiebt (Position bleibt), Tippen öffnet Resona, seitlich wischen blendet sie
+  bis zum nächsten Song aus, Größe 80–160 % und Deckkraft 30–100 % einstellbar. Nur
+  während Musik läuft, Resona nicht im Vordergrund ist und der Bildschirm entsperrt ist.
+  Braucht „Über anderen Apps einblenden“ (Schalter führt in die Systemeinstellung).
+  Hinweis zum Testen: Die System-Einstellungen blenden fremde Overlays absichtlich aus.
+- **Akku (Pixel, Musik läuft, je 30 s):**
+
+  | Ansicht | Bilder | App-CPU |
+  |---|---|---|
+  | schwebende Leiste, zuerst (200-ms-Farbübergang je Wort) | 1294 | – |
+  | schwebende Leiste, jetzt (ein Bild pro Wort-/Zeilenwechsel) | 55 | 6,8 s |
+  | ohne Leiste | 0 | 5,9–7,6 s |
+  | Sperrbildschirm, zuerst (320-ms-Übergang je Zeile, 120 Hz) | 462 | – |
+  | Sperrbildschirm, jetzt | 33–37 | 6,9 s |
+  | normale Sperre, Bildschirm an | – | 7,6 s |
+
+  Der Unterschied liegt in der Streuung der Wiedergabe (Streamen/Dekodieren); messbar ist
+  nur die Zahl der Bilder. Die schwebende Leiste ruht bei gesperrtem oder ausgeschaltetem
+  Bildschirm ganz. Der Sperrbildschirm ist schwarz (auf OLED sparsamer als ein
+  Hintergrundbild).
+- **Tests:** 5 Unit-Tests (Zeilen/Wörter, Instrumental-Lücken, Schlafzeit, TTML aus dem
+  Cache, LRC). Pixel: Leiste erscheint über dem Taschenrechner, Ziehen, Wegwischen,
+  kommt beim nächsten Song wieder, Tippen öffnet den Player; Sperrbildschirm bei Bitte
+  nicht stören, Pause/Weiter/Zurück, Wischen schließt. Alle Test-Einstellungen danach
+  zurückgesetzt (Schalter aus, Overlay-Erlaubnis wieder Standard).
+

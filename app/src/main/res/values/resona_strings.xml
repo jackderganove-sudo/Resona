@@ -218,4 +218,17 @@
     <string name="resona_autoeq_not_now">Not now</string>
     <string name="resona_autoeq_never">Never for this device</string>
     <string name="resona_autoeq_credit">Profiles: AutoEq by Jaakko Pasanen (MIT)</string>
+    <string name="resona_live_lyrics_group">Lyrics outside the app</string>
+    <string name="resona_lock_screen_lyrics">Lyrics on the lock screen</string>
+    <string name="resona_lock_screen_lyrics_desc">While music plays: current line with word highlight and controls when the screen is locked</string>
+    <string name="resona_lock_screen_lyrics_permission">Needs “Full-screen notifications” for Resona – tap to allow</string>
+    <string name="resona_floating_lyrics">Floating lyrics</string>
+    <string name="resona_floating_lyrics_desc">Current and next line over other apps. Drag to move, tap opens Resona, swipe sideways hides it until the next song</string>
+    <string name="resona_floating_lyrics_permission">Needs “Display over other apps” – tap to allow</string>
+    <string name="resona_floating_lyrics_size">Floating lyrics size</string>
+    <string name="resona_floating_lyrics_opacity">Floating lyrics opacity</string>
+    <string name="resona_live_lyrics_swipe_hint">Swipe up to close</string>
+    <string name="resona_live_lyrics_previous">Previous</string>
+    <string name="resona_live_lyrics_next">Next</string>
+    <string name="resona_live_lyrics_pause">Pause</string>
 </resources>
