@@ -209,6 +209,7 @@ else
     done
     kill -INT $PULSE_VIDEO_PID 2>/dev/null; wait $PULSE_VIDEO_PID 2>/dev/null || true
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    cp "$DATA/Documents/crossfade-pulse".levels "$OUT/pulse/" 2>/dev/null || true
     cp "$DATA/Documents/crossfade-pulse".kicks "$DATA/Documents/crossfade-pulse".done "$OUT/pulse/" 2>/dev/null \
         || echo "no result for the pulse case" | tee -a "$OUT/crossfade/summary.md"
     # Round 16: the Rise/Filter sweep filter through MPVKit's own libavfilter.

@@ -288,10 +288,17 @@ enum BassPulseVideoCase {
         try? kicks.map { String(format: "%.3f", $0) }.joined(separator: "\n")
             .write(to: documents.appendingPathComponent("crossfade-pulse.kicks"), atomically: true, encoding: .utf8)
         // Timeline decode + 25 s of playback.
+        // Also sample the pulse level the background reads (media time, level), so the run
+        // shows directly whether the level peaks on the kicks.
+        var samples: [String] = []
         let start = CACurrentMediaTime()
         while CACurrentMediaTime() - start < 32 {
-            try? await Task.sleep(for: .milliseconds(200))
+            let now = PlaybackClock.shared.now()
+            samples.append(String(format: "%.3f %.3f", now, BassPulse.shared.level(for: "pulse-kicks", at: now)))
+            try? await Task.sleep(for: .milliseconds(20))
         }
+        try? samples.joined(separator: "\n")
+            .write(to: documents.appendingPathComponent("crossfade-pulse.levels"), atomically: true, encoding: .utf8)
         let ready = BassPulse.shared.timeline(for: "pulse-kicks") != nil
         log.info("XFTEST done case=pulse timeline=\(ready) pulse=\(settings.playerBassPulse) style=\(settings.playerBackgroundStyle.effective) playing=\(NowPlaying.shared.isPlaying) lowPower=\(ProcessInfo.processInfo.isLowPowerModeEnabled)")
         try? "timeline=\(ready)\n".write(to: documents.appendingPathComponent("crossfade-pulse.done"), atomically: true, encoding: .utf8)
