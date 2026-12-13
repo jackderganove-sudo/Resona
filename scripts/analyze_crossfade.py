@@ -265,7 +265,12 @@ def analyze(case_dir: Path, out: Path, case: str):
         if resume is not None:
             k = int((resume + 1.0) / WINDOW)
             checks["audio_after_resume"] = bool(k < len(rms_db) and rms_db[k] > SILENCE_DB)
-        checks["no_gap_outside_pause"] = not real_gaps
+        # The pause itself is a gap: only gaps that do not overlap pause → resume (+0.3 s
+        # fade-in) count. Before, the check counted the pause and was always red.
+        paused = next((t for t, n in events if n == "pause"), None)
+        outside = [g for g in real_gaps
+                   if paused is None or resume is None or g[1] < paused or g[0] > resume + 0.3]
+        checks["no_gap_outside_pause"] = not outside
         checks["no_unexpected_jump"] = not jumps
     elif case == "off":
         checks["no_overlap"] = result.get("overlap_seconds", 0) == 0

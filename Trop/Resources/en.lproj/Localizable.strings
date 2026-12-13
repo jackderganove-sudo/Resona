@@ -283,6 +283,7 @@
 "Downloads" = "Downloads";
 "Downloads and offline storage" = "Downloads and offline storage";
 "Drag to reorder providers" = "Drag to reorder providers";
+"Drop" = "Drop";
 "Duplicates" = "Duplicates";
 "Duration" = "Duration";
 "Dynamic color" = "Dynamic color";
@@ -875,6 +876,7 @@
 "TTML, often word-synced" = "TTML, often word-synced";
 "Tap" = "Tap";
 "Tap along with the song" = "Tap along with the song";
+"Tap to jump to the drop, touch and hold for more options" = "Tap to jump to the drop, touch and hold for more options";
 "Tap when each word starts; the next line follows on its own. Tap a word to continue from there." = "Tap when each word starts; the next line follows on its own. Tap a word to continue from there.";
 "Tap: line starts" = "Tap: line starts";
 "Tap: word starts" = "Tap: word starts";

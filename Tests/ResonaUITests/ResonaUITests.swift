@@ -124,7 +124,7 @@ final class ResonaUITests: XCTestCase {
                 guard tap("miniplayer", timeout: 25) else { return }
             }
             sleep(2)
-            let window = app.windows.firstMatch.frame
+            let window = mainWindow().frame
             let disc = element("player.immersive.disc")
             guard disc.waitForExistence(timeout: 6) else {
                 snap("\(name)-missing-disc")
@@ -272,16 +272,17 @@ final class ResonaUITests: XCTestCase {
             }
             sleep(2)
             snap("lyrics")   // shown in the app; not embedded in docs/
-            let window = app.windows.firstMatch
+            let window = mainWindow()
             // ✕ / ⋯ hidden by default; a tap on the header shows them.
             XCTAssertNil(visibleButton("lyrics.close", attempts: 1), "[\(prefix)] close button hidden by default")
-            let headerX: CGFloat = prefix == "landscape" ? 0.72 : 0.3
-            window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: 0.075)).tap()
+            // On the header bar itself (portrait: song bar, landscape: the row of the hidden
+            // ✕ / ⋯): lower down a tap can land on a lyric line, which seeks instead.
+            let headerX = lyricsHeaderPoint.dx, headerY = lyricsHeaderPoint.dy
+            window.coordinate(withNormalizedOffset: lyricsHeaderPoint).tap()
             XCTAssertNotNil(visibleButton("lyrics.close", attempts: 2), "[\(prefix)] close button appears after a tap")
             snap("lyrics-buttons-shown")
-            let x: CGFloat = prefix == "landscape" ? 0.72 : 0.3
-            let start = window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.075))
-            start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.75)))
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: headerY))
+            start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: headerX, dy: 0.75)))
             sleep(2)
             snap("lyrics-after-swipe")
             if !app.buttons["player.pill.list.bullet"].waitForExistence(timeout: 4) {
@@ -323,8 +324,10 @@ final class ResonaUITests: XCTestCase {
         }
         // Context menu entries show up as buttons or menu items depending on the iOS version.
         func menuItem(_ labels: [String]) -> XCUIElement {
-            app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND (elementType == %d OR elementType == %d)",
-                                                                labels, XCUIElement.ElementType.button.rawValue,
+            // Never the bolt button itself: it once had the same label as its menu entry,
+            // so "the menu is open" was true without a menu and the tap only closed it.
+            app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND identifier != %@ AND (elementType == %d OR elementType == %d)",
+                                                                labels, "player.toggle.bolt.fill", XCUIElement.ElementType.button.rawValue,
                                                                 XCUIElement.ElementType.menuItem.rawValue)).firstMatch
         }
         /// Long press until the menu is there (the first press is sometimes taken as a tap).
@@ -366,8 +369,9 @@ final class ResonaUITests: XCTestCase {
         XCTAssertTrue(jumpAgain.exists)
         jumpAgain.tap()
         sleep(1)
-        snap("drop-jumped")
+        // Read before the screenshot, like the second reading: snap() takes a while.
         let first = elapsedSeconds()
+        snap("drop-jumped")
         sleep(5)
         let secondJump = openMenu(expecting: jump)
         if secondJump.exists { secondJump.tap() }
@@ -384,11 +388,13 @@ final class ResonaUITests: XCTestCase {
     /// A context menu that stays up (hit point {-1,-1}) swallowed the next taps:
     /// the lyrics pill did nothing after the drop menu. Tap empty space first.
     private func dismissLeftoverMenu() {
-        let item = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@",
+        // Not the bolt button (same label as the menu entry until round 16): finding it made
+        // this tap the top edge every time, which collapsed the player in portrait.
+        let item = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND identifier != %@",
             ["Zum Drop springen", "Jump to the drop", "Meistgehört-Kurve ausblenden", "Hide most-replayed curve",
-             "Meistgehört-Kurve anzeigen", "Show most-replayed curve"])).firstMatch
+             "Meistgehört-Kurve anzeigen", "Show most-replayed curve"], "player.toggle.bolt.fill")).firstMatch
         if item.exists {
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+            mainWindow().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
             sleep(1)
         }
     }
@@ -397,11 +403,20 @@ final class ResonaUITests: XCTestCase {
     /// The elapsed time is the leftmost "m:ss" label (the right one can show the
     /// remaining time: 4:03 left of 5:00 was once read as "jumped to 243 s").
     private func elapsedSeconds() -> Int? {
-        let labels = app.staticTexts.allElementsBoundByIndex.compactMap { element -> (x: CGFloat, seconds: Int)? in
-            let parts = element.label.split(separator: ":")
-            guard parts.count == 2, let m = Int(parts[0]), m >= 0, let s = Int(parts[1]), parts[1].count == 2 else { return nil }
-            return (element.frame.minX, m * 60 + s)
+        // One snapshot of the whole tree: reading labels element by element failed when a
+        // time label re-rendered in between ("No matches found for Element at index …").
+        guard let root = try? app.snapshot() else { return nil }
+        var labels: [(x: CGFloat, seconds: Int)] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if node.elementType == .staticText {
+                let parts = node.label.split(separator: ":")
+                if parts.count == 2, let m = Int(parts[0]), m >= 0, let s = Int(parts[1]), parts[1].count == 2 {
+                    labels.append((node.frame.minX, m * 60 + s))
+                }
+            }
+            node.children.forEach(walk)
         }
+        walk(root)
         return labels.min(by: { $0.x < $1.x })?.seconds
     }
 
@@ -414,7 +429,7 @@ final class ResonaUITests: XCTestCase {
             if chevron.exists, chevron.isHittable {
                 chevron.tap()
             } else {
-                let window = app.windows.firstMatch
+                let window = mainWindow()
                 window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
                     .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
             }
@@ -507,13 +522,46 @@ final class ResonaUITests: XCTestCase {
         }
     }
 
-    /// First hittable button with this id, polling once per second.
+    /// A free spot on the lyrics header (portrait: song bar, landscape: the row of the
+    /// hidden ✕ / ⋯). Lower down a tap can land on a lyric line, which seeks instead.
+    private var lyricsHeaderPoint: CGVector {
+        prefix == "landscape" ? CGVector(dx: 0.72, dy: 0.045) : CGVector(dx: 0.5, dy: 0.035)
+    }
+
+    /// The app's full-screen window. Not windows.firstMatch: with lyrics in Picture in
+    /// Picture prepared, a 0×0 window can come first and coordinates would end up at (0, 0).
+    private func mainWindow() -> XCUIElement {
+        guard let root = try? app.snapshot() else { return app.windows.firstMatch }
+        let windows = root.children.filter { $0.elementType == .window }
+        guard let index = windows.indices.max(by: {
+            windows[$0].frame.width * windows[$0].frame.height < windows[$1].frame.width * windows[$1].frame.height
+        }) else { return app.windows.firstMatch }
+        return app.windows.element(boundBy: index)
+    }
+
+    /// First visible button with this id, polling once per second. Hidden ✕ / ⋯ are
+    /// disabled, so "enabled in one snapshot with a frame on screen" is enough;
+    /// isHittable on an element that is fading or gone fails the whole test instead of
+    /// returning false ("Activation point invalid").
     private func visibleButton(_ identifier: String, attempts: Int) -> XCUIElement? {
         for attempt in 0..<attempts {
             if attempt > 0 { sleep(1) }
-            if let button = app.buttons.matching(identifier: identifier).allElementsBoundByIndex
-                .first(where: { $0.exists && $0.isHittable }) {
-                return button
+            guard let root = try? app.snapshot() else { continue }
+            let screen = root.children.filter { $0.elementType == .window }
+                .map(\.frame).max(by: { $0.width * $0.height < $1.width * $1.height }) ?? root.frame
+            var frames: [CGRect] = []
+            func walk(_ node: XCUIElementSnapshot) {
+                // Invisible ✕ / ⋯ are disabled (accessibilityHidden alone did not hide them here).
+                if node.elementType == .button, node.identifier == identifier {
+                    frames.append(node.isEnabled ? node.frame : .zero)
+                }
+                node.children.forEach(walk)
+            }
+            walk(root)
+            if let index = frames.firstIndex(where: {
+                $0.width > 1 && $0.height > 1 && screen.contains(CGPoint(x: $0.midX, y: $0.midY))
+            }) {
+                return app.buttons.matching(identifier: identifier).element(boundBy: index)
             }
         }
         return nil
@@ -555,7 +603,7 @@ final class ResonaUITests: XCTestCase {
                     // Several layouts may carry the id; take the visible one.
                     // Buttons only: a query over every element type times out
                     // in the animated lyrics view.
-                    let candidates = app.buttons.matching(identifier: id).allElementsBoundByIndex
+                    let candidates = app.buttons.matching(identifier: id).count
                     if let button = visibleButton(id, attempts: 3) {
                         let frame = button.frame
                         XCTContext.runActivity(named: "tap \(id) at \(Int(frame.midX)),\(Int(frame.midY)) (attempt \(attempt))") { _ in
@@ -572,21 +620,20 @@ final class ResonaUITests: XCTestCase {
                             snap("after-close-swipe")
                             if visibleButton(id, attempts: 1) == nil { return }
                         }
-                    } else if !candidates.isEmpty {
-                        XCTContext.runActivity(named: "\(id): \(candidates.count) found, none hittable") { _ in }
+                    } else if candidates > 0 {
+                        XCTContext.runActivity(named: "\(id): \(candidates) found, none visible") { _ in }
                     }
                 }
                 // ✕ / ⋯ of the lyrics only appear after a tap on a free
                 // area (header / top bar, not a lyric line): tap, retry.
-                let x: CGFloat = prefix == "landscape" ? 0.72 : 0.3
-                app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.075)).tap()
+                mainWindow().coordinate(withNormalizedOffset: lyricsHeaderPoint).tap()
                 sleep(1)
             }
             XCTContext.runActivity(named: "fallback: escape / swipe") { _ in
                 app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
                 sleep(1)
                 if element("player.collapse").isHittable { return }
-                let window = app.windows.firstMatch
+                let window = mainWindow()
                 window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
                     .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
                 sleep(1)
@@ -602,13 +649,13 @@ final class ResonaUITests: XCTestCase {
         let system = app.navigationBars.buttons.firstMatch
         if system.exists, system.isHittable { system.tap(); return }
         // Edge swipe.
-        let window = app.windows.firstMatch
+        let window = mainWindow()
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
     }
 
     private func scrollDown() {
-        let window = app.windows.firstMatch
+        let window = mainWindow()
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
             .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
         sleep(1)

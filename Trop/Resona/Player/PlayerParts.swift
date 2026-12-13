@@ -57,6 +57,17 @@ struct PlayerBackground: View {
                     mesh(colors: blended(at: date), time: date.timeIntervalSinceReferenceDate)
                         // Round 15: bass pulse swells the gradient slightly (like Android's blobs).
                         .scaleEffect(1 + 0.05 * bassPulse(pulsing))
+                        #if DEBUG
+                        // Pulse video test: flips every 0.25 s of media time (maps video → song position).
+                        .overlay(alignment: .topLeading) {
+                            if TestMode.crossfadeCase == "pulse" {
+                                Rectangle()
+                                    .fill(Int(PlaybackClock.shared.now() * 4) % 2 == 0 ? Color.black : Color.white)
+                                    .frame(width: 60, height: 60)
+                                    .ignoresSafeArea()
+                            }
+                        }
+                        #endif
                 }
             } else {
                 mesh(colors: target, time: 0)
@@ -121,6 +132,7 @@ struct PlayerBackground: View {
         // Round 15: bass pulse — decode the song once more, silently, for its bass timeline.
         .task(id: "\(np.videoId ?? "")|\(pulsing)") {
             guard pulsing, let videoId = np.videoId else { return }
+            Log.player.info("PULSE wanted for \(videoId)")
             PlaybackClock.shared.retain()
             defer {
                 PlaybackClock.shared.release()
@@ -389,7 +401,11 @@ struct PlayerDropButton: View {
             jump()
         }
         .menuOrder(.fixed)
-        .accessibilityLabel(Text("Jump to the drop"))
+        // Own label: with "Jump to the drop" the button had the same name as its menu
+        // entry, so VoiceOver and UI tests could not tell them apart (a tap meant for
+        // the open menu hit the button behind it and only closed the menu).
+        .accessibilityLabel(Text("Drop"))
+        .accessibilityHint(Text("Tap to jump to the drop, touch and hold for more options"))
         .accessibilityIdentifier("player.toggle.bolt.fill")
     }
 }

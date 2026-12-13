@@ -158,9 +158,9 @@ final class CrossfadeEngine {
             let nowTime = CACurrentMediaTime()
             if nowTime - lastEffectUpdate >= 0.05 {
                 lastEffectUpdate = nowTime
-                if let filter = frame.outgoingFilter { player.updateCrossfadeFilter(hertz: filter.hertz, onInstance: old) }
+                if let filter = frame.outgoingFilter { player.updateCrossfadeFilter(filter, onInstance: old) }
                 if let filter = frame.incomingFilter, let incoming = self.incomingFiltered {
-                    player.updateCrossfadeFilter(hertz: filter.hertz, onInstance: incoming)
+                    player.updateCrossfadeFilter(filter, onInstance: incoming)
                 }
                 if style == .tape { player.setTapeSpeed(frame.outgoingSpeed * TempoPitch.shared.tempo, onInstance: old) }
             }
