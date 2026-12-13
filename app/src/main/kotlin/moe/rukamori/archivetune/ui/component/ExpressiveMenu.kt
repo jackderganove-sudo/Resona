@@ -75,6 +75,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -689,7 +690,11 @@ internal sealed interface MenuRowSpec {
 
 @Stable
 class MenuSectionScope internal constructor() {
-    internal val rows = mutableListOf<MenuRowSpec>()
+    // Resona: snapshot state on purpose. When only the content lambda restarts (e.g. the
+    // download state arrives after the first frame), its new rows land here; the write
+    // invalidates MenuSection, which then rebuilds all rows with a fresh scope. With a plain
+    // list the row kept its first title/onClick ("Herunterladen" on a finished download).
+    internal val rows = mutableStateListOf<MenuRowSpec>()
 
     fun action(
         title: String,
