@@ -175,7 +175,9 @@ final class BassPulse: @unchecked Sendable {
             ("ao", "pcm"), ("ao-pcm-file", file.path), ("ao-pcm-waveheader", "no"),
             ("audio-channels", "mono"), ("audio-samplerate", String(BassTimeline.sampleRate)),
             ("audio-format", "s16"), ("cache", "yes"), ("keep-open", "no"),
-            ("msg-level", "all=error"), ("idle", "no"), ("length", String(Int(maxSeconds)))
+            // idle=once, not no: with libmpv the core quits if the playlist is still empty
+            // when it first looks (race with loadfile) - no audio, only MPV_EVENT_SHUTDOWN.
+            ("msg-level", "all=error"), ("idle", "once"), ("length", String(Int(maxSeconds)))
         ]
         for (name, value) in options { mpv_set_option_string(mpv, name, value) }
         guard mpv_initialize(mpv) >= 0 else {

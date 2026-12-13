@@ -194,7 +194,9 @@ enum CrossfadeFilterProbe {
             ("vo", "null"), ("vid", "no"), ("audio-display", "no"),
             ("ao", "pcm"), ("ao-pcm-file", file.path), ("ao-pcm-waveheader", "no"),
             ("audio-channels", "mono"), ("audio-samplerate", "48000"), ("audio-format", "s16"),
-            ("keep-open", "no"), ("idle", "no"), ("msg-level", "all=warn")
+            // idle=once, not no: with libmpv the core quits if the playlist is still empty
+            // when it first looks (race with loadfile) - no audio, only MPV_EVENT_SHUTDOWN.
+            ("keep-open", "no"), ("idle", "once"), ("msg-level", "all=warn")
         ]
         if let filter { options.append(("af", filter.mpvFilterSpec)) }
         if command != nil { options.append(("pause", "yes")) }
