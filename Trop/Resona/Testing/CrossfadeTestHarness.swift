@@ -33,6 +33,10 @@ enum CrossfadeTestHarness {
     private static func run(_ testCase: String) async {
         let log = Log.player
         log.info("XFTEST start case=\(testCase)")
+        if testCase == "pip" {
+            await LyricsPiPCase.run()
+            return
+        }
         if testCase == "pulse" {
             await BassPulseVideoCase.run()
             return
@@ -336,6 +340,60 @@ enum BassPulseVideoCase {
         samples.withUnsafeBytes { data.append(contentsOf: $0) }
         try? data.write(to: url)
         return kicks
+    }
+}
+/// Round 16: lyrics in Picture in Picture. Plays a placeholder song (invented lyrics,
+/// 4 s per line), starts PiP and counts rendered frames and CPU time for 20 s — the
+/// renderer should draw once per line/word change, not per screen frame.
+/// Writes Documents/crossfade-pip.txt and a sample frame crossfade-pip.png.
+@MainActor
+enum LyricsPiPCase {
+    static func run() async {
+        let log = Log.player
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        var report: [String] = ["## Lyrics PiP", "", "supported: \(LyricsPiP.isSupported)"]
+        try? await Task.sleep(for: .seconds(3))
+        let song = SongItem(videoId: "uitest-1", title: "Testtitel 01", artists: [YTArtist(name: "Testband", id: nil)],
+                            duration: 180, thumbnailUrl: nil, isExplicit: false, musicVideoType: nil)
+        PlaybackQueue.play([song], startIndex: 0, log: log, context: "PIPTEST")
+        for _ in 0..<100 where !(NowPlaying.shared.isPlaying && PlayerController.shared.currentTime > 0.5) {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        let pip = LyricsPiP.shared
+        for _ in 0..<50 where !pip.isPossible { try? await Task.sleep(for: .milliseconds(100)) }
+        report.append("possible: \(pip.isPossible)")
+        pip.start()
+        for _ in 0..<50 where !pip.isActive { try? await Task.sleep(for: .milliseconds(100)) }
+        report.append("active after start: \(pip.isActive)")
+        let cpuBefore = cpuSeconds()
+        let framesBefore = pip.framesRendered
+        try? await Task.sleep(for: .seconds(20))
+        let frames = pip.framesRendered - framesBefore
+        let cpu = cpuSeconds() - cpuBefore
+        report.append(String(format: "frames in 20 s: %d (%.1f/s; a frame loop would be 1200)", frames, Double(frames) / 20))
+        report.append(String(format: "app CPU time in 20 s: %.2f s (%.1f %% of one core, whole app incl. mpv)", cpu, cpu / 20 * 100))
+        pip.stop()
+        // Baseline afterwards (warm, song already buffered): the same playback for 20 s without PiP.
+        try? await Task.sleep(for: .seconds(2))
+        let baseStart = cpuSeconds()
+        try? await Task.sleep(for: .seconds(20))
+        let baseline = cpuSeconds() - baseStart
+        report.append(String(format: "app CPU time in 20 s without PiP (afterwards): %.2f s (%.1f %% of one core)", baseline, baseline / 20 * 100))
+        // Sample frame of the current state (placeholder lyrics, CI artifact only — never in docs/).
+        let lines = LiveLyricsTimeline.build(await LyricsService.shared.currentLines(videoId: "uitest-1"))
+        let state = LiveLyricsTimeline.state(lines, time: PlaybackClock.shared.now())
+        let image = LyricsPiPRenderer.image(state: state, title: "Testtitel 01", artist: "Testband")
+        try? image.pngData()?.write(to: documents.appendingPathComponent("crossfade-pip.png"))
+        report.append("lines: \(lines.count), estimated words in line 1: \(lines.first?.words.count ?? 0)")
+        try? report.joined(separator: "\n").write(to: documents.appendingPathComponent("crossfade-pip.txt"), atomically: true, encoding: .utf8)
+        try? "done".write(to: documents.appendingPathComponent("crossfade-pip.done"), atomically: true, encoding: .utf8)
+        log.info("XFTEST done case=pip")
+    }
+
+    private static func cpuSeconds() -> Double {
+        var usage = rusage()
+        getrusage(RUSAGE_SELF, &usage)
+        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
     }
 }
 #endif

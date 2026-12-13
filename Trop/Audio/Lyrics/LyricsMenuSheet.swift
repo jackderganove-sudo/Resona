@@ -56,6 +56,10 @@ struct LyricsMenuSheet: View {
                         Divider()
                         tempoRow
                         Divider()
+                        if LyricsPiP.isSupported {
+                            pipRow
+                            Divider()
+                        }
                         Toggle(isOn: $settings.showIntervalIndicator) {
                             HStack(spacing: 14) {
                                 Image(systemName: "text.quote")
@@ -346,6 +350,30 @@ struct LyricsMenuSheet: View {
         .buttonStyle(.expressive(scale: 0.85))
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(Text(delta > 0 ? "Tempo +0.01" : "Tempo −0.01"))
+    }
+
+    /// Round 16: lyrics in Picture in Picture (stay visible over other apps).
+    private var pipRow: some View {
+        Button {
+            dismiss()
+            LyricsPiP.shared.start()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "pip.enter")
+                    .font(.system(size: 18))
+                    .foregroundStyle(settings.accentColor)
+                    .frame(width: 26)
+                Text("Lyrics in Picture in Picture")
+                    .font(.body)
+                    .foregroundStyle(.m3OnSurface)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("lyrics.menu.pip")
     }
 
     private var offsetRow: some View {
