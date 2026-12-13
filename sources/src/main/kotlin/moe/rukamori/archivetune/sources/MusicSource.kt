@@ -32,7 +32,7 @@ data class SourceCapabilities(
          * YouTube (off for sets over 20 min), Go+ tracks are 30-s previews.
          */
         fun soundCloud(downloadable: Boolean, durationSeconds: Int?, previewOnly: Boolean) = SourceCapabilities(
-            canDownload = downloadable && !previewOnly,
+            canDownload = !previewOnly, // Emil 13.12.: all full tracks, not only "downloadable"
             hasLyrics = (durationSeconds ?: 0) <= LYRICS_MAX_SECONDS,
             isMix = (durationSeconds ?: 0) > LYRICS_MAX_SECONDS,
             previewOnly = previewOnly,

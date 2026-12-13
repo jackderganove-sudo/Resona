@@ -26,7 +26,7 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * Round 17 point 4c: downloads of SoundCloud tracks the artist made downloadable.
+ * Round 17 point 4c: downloads of full SoundCloud tracks (all of them, Emil 13.12.; Go+ previews never).
  * SoundCloud's own download link needs a login (403 without), so the AAC stream is
  * saved: init segment + all media segments of the HLS playlist, one after another,
  * give a fragmented MP4 that ExoPlayer and the file export (remux to .m4a) read as is.
@@ -46,9 +46,9 @@ class SoundCloudHlsDownloadDataSource(private val okHttp: OkHttpClient) : BaseDa
         val key = ResonaSources.keyOf(mediaId)
         val stream = try {
             runBlocking {
-                // Only tracks the artist made downloadable (asked fresh, not from the UI cache).
+                // No Go+ previews (asked fresh, not from the UI cache).
                 if (!ResonaSources.soundcloud.track(key).item.capabilities.canDownload) {
-                    throw DataSourceException("SoundCloud: track not downloadable", null, PlaybackException.ERROR_CODE_IO_NO_PERMISSION)
+                    throw DataSourceException("SoundCloud: preview only, not downloadable", null, PlaybackException.ERROR_CODE_IO_NO_PERMISSION)
                 }
                 ResonaSources.soundcloud.resolveStream(key, setOf(StreamProtocol.HLS))
             }

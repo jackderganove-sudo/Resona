@@ -120,12 +120,12 @@ class SoundCloudSource(
         SoundCloudParser.parseObject(api("resolve?url=" + URLEncoder.encode(url, "UTF-8"), DETAIL_TTL))
 
     /**
-     * Download link of the original file. Only for tracks the artist made downloadable
-     * (Emil's decision 13.12.2026); everything else has no download button at all.
+     * Download link of the original file, only for tracks the artist made downloadable
+     * (needs a login, 403 without; the app saves the stream instead).
      */
     suspend fun downloadUrl(key: String): String {
         val t = track(key)
-        if (!t.item.capabilities.canDownload) throw SourceException(FailureReason.RESTRICTED, "SoundCloud: not downloadable")
+        if (!t.downloadable) throw SourceException(FailureReason.RESTRICTED, "SoundCloud: not downloadable")
         return SoundCloudParser.downloadUrl(fetchWithClientId(API + "tracks/${numeric(key)}/download", "", "d:$key", STREAM_TTL))
     }
 

@@ -45,8 +45,8 @@ class SoundCloudParserTest {
         assertNotNull(first.ownerKey)
         assertTrue(first.webUrl!!.startsWith("https://soundcloud.com/"))
         assertEquals(3, page.nextOffset)
-        // Not made downloadable by the artist: no download button.
-        assertFalse(first.capabilities.canDownload)
+        // Not made downloadable by the artist, still offered (saved from the stream, Emil 13.12.).
+        assertTrue(first.capabilities.canDownload)
     }
 
     @Test

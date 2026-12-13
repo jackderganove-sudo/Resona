@@ -218,7 +218,7 @@ class DownloadUtil
                 )
             }
 
-        // Resona round 17 point 4c: SoundCloud tracks the artist made downloadable are saved
+        // Resona round 17 point 4c: full SoundCloud tracks (no Go+ previews) are saved
         // from their AAC stream (SoundCloud's own download link needs a login).
         private val downloadUpstreamDataSourceFactory =
             DataSource.Factory {
