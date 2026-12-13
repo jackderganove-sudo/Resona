@@ -229,8 +229,10 @@ struct LyricsView<ProgressSlider: View>: View {
                     }
                     .opacity(cornerButtonsVisible ? 1 : 0)
                     .allowsHitTesting(cornerButtonsVisible)
-                    // Invisible buttons are not offered to VoiceOver (and UI tests) either.
+                    // Invisible buttons are not offered to VoiceOver either.
                     .accessibilityHidden(!cornerButtonsVisible)
+                    // Disabled too: XCUITest still lists accessibility-hidden buttons.
+                    .disabled(!cornerButtonsVisible)
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
@@ -320,6 +322,7 @@ struct LyricsView<ProgressSlider: View>: View {
             .opacity(cornerButtonsVisible ? 1 : 0)
             .allowsHitTesting(cornerButtonsVisible)
             .accessibilityHidden(!cornerButtonsVisible)
+            .disabled(!cornerButtonsVisible)
         }
     }
 

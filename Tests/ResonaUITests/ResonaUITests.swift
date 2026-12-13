@@ -539,8 +539,8 @@ final class ResonaUITests: XCTestCase {
         return app.windows.element(boundBy: index)
     }
 
-    /// First visible button with this id, polling once per second. Hidden ✕ / ⋯ leave the
-    /// accessibility tree, so "present in one snapshot with a frame on screen" is enough;
+    /// First visible button with this id, polling once per second. Hidden ✕ / ⋯ are
+    /// disabled, so "enabled in one snapshot with a frame on screen" is enough;
     /// isHittable on an element that is fading or gone fails the whole test instead of
     /// returning false ("Activation point invalid").
     private func visibleButton(_ identifier: String, attempts: Int) -> XCUIElement? {
@@ -551,7 +551,10 @@ final class ResonaUITests: XCTestCase {
                 .map(\.frame).max(by: { $0.width * $0.height < $1.width * $1.height }) ?? root.frame
             var frames: [CGRect] = []
             func walk(_ node: XCUIElementSnapshot) {
-                if node.elementType == .button, node.identifier == identifier { frames.append(node.frame) }
+                // Invisible ✕ / ⋯ are disabled (accessibilityHidden alone did not hide them here).
+                if node.elementType == .button, node.identifier == identifier {
+                    frames.append(node.isEnabled ? node.frame : .zero)
+                }
                 node.children.forEach(walk)
             }
             walk(root)

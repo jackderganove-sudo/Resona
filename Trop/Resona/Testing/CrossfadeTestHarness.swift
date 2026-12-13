@@ -158,15 +158,16 @@ enum CrossfadeFilterProbe {
             ("af-command LP 20 kHz → 650 Hz", CrossfadeFilter(kind: .lowPass, hertz: 20_000),
              CrossfadeFilter(kind: .lowPass, hertz: 650), 3_000)
         ]
-        let reference = level(source: tone(3_000).path, filter: nil, command: nil)
-        let referenceLow = level(source: tone(100).path, filter: nil, command: nil)
+        // One retry when a run produced no audio file at all (seen once in CI).
+        func measure(_ hz: Double, _ filter: CrossfadeFilter?, _ command: CrossfadeFilter?) -> (db: Double, error: String?) {
+            let first = level(source: tone(hz).path, filter: filter, command: command)
+            return first.db.isFinite ? first : level(source: tone(hz).path, filter: filter, command: command)
+        }
+        let reference = measure(3_000, nil, nil)
+        let referenceLow = measure(100, nil, nil)
         lines.append("| no filter | 3000 Hz | \(fmt(reference.db)) dB | – | \(reference.db.isFinite ? "✓" : "✗") |")
         for (name, filter, command, hz) in cases {
-            var result = level(source: tone(hz).path, filter: filter, command: command)
-            if !result.db.isFinite {
-                // One retry: a run once produced no audio file at all (CI flake).
-                result = level(source: tone(hz).path, filter: filter, command: command)
-            }
+            let result = measure(hz, filter, command)
             let base = hz == 100 ? referenceLow.db : reference.db
             let effective = command ?? filter
             let expected = effective.map { $0.gainDB(at: hz) } ?? 0
