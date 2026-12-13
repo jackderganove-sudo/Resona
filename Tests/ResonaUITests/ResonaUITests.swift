@@ -238,7 +238,12 @@ final class ResonaUITests: XCTestCase {
         snap("search-results")
         // Play the original if it is listed (has most-replayed data for the drop test), else the first song.
         let songs = app.descendants(matching: .any).matching(identifier: "result.song")
-        let original = songs.containing(NSPredicate(format: "label CONTAINS[c] 'Linkin Park'")).firstMatch
+        // Exact title and artist: "Linkin Park" in the label alone also matched a fan upload
+        // ("Linkin Park - Numb (Live …)" from another channel) without most-replayed data.
+        // (Artist line can read "Linkin Park • 3:13".)
+        let original = songs
+            .containing(NSPredicate(format: "label ==[c] 'Numb'"))
+            .containing(NSPredicate(format: "label BEGINSWITH[c] 'Linkin Park'")).firstMatch
         let song = original.waitForExistence(timeout: 10) ? original : songs.firstMatch
         if song.waitForExistence(timeout: 10) {
             // Tap the title (the row's own button), not the container centre.
