@@ -175,7 +175,9 @@ final class BassPulse: @unchecked Sendable {
             ("ao", "pcm"), ("ao-pcm-file", file.path), ("ao-pcm-waveheader", "no"),
             ("audio-channels", "mono"), ("audio-samplerate", String(BassTimeline.sampleRate)),
             ("audio-format", "s16"), ("cache", "yes"), ("keep-open", "no"),
-            ("msg-level", "all=error"), ("idle", "no"), ("length", String(Int(maxSeconds)))
+            // idle=once, not no: with libmpv the core quits if the playlist is still empty
+            // when it first looks (race with loadfile) - no audio, only MPV_EVENT_SHUTDOWN.
+            ("msg-level", "all=error"), ("idle", "once"), ("length", String(Int(maxSeconds)))
         ]
         for (name, value) in options { mpv_set_option_string(mpv, name, value) }
         guard mpv_initialize(mpv) >= 0 else {
@@ -183,13 +185,18 @@ final class BassPulse: @unchecked Sendable {
             return nil
         }
         PlayerController.applyPostInitProperties(mpv)
-        _ = ["loadfile", source, "replace"].withUnsafeCArg { mpv_command(mpv, $0) }
+        // Local files as a plain path, like the filter probe (which decodes fine in the simulator).
+        let target = source.hasPrefix("file://") ? (URL(string: source)?.path ?? source) : source
+        let rc = ["loadfile", target, "replace"].withUnsafeCArg { mpv_command(mpv, $0) }
+        if rc < 0 { Log.player.info("PULSE loadfile rc=\(rc) \(String(cString: mpv_error_string(rc)))") }
+        var seen: [String] = []
 
         let started = Date()
         var ok = false
         loop: while true {
             if isCancelled() || Date().timeIntervalSince(started) > 180 { break }
             guard let event = mpv_wait_event(mpv, 0.5) else { continue }
+            if event.pointee.event_id != MPV_EVENT_NONE, seen.count < 12 { seen.append("\(event.pointee.event_id.rawValue)") }
             switch event.pointee.event_id {
             case MPV_EVENT_END_FILE:
                 if let data = event.pointee.data?.assumingMemoryBound(to: mpv_event_end_file.self) {
@@ -206,7 +213,7 @@ final class BassPulse: @unchecked Sendable {
         mpv_terminate_destroy(mpv)
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
         if !ok || isCancelled() || size < 2 {
-            Log.player.info("PULSE decode no timeline ok=\(ok) cancelled=\(isCancelled()) bytes=\(size) seconds=\(Int(Date().timeIntervalSince(started)))")
+            Log.player.info("PULSE decode no timeline ok=\(ok) cancelled=\(isCancelled()) bytes=\(size) seconds=\(Int(Date().timeIntervalSince(started))) events=\(seen.joined(separator: ","))")
         }
         guard ok, !isCancelled(), let data = try? Data(contentsOf: file), data.count >= 2 else { return nil }
         return data.withUnsafeBytes { raw in

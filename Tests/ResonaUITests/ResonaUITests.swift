@@ -219,7 +219,9 @@ final class ResonaUITests: XCTestCase {
         let field = element("search.field")
         guard field.waitForExistence(timeout: 8) else { return softFail("search field missing") }
         field.tap()
-        field.typeText("numb")
+        // Specific query: with plain "numb" YouTube sometimes answers with remixes only
+        // (no artist/album card, first song without most-replayed data → no drop button).
+        field.typeText("numb linkin park")
         // Live suggestions while typing.
         let suggestion = element("suggestion.item")
         if suggestion.waitForExistence(timeout: 10) || element("suggestion.text").waitForExistence(timeout: 3) {
@@ -234,8 +236,15 @@ final class ResonaUITests: XCTestCase {
         field.typeText("\n")
         sleep(5)
         snap("search-results")
-        // Play the first song.
-        let song = app.descendants(matching: .any).matching(identifier: "result.song").firstMatch
+        // Play the original if it is listed (has most-replayed data for the drop test), else the first song.
+        let songs = app.descendants(matching: .any).matching(identifier: "result.song")
+        // Exact title and artist: "Linkin Park" in the label alone also matched a fan upload
+        // ("Linkin Park - Numb (Live …)" from another channel) without most-replayed data.
+        // (Artist line can read "Linkin Park • 3:13".)
+        let original = songs
+            .containing(NSPredicate(format: "label ==[c] 'Numb'"))
+            .containing(NSPredicate(format: "label BEGINSWITH[c] 'Linkin Park'")).firstMatch
+        let song = original.waitForExistence(timeout: 10) ? original : songs.firstMatch
         if song.waitForExistence(timeout: 10) {
             // Tap the title (the row's own button), not the container centre.
             let title = song.staticTexts.firstMatch
@@ -318,8 +327,14 @@ final class ResonaUITests: XCTestCase {
     /// enabled and work (curve hides / shows again, jump shows its toast).
     private func dropMenu() {
         let bolt = app.buttons["player.toggle.bolt.fill"]
-        guard bolt.waitForExistence(timeout: 8) else {
-            softFail("no drop button (no most-replayed data for this song)")
+        // The heatmap request may be retried (up to three attempts, 10 s timeout each).
+        let found = bolt.waitForExistence(timeout: 25)
+        // Real data or the invented UI-test curve (CI IPs get YouTube's bot check), and why.
+        let status = app.descendants(matching: .any)["player.heatmap.status"]
+        let statusText = status.exists ? status.label : "no status element"
+        print("[\(prefix)] most replayed: \(statusText)")
+        guard found else {
+            softFail("no drop button (most replayed: \(statusText))")
             return
         }
         // Context menu entries show up as buttons or menu items depending on the iOS version.
@@ -368,14 +383,16 @@ final class ResonaUITests: XCTestCase {
         let jumpAgain = openMenu(expecting: jump)
         XCTAssertTrue(jumpAgain.exists)
         jumpAgain.tap()
-        sleep(1)
+        // 3 s, not 1: a reading right after the tap can still show the old position while
+        // the seek is under way (seen: 54 / 51 s with the drop at ~50 s).
+        sleep(3)
         // Read before the screenshot, like the second reading: snap() takes a while.
         let first = elapsedSeconds()
         snap("drop-jumped")
         sleep(5)
         let secondJump = openMenu(expecting: jump)
         if secondJump.exists { secondJump.tap() }
-        sleep(1)
+        sleep(3)
         let second = elapsedSeconds()
         if let first, let second {
             XCTAssertLessThanOrEqual(abs(second - first), 2, "[\(prefix)] jump to the drop lands on the same spot (\(first) / \(second) s)")

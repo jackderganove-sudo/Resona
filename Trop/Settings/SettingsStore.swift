@@ -267,6 +267,15 @@ final class SettingsStore {
     /// Shifts lyric timing by this many seconds (positive = later, negative = earlier).
     /// Lyrics offset of the CURRENT song (saved per song; LyricsView loads
     /// the stored value whenever the song changes).
+    /// Round 16: start lyrics Picture in Picture by itself when leaving the app while music plays.
+    var lyricsPiPAuto: Bool {
+        didSet {
+            Self.defaults.set(lyricsPiPAuto, forKey: Keys.lyricsPiPAuto)
+            let on = lyricsPiPAuto
+            Task { @MainActor in LyricsPiP.shared.setAutomatic(on) }
+        }
+    }
+
     var lyricsOffsetSeconds: Double {
         didSet {
             Self.defaults.set(lyricsOffsetSeconds, forKey: Keys.lyricsOffsetSeconds)
@@ -301,6 +310,15 @@ final class SettingsStore {
     /// Current band gains in dB, one per `equalizerFrequencies`.
     var equalizerGains: [Double] {
         didSet { Self.defaults.set(equalizerGains, forKey: Keys.equalizerGains) }
+    }
+
+    /// Round 16: AutoEq profile (bundle line, "" = off) and its strength in % (per output via OutputEqualizer).
+    var autoEqProfile: String {
+        didSet { Self.defaults.set(autoEqProfile, forKey: Keys.autoEqProfile) }
+    }
+
+    var autoEqStrength: Int {
+        didSet { Self.defaults.set(autoEqStrength, forKey: Keys.autoEqStrength) }
     }
 
     var audioQuality: AudioQuality {
@@ -623,11 +641,14 @@ final class SettingsStore {
         static let lyricsFontSize = "settings.lyricsFontSize"
         static let lyricsAlignment = "settings.lyricsAlignment"
         static let lyricsOffsetSeconds = "settings.lyricsOffsetSeconds"
+        static let lyricsPiPAuto = "resona.lyricsPiPAuto"
         static let showIntervalIndicator = "settings.showIntervalIndicator"
         static let romanizeCurrentTrack = "settings.romanizeCurrentTrack"
         static let equalizerEnabled = "settings.equalizerEnabled"
         static let equalizerPresetID = "settings.equalizerPresetID"
         static let equalizerGains = "settings.equalizerGains"
+        static let autoEqProfile = "settings.autoEqProfile"
+        static let autoEqStrength = "settings.autoEqStrength"
         static let audioQuality = "settings.audioQuality"
         static let audioNormalization = "settings.audioNormalization"
         static let gaplessPlayback = "settings.gaplessPlayback"
@@ -720,10 +741,13 @@ final class SettingsStore {
         lyricsFontSize = Self.load(Keys.lyricsFontSize, default: 30)
         lyricsAlignment = Self.loadEnum(Keys.lyricsAlignment, default: .left)
         lyricsOffsetSeconds = Self.load(Keys.lyricsOffsetSeconds, default: 0)
+        lyricsPiPAuto = Self.load(Keys.lyricsPiPAuto, default: false)
         showIntervalIndicator = Self.load(Keys.showIntervalIndicator, default: true)
         romanizeCurrentTrack = Self.load(Keys.romanizeCurrentTrack, default: true)
         equalizerEnabled = Self.load(Keys.equalizerEnabled, default: false)
         equalizerPresetID = Self.loadString(Keys.equalizerPresetID, default: "flat")
+        autoEqProfile = Self.loadString(Keys.autoEqProfile, default: "")
+        autoEqStrength = Self.load(Keys.autoEqStrength, default: 100)
         if let saved = d.array(forKey: Keys.equalizerGains) as? [Double], saved.count == equalizerFrequencies.count {
             equalizerGains = saved
         } else {

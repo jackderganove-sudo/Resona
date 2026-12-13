@@ -7,10 +7,10 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 
 | Punkt | Inhalt | Stand |
 |---|---|---|
-| 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad-Video im Simulator-Lauf von Punkt 1 |
+| 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad (Bass-Puls-Fix) v0.8.34 |
 | 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | Release iPad v0.8.33 (alle UI-Tests grün) |
 | 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
-| 3 | Lyrics außerhalb der App | offen |
+| 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) folgt |
 
 ## 0. Reste aus Runde 15
 
@@ -69,6 +69,22 @@ gelöscht.
   erfundenen, unregelmäßigen 60-Hz-Kicks, Puls an, Player offen; das CI-Skript nimmt den
   Simulator auf. Eine DEBUG-Markierung oben links wechselt alle 0,25 s Medienzeit die
   Farbe, so lässt sich jedes Videobild einer Songposition zuordnen.
+- **iPad-Befund: Der Puls lief im Simulator nie.** Die stille Dekodierung brach sofort ab
+  (0 Bytes, nur `MPV_EVENT_SHUTDOWN`). Ursache: mpv mit `idle=no` beendet sich über
+  libmpv, wenn die Playlist beim ersten Blick noch leer ist – ein Wettlauf mit dem
+  folgenden `loadfile`. Unter Linux mit libmpv nachgestellt: 50 ms zwischen Start und
+  `loadfile` → 0 Bytes; mit `idle=once` (auf die erste Datei warten, danach beenden)
+  jedes Mal vollständig. Betrifft auch echte iPads, sobald das Gerät dort kurz
+  ausgelastet ist (z. B. beim Songwechsel). Fix: `idle=once`, ebenso für die
+  Filter-Probe, deren zufällige „keine Audiodaten“-Zeile (Punkt 1) dieselbe Ursache hatte.
+- **iPad-Messung danach:** Zeitleiste fertig 0,5 s nach Songstart (4009 Schritte für
+  40 s). Der Testlauf liest alle 20–30 ms den Pegel, den der Hintergrund bekommt: auf
+  allen 41 Kicks im Messfenster steigt er innerhalb von 150 ms auf ≥ 0,96 (Mittel 0,98),
+  davor 0,09; keine Spitze ohne Kick. Spitze im Median 69 ms nach dem Kick (Abtastung
+  ~30 ms plus Anstieg der Hüllkurve). Aus dem Video allein ließ sich das nicht messen:
+  die 5-%-Vergrößerung eines weichen Verlaufs ist nach der Kompression nicht von der
+  normalen Bewegung des Verlaufs zu trennen, und die Simulator-Aufnahme hat ungleichmäßige
+  Bildzeiten (Markierungswechsel 0,06–0,4 s statt 0,25 s).
 
 ## 1. iPad-Bugs
 
@@ -119,9 +135,8 @@ berechnete Kurve (±3 dB).
   schon komplett dekodiert und gefiltert (−9 dB = unverändert). Jetzt 12-s-Ton, gemessen
   ab Sekunde 6. Ergebnis im Simulator: Tiefpass 650 Hz bei 3 kHz −26,6 dB (soll −26,6),
   per `af-command` −26,6 dB, Hochpass 1,2 kHz bei 100 Hz −42,1 dB (soll −43,2).
-- **Offen:** In jedem Lauf liefert *eine* zufällige Zeile der Probe „keine Audiodaten“
-  (jedes Mal eine andere, auch nach Wiederholung). Die Probe protokolliert jetzt die
-  Byte-Zahl; der CI-Lauf bleibt davon unberührt grün.
+- **Zufällige Zeile „keine Audiodaten“:** gleiche Ursache wie beim iPad-Bass-Puls
+  (`idle=no`, siehe Punkt 0); seit `idle=once` in zwei Läufen alle Zeilen grün.
 
 ## 2. AutoEq-Profile
 
@@ -164,3 +179,99 @@ berechnete Kurve (±3 dB).
   den vorherigen Zustand wieder her. **Offen:** die Frage beim Verbinden mit echten
   Bluetooth-Kopfhörern – beim Test war kein Kopfhörer verbunden (Erkennung des Namens
   ist per Unit-Test abgedeckt).
+
+### Nebenbei gefunden: Einstellungen gingen bei jedem App-Start verloren (Android)
+Die Schema-Migration aus ArchiveTune (seit dem Merge in Runde 13) löschte beim Öffnen des
+DataStore jeden Schlüssel, der nicht in `PreferenceKeys.kt` deklariert ist. Betroffen
+waren alle Resona-Einstellungen, die woanders definiert sind: **EQ pro Ausgabegerät**
+(`resonaOutputEq` – nach jedem Start aus dem globalen EQ neu angelegt, eigene Kurven je
+Gerät also weg), Play/Pause-Überblendung, Smart Downloads und die neuen
+Live-Lyrics-Schalter. Aufgefallen auf dem Pixel: „Schwebende Lyrics“ war nach einem
+Neustart wieder aus. Jetzt werden nur deklarierte Schlüssel mit falschem Typ umgewandelt,
+unbekannte bleiben. Zwei Unit-Tests; auf dem Pixel geprüft (Schalter übersteht Update und
+zwei Neustarts). Schon verlorene Werte lassen sich nicht zurückholen – die Sicherungen
+vom 13.12. haben denselben Stand.
+
+## 3. Lyrics außerhalb der App
+
+### Android
+- **Gemeinsamer Takt:** `ResonaLiveLyrics` (im MusicService) rechnet aktuelle Zeile,
+  Wort und nächste Zeile nur, solange eine Ansicht sie anfordert, und schläft bis zum
+  nächsten Zeilen-/Wortwechsel (Player-Ereignisse wecken sofort). Liest dieselben Formate
+  wie der Lyrics-Bildschirm: TTML (BetterLyrics/AMLL, mit Wortzeiten) und LRC; ohne
+  Wortzeiten schätzt es wie in Runde 15. Ist eine der beiden Ansichten an, lädt die App
+  die Lyrics beim Songwechsel, auch ohne geöffneten Lyrics-Bildschirm.
+- **Sperrbildschirm** (Einstellungen → Songtext → „Lyrics außerhalb der App“, aus als
+  Standard): beim Ausschalten des Bildschirms, nur während Musik läuft und es synchrone
+  Lyrics gibt, eine Ansicht über der Sperre (`showWhenLocked`): aktuelle Zeile mit
+  Wort-Hervorhebung, nächste Zeile, Zurück/Pause/Weiter, nach oben wischen schließt.
+  Schließt sich beim Entsperren, nach 60 s Pause und wenn der Song keine Lyrics hat.
+  Start über eine Vollbild-Benachrichtigung (lautloser Kanal). **Bitte nicht stören**
+  unterdrückt solche Benachrichtigungen bei ausgeschaltetem Bildschirm – dann versucht
+  die App zusätzlich einen direkten Start; Android erlaubt den nur, wenn „Über anderen
+  Apps einblenden“ erlaubt ist (sonst bleibt bei Bitte nicht stören die normale Sperre).
+  Zuerst kam die Ansicht gar nicht: `setSilent()` packt die Benachrichtigung in eine
+  Gruppe „nur Zusammenfassung meldet sich“, SystemUI verwirft dann die Vollbild-Absicht.
+- **Zeile in der Medien-Benachrichtigung: nicht umgesetzt.** Ab Android 13 zeigt die
+  Medien-Benachrichtigung nur die Metadaten der MediaSession; eine Zeile dort hieße, den
+  Titel pro Zeile zu ändern – das sähen auch Auto, Bluetooth-Anzeige und Uhr.
+- **Schwebende Lyrics:** kleine Leiste über anderen Apps mit aktueller und nächster Zeile;
+  ziehen verschiebt (Position bleibt), Tippen öffnet Resona, seitlich wischen blendet sie
+  bis zum nächsten Song aus, Größe 80–160 % und Deckkraft 30–100 % einstellbar. Nur
+  während Musik läuft, Resona nicht im Vordergrund ist und der Bildschirm entsperrt ist.
+  Braucht „Über anderen Apps einblenden“ (Schalter führt in die Systemeinstellung).
+  Hinweis zum Testen: Die System-Einstellungen blenden fremde Overlays absichtlich aus.
+- **Akku (Pixel, Musik läuft, je 30 s):**
+
+  | Ansicht | Bilder | App-CPU |
+  |---|---|---|
+  | schwebende Leiste, zuerst (200-ms-Farbübergang je Wort) | 1294 | – |
+  | schwebende Leiste, jetzt (ein Bild pro Wort-/Zeilenwechsel) | 55 | 6,8 s |
+  | ohne Leiste | 0 | 5,9–7,6 s |
+  | Sperrbildschirm, zuerst (320-ms-Übergang je Zeile, 120 Hz) | 462 | – |
+  | Sperrbildschirm, jetzt | 33–37 | 6,9 s |
+  | normale Sperre, Bildschirm an | – | 7,6 s |
+
+  Der Unterschied liegt in der Streuung der Wiedergabe (Streamen/Dekodieren); messbar ist
+  nur die Zahl der Bilder. Die schwebende Leiste ruht bei gesperrtem oder ausgeschaltetem
+  Bildschirm ganz. Der Sperrbildschirm ist schwarz (auf OLED sparsamer als ein
+  Hintergrundbild).
+- **Tests:** 5 Unit-Tests (Zeilen/Wörter, Instrumental-Lücken, Schlafzeit, TTML aus dem
+  Cache, LRC). Pixel: Leiste erscheint über dem Taschenrechner, Ziehen, Wegwischen,
+  kommt beim nächsten Song wieder, Tippen öffnet den Player; Sperrbildschirm bei Bitte
+  nicht stören, Pause/Weiter/Zurück, Wischen schließt. Alle Test-Einstellungen danach
+  zurückgesetzt (Schalter aus, Overlay-Erlaubnis wieder Standard).
+
+
+## iPad-Release v0.8.34 (Punkt 0 Bass-Puls idle=once + Punkt 2 AutoEq + Punkt 3)
+
+### Simulator-Lauf 13.12., Suche „numb linkin park“ (wip `c15acef`)
+- Build grün, 296 Unit-Tests grün, Crossfade alle fünf Fälle grün, Filter-Probe diesmal
+  ohne „keine Audiodaten“-Zeile (alle sechs Zeilen ✓).
+- test2Landscape grün (Drop-Knopf da, Sprung korrekt), test3–6 grün.
+- **Rot: test1Portrait** „no drop button (no most-replayed data for this song)“.
+- **Ursache laut Screenshots:** Hochformat spielte nicht das Original, sondern einen
+  Fan-Upload „Linkin Park - Numb (Live …)“ eines anderen Kanals – die Auswahl „Zeile
+  enthält Linkin Park“ traf auch diesen. Querformat spielte das Original. Der Test wählt
+  jetzt nach genauem Titel „Numb“ und Interpret „Linkin Park“.
+- **Zusätzlich gefunden (App-Fehler, nicht sicher die Ursache dieses Laufs):** `MostReplayedService` speicherte *jedes* Ergebnis im Cache,
+  auch `nil` nach Netzfehler, Zeitüberschreitung oder Nicht-200-Antwort. Ein einziger
+  schlechter Moment (auf dem CI-Runner häufiger) versteckte Kurve und Drop-Knopf für diesen
+  Song bis zum Neustart der App.
+- **Fix:** Nur echte `next`-Antworten (200, JSON mit `contents`/`frameworkUpdates`) werden
+  gespeichert, auch „hat keine Kurve“. Fehlschläge werden bis zu dreimal versucht
+  (1 s / 3 s Abstand) und nie gespeichert – beim nächsten Öffnen kommt ein neuer Versuch.
+  3 neue Unit-Tests (Wiederholung bis Antwort, Antwort ohne Kurve nicht wiederholt,
+  Aufgeben nach drei Fehlschlägen). UI-Test wartet bis 25 s auf den Drop-Knopf (statt 8 s).
+
+### Nachlauf r16-ipad-check `9485229` (mit Fix + Punkt 3): Drop-Knopf in beiden Lagen weg
+- Der Wiederholungs-Fix allein half nicht: diesmal fehlten die Daten im Hoch- *und*
+  Querformat (302 Unit-Tests, Crossfade, Filter-Probe, PiP grün). Die App protokollierte die
+  Abfrage gar nicht, die Ursache war aus dem Job-Log nicht zu sehen.
+- Die UI-Tests spielen schon einen lokalen Testton statt des YouTube-Streams, weil CI-IPs
+  die Bot-Prüfung bekommen; die Meistgehört-Abfrage ging aber weiter live an YouTube.
+- **Jetzt:** Jede Abfrage wird protokolliert (`Most replayed <id>: heatmap (n segments)` /
+  `answer without heatmap` / `failed: HTTP 429 …`, `network: …`, `JSON without contents …`).
+  Im UI-Test (nur DEBUG) bekommt ein Song ohne echte Daten eine erfundene Kurve (Spitze bei
+  60 % von 3 min, Drop bei ~105 s), höchstens zwei Versuche (≤ 21 s). Der Test gibt im
+  Job-Log `[portrait] most replayed: …` aus – echte Daten oder „fixture after …“ mit Grund.

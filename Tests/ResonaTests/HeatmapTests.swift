@@ -56,4 +56,46 @@ final class HeatmapTests: XCTestCase {
         XCTAssertNil(Heatmap(values: [0.1, 0.9, 0.2], duration: 180).dropTime)
         XCTAssertNil(Heatmap(values: [Double](repeating: 0.5, count: 20), duration: 0).dropTime)
     }
+
+    // MARK: Transient failures (a nil heatmap used to be cached for the whole session)
+
+    func testFailedRequestIsRetriedUntilAnswered() async {
+        var calls = 0
+        var pauses: [Int] = []
+        let heatmap = Heatmap(values: [Double](repeating: 0.5, count: 20), duration: 200)
+        let result = await MostReplayedService.fetchWithRetry(videoId: "x", fetch: { _ in
+            calls += 1
+            return calls < 3 ? .failed("HTTP 429, 0 bytes") : .answered(heatmap)
+        }, pause: { pauses.append($0) })
+        XCTAssertEqual(result, .answered(heatmap))
+        XCTAssertEqual(calls, 3)
+        XCTAssertEqual(pauses, [1, 3])
+    }
+
+    func testAnswerWithoutHeatmapIsNotRetried() async {
+        var calls = 0
+        let result = await MostReplayedService.fetchWithRetry(videoId: "x", fetch: { _ in
+            calls += 1
+            return .answered(nil)
+        }, pause: { _ in })
+        XCTAssertEqual(result, .answered(nil))
+        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(result.status, "answer without heatmap")
+    }
+
+    func testUITestFixtureHasADrop() throws {
+        let drop = try XCTUnwrap(Heatmap.uiTestFixture.dropTime)
+        XCTAssertEqual(drop, 105, accuracy: 2)   // peak at 60 % of 180 s, minus 3 s
+    }
+
+    func testGivesUpAfterThreeFailures() async {
+        var calls = 0
+        let result = await MostReplayedService.fetchWithRetry(videoId: "x", fetch: { _ in
+            calls += 1
+            return .failed("network: NSURLErrorDomain -1001")
+        }, pause: { _ in })
+        XCTAssertEqual(result, .failed("network: NSURLErrorDomain -1001"))
+        XCTAssertEqual(result.status, "failed: network: NSURLErrorDomain -1001")
+        XCTAssertEqual(calls, 3)
+    }
 }

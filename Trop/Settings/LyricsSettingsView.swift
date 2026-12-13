@@ -72,6 +72,10 @@ struct LyricsSettingsView: View {
                 SettingsToggleRow("Hide status bar", icon: "rectangle.topthird.inset.filled", isOn: $settings.lyricsHideStatusBar)
                 SettingsToggleRow("Hide close / menu buttons automatically", icon: "xmark.circle", isOn: $settings.lyricsAutoHideButtons)
                 SettingsToggleRow("Hide controls automatically", icon: "rectangle.and.hand.point.up.left", isOn: $settings.lyricsAutoHideControls)
+                // Round 16: lyrics in Picture in Picture when leaving the app.
+                if LyricsPiP.isSupported {
+                    SettingsToggleRow("Lyrics in Picture in Picture when leaving the app", icon: "pip", isOn: $settings.lyricsPiPAuto)
+                }
                 SettingsPickerRow("AI sync model", icon: "wand.and.stars", selection: $settings.aiSyncModel)
                 SettingsPickerRow("AI tempo calibration (slowed / sped up)", icon: "metronome", selection: $settings.aiCalibrationMode)
             } header: {
