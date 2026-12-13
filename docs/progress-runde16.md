@@ -176,9 +176,15 @@ berechnete Kurve (±3 dB).
 - **Pixel (13.12.):** EQ-Dialog → Karte „AutoEq-Kopfhörerprofil“; Suche „Space One“ findet
   „Anker Soundcore Space One“ (oratory1990), Kurve wird gezeichnet, Stärke 100 % →
   Preamp −4,7 dB, 50 % → −2,4 dB; „Profil entfernen“ und „Standard-EQ verwenden“ stellen
-  den vorherigen Zustand wieder her. **Offen:** die Frage beim Verbinden mit echten
-  Bluetooth-Kopfhörern – beim Test war kein Kopfhörer verbunden (Erkennung des Namens
-  ist per Unit-Test abgedeckt).
+  den vorherigen Zustand wieder her.
+- **Pixel (13.12., Frage beim Verbinden, v1.0.23):** echter Kopfhörer „soundcore Space One“
+  per Bluetooth verbunden → Abfrage in derselben Sekunde (Logcat `AutoEq suggestion for
+  BLUETOOTH: Anker Soundcore Space One (oratory1990)`), Text „AutoEq-Profil für Anker
+  Soundcore Space One verwenden? Es wird als EQ für soundcore Space One gespeichert.“ –
+  richtiges Modell. Nach „Verwenden“ zeigt der EQ (gilt für soundcore Space One) die Karte
+  mit dem Modell, Stärke 100 %, Vorverstärkung −4,7 dB; keine Abstürze/ANR. „Echo Dot-6QU“
+  (Lautsprecher) → bewusst keine Abfrage (Score 0,25 < 0,7). Gefunden: der Titel der
+  Abfrage war auf Deutsch unübersetzt („AutoEq profile“) – behoben („AutoEq-Profil“).
 
 ### Nebenbei gefunden: Einstellungen gingen bei jedem App-Start verloren (Android)
 Die Schema-Migration aus ArchiveTune (seit dem Merge in Runde 13) löschte beim Öffnen des
