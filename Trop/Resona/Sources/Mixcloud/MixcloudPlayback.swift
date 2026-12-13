@@ -31,6 +31,17 @@ final class MixcloudPlayback: ObservableObject {
 
     func clearFailure() { failure = nil }
 
+    /// Lock screen / Control Center lines for a mix: artist "DJ · via Mixcloud",
+    /// album = the track playing now from the tracklist (else "via Mixcloud").
+    /// nil for anything that is not a Mixcloud mix.
+    func nowPlayingLines(mediaId: String?, artist: String, time: TimeInterval) -> (artist: String, album: String)? {
+        guard let mediaId, mediaId.isMixcloudMediaId else { return nil }
+        let via = String(format: NSLocalizedString("via %@", comment: "Source badge"), SourceID.mixcloud.displayName)
+        let list = sections[mediaId] ?? []
+        let album = list.index(at: time).map { list[$0].label } ?? via
+        return (artist.isEmpty ? via : "\(artist) · \(via)", album)
+    }
+
     /// Resolves the stream for `mediaId` ("mixcloud:/user/slug/") and returns the URL for mpv.
     func resolve(mediaId: String) async throws -> (url: String, item: SourceItem) {
         do {
@@ -57,7 +68,7 @@ final class MixcloudPlayback: ObservableObject {
         }
     }
 
-    static func message(for reason: SourceFailure) -> String {
+    nonisolated static func message(for reason: SourceFailure) -> String {
         switch reason {
         case .geoBlocked: return NSLocalizedString("This mix is not available in your country (Mixcloud licensing).", comment: "")
         case .repeatPlayLimit: return NSLocalizedString("Mixcloud play limit reached for this mix. Try again later.", comment: "")

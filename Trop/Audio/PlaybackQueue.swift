@@ -48,6 +48,15 @@ enum PlaybackQueue {
             NowPlaying.shared.setQueue([song], startIndex: 0)
             Task { try? await PlaybackManager.shared.resolveAndPlay(videoId: song.videoId) }
         }
+        if song.videoId.isMixcloudMediaId {
+            Task { @MainActor in
+                RadioNoRepeat.startSession(seed: song.videoId)
+                guard let radio = try? await MixcloudRadio.songs(after: song.videoId, blocked: RadioNoRepeat.blockedNow()),
+                      !radio.isEmpty else { return }
+                NowPlaying.shared.replaceUpcoming(with: radio)
+            }
+            return
+        }
         Task {
             guard let radio = try? await PersonalizationService.shared.fetchRadio(videoId: song.videoId, options: options),
                   radio.songs.count > 1 else { return }
@@ -63,6 +72,11 @@ enum PlaybackQueue {
     /// Plays a single song, then continues with its radio queue when available.
     /// Used by Home/Search/Explore tap-to-play.
     static func playSingleWithRadio(_ song: SongItem, log: AppLogger) {
+        // Round 17: other sources have their own radio (no YouTube radio for a mix id).
+        if song.videoId.isOtherSourceMediaId {
+            play([song], startIndex: 0, log: log, context: "single (other source)")
+            return
+        }
         NowPlaying.shared.setQueue([song], startIndex: 0)
         Task { @MainActor in
             do {

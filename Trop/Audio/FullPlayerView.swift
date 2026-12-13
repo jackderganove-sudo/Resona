@@ -492,6 +492,7 @@ struct FullPlayerView: View {
                     .lineLimit(1)
             }
             .buttonStyle(.plain)
+            mixcloudLine
         }
     }
 
@@ -806,6 +807,9 @@ struct FullPlayerView: View {
                         .lineLimit(1)
                 }
                 .buttonStyle(.plain)
+                mixcloudLine
+                    .foregroundStyle(.white.opacity(0.88))
+                    .environment(\.colorScheme, .dark)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -1061,5 +1065,13 @@ struct FullPlayerView: View {
     private func open(artistId id: String) {
         onCollapse()
         AppRouter.shared.open(.artist(browseId: id))
+    }
+
+    /// Round 17: badge (opens mixcloud.com) + current track of the mix + tracklist.
+    @ViewBuilder
+    private var mixcloudLine: some View {
+        if let id = np.videoId, id.isMixcloudMediaId {
+            MixcloudNowPlayingLine(mediaId: id)
+        }
     }
 }

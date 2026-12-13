@@ -251,6 +251,14 @@ actor LyricsService {
 
     func fetchLyrics(videoId: String) async throws -> [LyricLine] {
         // Round 17: mixes have no lyrics (and their ids must not reach the providers).
+        // A Mixcloud tracklist stands in: lyrics view, PiP and the floating bar show
+        // the track playing now, like the Android twin (ResonaLiveLyrics).
+        if videoId.isMixcloudMediaId {
+            let item = try? await ResonaSources.mixcloud.details(ResonaSources.key(of: videoId))
+            let lines = (item?.sections ?? []).map { LyricLine(text: $0.label, startTime: TimeInterval($0.startSeconds)) }
+            await updateAvailability(videoId: videoId, available: !lines.isEmpty, providerName: "Mixcloud")
+            return LyricLine.stable(lines)
+        }
         if videoId.isOtherSourceMediaId { return [] }
         #if DEBUG
         if let placeholder = TestMode.placeholderLyrics(for: videoId) {

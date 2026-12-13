@@ -63,7 +63,12 @@ struct DetailRouteDestinationView: View {
         case .album(let browseId):
             AlbumDetailView(browseId: browseId)
         case .artist(let browseId):
-            ArtistDetailView(browseId: browseId)
+            if browseId.hasPrefix(ResonaSources.mixcloudPrefix) {
+                // Round 17: the DJ of a Mixcloud mix.
+                MixcloudPageView(page: MixcloudPageView.forArtistId(browseId), embedded: true)
+            } else {
+                ArtistDetailView(browseId: browseId)
+            }
         case .playlist(let playlistId):
             PlaylistDetailView(playlistId: playlistId)
         case .podcast(let browseId):

@@ -36,6 +36,8 @@ final class AppRouter: ObservableObject {
     @Published var pendingLyrics = false
     @Published var pendingQueue = false
     @Published private(set) var escapeToken = 0
+    /// Round 17: "Search this track on YouTube Music" from a mix tracklist.
+    @Published var pendingSearchQuery: String?
 
     var activePathDepth: Int {
         switch selectedTabIndex {

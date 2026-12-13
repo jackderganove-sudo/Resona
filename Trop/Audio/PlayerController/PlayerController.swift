@@ -1181,6 +1181,11 @@ extension PlayerController {
         nowPlayingInfo[MPMediaItemPropertyTitle] = np.title
         nowPlayingInfo[MPMediaItemPropertyArtist] = np.displayArtist
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = np.albumTitle
+        // Round 17: "via Mixcloud" and the current track of the mix.
+        if let lines = MixcloudPlayback.shared.nowPlayingLines(mediaId: np.videoId, artist: np.displayArtist, time: elapsed) {
+            nowPlayingInfo[MPMediaItemPropertyArtist] = lines.artist
+            nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = lines.album
+        }
         nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = np.isPlaying ? 1 : 0
         nowPlayingInfo[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
         nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1
@@ -1208,6 +1213,9 @@ extension PlayerController {
         }
         // The artist may only be known now (resolved uploader).
         nowPlayingInfo[MPMediaItemPropertyArtist] = np.displayArtist
+        if let lines = MixcloudPlayback.shared.nowPlayingLines(mediaId: np.videoId, artist: np.displayArtist, time: np.currentTime) {
+            nowPlayingInfo[MPMediaItemPropertyArtist] = lines.artist
+        }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
     }
 
@@ -1259,6 +1267,10 @@ extension PlayerController {
         info[MPNowPlayingInfoPropertyPlaybackRate] = np.isPlaying ? 1 : 0
         info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = np.queueIndex
         info[MPNowPlayingInfoPropertyPlaybackQueueCount] = np.queueSongs.count
+        if let lines = MixcloudPlayback.shared.nowPlayingLines(mediaId: np.videoId, artist: np.displayArtist, time: props.pos) {
+            info[MPMediaItemPropertyArtist] = lines.artist
+            info[MPMediaItemPropertyAlbumTitle] = lines.album
+        }
         nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = np.isPlaying ? .playing : .paused

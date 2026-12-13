@@ -397,8 +397,13 @@ final class NowPlaying {
                         RadioNoRepeat.session.reloads += 1
                     }
                     do {
-                        let radio = try await PersonalizationService.shared.fetchRadio(videoId: seed)
-                        songs = enabled ? RadioNoRepeat.fresh(radio.songs, id: \.videoId, blocked: blocked) : radio.songs
+                        if seed.isMixcloudMediaId {
+                            // Round 17: radio after a mix = popular mixes of its tags.
+                            songs = try await MixcloudRadio.songs(after: seed, blocked: enabled ? blocked : [])
+                        } else {
+                            let radio = try await PersonalizationService.shared.fetchRadio(videoId: seed)
+                            songs = enabled ? RadioNoRepeat.fresh(radio.songs, id: \.videoId, blocked: blocked) : radio.songs
+                        }
                     } catch {
                         lastError = error
                     }

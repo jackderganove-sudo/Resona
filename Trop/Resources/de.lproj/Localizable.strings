@@ -233,6 +233,8 @@
 "Custom" = "Eigene";
 "Custom order" = "Individuelle Reihenfolge";
 "Customize Radio" = "Radio anpassen";
+"DJ mixes" = "DJ-Mixe";
+"DJs" = "DJs";
 "DND" = "Nicht stören";
 "Daily Discover" = "Tägliche Entdeckungen";
 "Dance & electronic" = "Dance und Electronic";
@@ -494,6 +496,7 @@
 "Mixcloud is limiting requests. Try again in a moment." = "Mixcloud bremst gerade die Anfragen. Versuch es gleich noch mal.";
 "Mixcloud play limit reached for this mix. Try again later." = "Wiedergabelimit von Mixcloud für diesen Mix erreicht. Versuch es später noch mal.";
 "Mixed for you" = "Für dich gemischt";
+"Mixes" = "Mixe";
 "Model" = "Modell";
 "Model and prompt" = "Modell und Prompt";
 "Model could not be loaded." = "Das Modell konnte nicht geladen werden.";
@@ -566,6 +569,7 @@
 "Not signed in" = "Nicht angemeldet";
 "Not synced" = "Nicht synchronisiert";
 "Nothing found for %@." = "Nichts gefunden für %@.";
+"Nothing found on Mixcloud." = "Auf Mixcloud nichts gefunden.";
 "Nothing found online" = "Online nichts gefunden";
 "Nothing here" = "Hier ist nichts";
 "Nothing to explore" = "Nichts zu entdecken";
@@ -749,6 +753,7 @@
 "Search online in all AutoEq sources" = "Online in allen AutoEq-Quellen suchen";
 "Search other lyrics" = "Anderen Songtext suchen";
 "Search songs" = "Songs suchen";
+"Search this track on YouTube Music" = "Diesen Track auf YouTube Music suchen";
 "Seconds" = "Sekunden";
 "Select" = "Auswählen";
 "Select All" = "Alle auswählen";
@@ -896,6 +901,7 @@
 "Syncs with your YouTube Music account. This cannot be changed later." = "Wird mit deinem YouTube-Music-Konto synchronisiert. Das lässt sich später nicht ändern.";
 "System" = "System";
 "TTML, often word-synced" = "TTML, oft wort-synchron";
+"Tags" = "Tags";
 "Tap" = "Tippen";
 "Tap along with the song" = "Tippe im Takt mit";
 "Tap to jump to the drop, touch and hold for more options" = "Tippen springt zum Drop, gedrückt halten für weitere Optionen";
@@ -956,6 +962,7 @@
 "Track" = "Titel";
 "Track Play History" = "Wiedergabeverlauf speichern";
 "Track Search History" = "Suchverlauf speichern";
+"Tracklist" = "Trackliste";
 "Tracks" = "Titel";
 "Tracks shorter than this will not be scrobbled (10–60s)." = "Kürzere Titel werden nicht gescrobbelt (10–60 s).";
 "Transition style" = "Übergangsstil";
@@ -1054,5 +1061,6 @@
 "minutes of music" = "Minuten Musik";
 "s" = "s";
 "subscribers" = "Abonnenten";
+"via %@" = "via %@";
 "via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "„%@“ wurde auf YouTube Music nicht gefunden.";

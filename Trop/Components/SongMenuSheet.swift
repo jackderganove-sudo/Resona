@@ -48,7 +48,10 @@ struct SongMenuSheet: View {
                         Task { await likeStore.toggle(song: song) }
                     }
                     M3RowDivider()
-                    downloadRow
+                    // Round 17: hidden (not disabled) for sources without downloads.
+                    if ResonaSources.capabilities(of: song.videoId).canDownload {
+                        downloadRow
+                    }
                 }
                 MenuCard {
                     MenuRow(

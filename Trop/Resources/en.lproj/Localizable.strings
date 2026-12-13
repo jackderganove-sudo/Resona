@@ -233,6 +233,8 @@
 "Custom" = "Custom";
 "Custom order" = "Custom order";
 "Customize Radio" = "Customize Radio";
+"DJ mixes" = "DJ mixes";
+"DJs" = "DJs";
 "DND" = "DND";
 "Daily Discover" = "Daily Discover";
 "Dance & electronic" = "Dance & electronic";
@@ -494,6 +496,7 @@
 "Mixcloud is limiting requests. Try again in a moment." = "Mixcloud is limiting requests. Try again in a moment.";
 "Mixcloud play limit reached for this mix. Try again later." = "Mixcloud play limit reached for this mix. Try again later.";
 "Mixed for you" = "Mixed for you";
+"Mixes" = "Mixes";
 "Model" = "Model";
 "Model and prompt" = "Model and prompt";
 "Model could not be loaded." = "Model could not be loaded.";
@@ -566,6 +569,7 @@
 "Not signed in" = "Not signed in";
 "Not synced" = "Not synced";
 "Nothing found for %@." = "Nothing found for %@.";
+"Nothing found on Mixcloud." = "Nothing found on Mixcloud.";
 "Nothing found online" = "Nothing found online";
 "Nothing here" = "Nothing here";
 "Nothing to explore" = "Nothing to explore";
@@ -749,6 +753,7 @@
 "Search online in all AutoEq sources" = "Search online in all AutoEq sources";
 "Search other lyrics" = "Search other lyrics";
 "Search songs" = "Search songs";
+"Search this track on YouTube Music" = "Search this track on YouTube Music";
 "Seconds" = "Seconds";
 "Select" = "Select";
 "Select All" = "Select All";
@@ -896,6 +901,7 @@
 "Syncs with your YouTube Music account. This cannot be changed later." = "Syncs with your YouTube Music account. This cannot be changed later.";
 "System" = "System";
 "TTML, often word-synced" = "TTML, often word-synced";
+"Tags" = "Tags";
 "Tap" = "Tap";
 "Tap along with the song" = "Tap along with the song";
 "Tap to jump to the drop, touch and hold for more options" = "Tap to jump to the drop, touch and hold for more options";
@@ -956,6 +962,7 @@
 "Track" = "Track";
 "Track Play History" = "Track Play History";
 "Track Search History" = "Track Search History";
+"Tracklist" = "Tracklist";
 "Tracks" = "Tracks";
 "Tracks shorter than this will not be scrobbled (10–60s)." = "Tracks shorter than this will not be scrobbled (10–60s).";
 "Transition style" = "Transition style";
@@ -1054,5 +1061,6 @@
 "minutes of music" = "minutes of music";
 "s" = "s";
 "subscribers" = "subscribers";
+"via %@" = "via %@";
 "via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "“%@” wasn't found on YouTube Music.";

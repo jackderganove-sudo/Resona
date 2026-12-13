@@ -19,6 +19,8 @@ struct SearchView: View {
 
     @State private var pendingRoute: DetailRoute?
     @State private var showRecognition = false
+    /// Round 17: source of the submitted search (YouTube Music or Mixcloud).
+    @State private var source: SourceID = .youtube
 
     var body: some View {
         NavigationStack(path: $router.searchPath) {
@@ -50,6 +52,12 @@ struct SearchView: View {
             }
             .onReceive(router.$focusSearchToken.dropFirst()) { _ in
                 fieldFocused = true
+            }
+            .onReceive(router.$pendingSearchQuery.compactMap { $0 }) { query in
+                router.pendingSearchQuery = nil
+                router.searchPath = NavigationPath()
+                source = .youtube
+                submit(query)
             }
             .task(id: viewModel.results.count) {
                 let urls = viewModel.results
@@ -122,6 +130,46 @@ struct SearchView: View {
 
     @ViewBuilder
     private var content: some View {
+        if viewModel.phase != .idle, !viewModel.submittedQuery.isEmpty {
+            sourceTabs
+            if source == .mixcloud {
+                MixcloudSearchView(query: viewModel.submittedQuery)
+            } else {
+                youTubeContent
+            }
+        } else {
+            youTubeContent
+        }
+    }
+
+    /// Round 17: "YouTube Music / Mixcloud" above the results.
+    private var sourceTabs: some View {
+        HStack(spacing: 8) {
+            ForEach([SourceID.youtube, .mixcloud], id: \.self) { id in
+                let selected = source == id
+                Button {
+                    source = id
+                } label: {
+                    HStack(spacing: 4) {
+                        if id != .youtube { Image(systemName: "cloud.fill").font(.caption2) }
+                        Text(id.displayName).font(.subheadline.weight(selected ? .semibold : .regular))
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(selected ? m3.secondaryContainer : m3.surfaceContainerHigh))
+                    .foregroundStyle(selected ? m3.onSecondaryContainer : m3.onSurfaceVariant)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var youTubeContent: some View {
         switch viewModel.phase {
         case .idle:
             let typed = !viewModel.fieldText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

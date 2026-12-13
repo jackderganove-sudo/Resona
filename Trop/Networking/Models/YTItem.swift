@@ -546,7 +546,11 @@ struct EpisodeItem {
 
 extension SongItem {
     var webUrl: String {
-        "https://music.youtube.com/watch?v=\(videoId)"
+        if videoId.isMixcloudMediaId {
+            return "https://www.mixcloud.com/"
+                + ResonaSources.key(of: videoId).trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/"
+        }
+        return "https://music.youtube.com/watch?v=\(videoId)"
     }
 
     var artistNamesDisplay: String {

@@ -164,6 +164,13 @@ struct ContentView: View {
         .onReceive(AppRouter.shared.$goHomeToken.dropFirst()) { _ in
             goHome()
         }
+        .onReceive(NotificationCenter.default.publisher(for: SourceSearchRequest.notification)) { note in
+            // Round 17: a track from a mix tracklist is searched on YouTube Music.
+            guard let query = note.userInfo?["query"] as? String, !query.isEmpty else { return }
+            collapse()
+            AppRouter.shared.pendingSearchQuery = query
+            AppRouter.shared.selectedTabIndex = 3
+        }
         .onReceive(AppRouter.shared.$escapeToken.dropFirst()) { _ in
             // Esc: close sheets / account menu, then the player.
             Self.dismissPresentedSheets()

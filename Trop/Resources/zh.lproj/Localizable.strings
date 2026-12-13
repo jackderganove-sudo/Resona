@@ -233,6 +233,8 @@
 "Custom" = "Custom";
 "Custom order" = "Custom order";
 "Customize Radio" = "自定义电台";
+"DJ mixes" = "DJ mixes";
+"DJs" = "DJs";
 "DND" = "勿扰";
 "Daily Discover" = "每日发现";
 "Dance & electronic" = "舞曲与电子";
@@ -494,6 +496,7 @@
 "Mixcloud is limiting requests. Try again in a moment." = "Mixcloud is limiting requests. Try again in a moment.";
 "Mixcloud play limit reached for this mix. Try again later." = "Mixcloud play limit reached for this mix. Try again later.";
 "Mixed for you" = "为你混配";
+"Mixes" = "Mixes";
 "Model" = "Model";
 "Model and prompt" = "Model and prompt";
 "Model could not be loaded." = "Model could not be loaded.";
@@ -566,6 +569,7 @@
 "Not signed in" = "Not signed in";
 "Not synced" = "Not synced";
 "Nothing found for %@." = "Nothing found for %@.";
+"Nothing found on Mixcloud." = "Nothing found on Mixcloud.";
 "Nothing found online" = "Nothing found online";
 "Nothing here" = "这里没有内容";
 "Nothing to explore" = "没有可探索的内容";
@@ -749,6 +753,7 @@
 "Search online in all AutoEq sources" = "Search online in all AutoEq sources";
 "Search other lyrics" = "Search other lyrics";
 "Search songs" = "搜索歌曲";
+"Search this track on YouTube Music" = "Search this track on YouTube Music";
 "Seconds" = "秒";
 "Select" = "选择";
 "Select All" = "全选";
@@ -896,6 +901,7 @@
 "Syncs with your YouTube Music account. This cannot be changed later." = "与 YouTube Music 账户同步。此设置之后无法更改。";
 "System" = "系统默认";
 "TTML, often word-synced" = "TTML, often word-synced";
+"Tags" = "Tags";
 "Tap" = "Tap";
 "Tap along with the song" = "Tap along with the song";
 "Tap to jump to the drop, touch and hold for more options" = "Tap to jump to the drop, touch and hold for more options";
@@ -956,6 +962,7 @@
 "Track" = "歌曲";
 "Track Play History" = "记录播放历史";
 "Track Search History" = "记录搜索历史";
+"Tracklist" = "Tracklist";
 "Tracks" = "歌曲";
 "Tracks shorter than this will not be scrobbled (10–60s)." = "短于此时长的歌曲不会被记录（10–60 秒）。";
 "Transition style" = "Transition style";
@@ -1054,5 +1061,6 @@
 "minutes of music" = "minutes of music";
 "s" = "秒";
 "subscribers" = "位订阅者";
+"via %@" = "via %@";
 "via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "“%@” wasn't found on YouTube Music.";

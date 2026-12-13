@@ -271,6 +271,8 @@ extension DownloadManager {
 
     func download(song: SongItem) async {
         let videoId = song.videoId
+        // Round 17: Mixcloud mixes are streaming only (album / playlist downloads skip them).
+        guard ResonaSources.capabilities(of: videoId).canDownload else { return }
         let isSmart = smartPending.remove(videoId) != nil
         if !isSmart { SmartDownloadStore.shared.unmark([videoId]) }
         defer {

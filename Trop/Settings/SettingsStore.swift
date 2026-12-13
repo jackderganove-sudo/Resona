@@ -554,6 +554,11 @@ final class SettingsStore {
         didSet { Self.defaults.set(showQuickPicks, forKey: Keys.showQuickPicks) }
     }
 
+    /// Round 17: home shelf "DJ mixes" (Mixcloud).
+    var showDjMixes: Bool {
+        didSet { Self.defaults.set(showDjMixes, forKey: Keys.showDjMixes) }
+    }
+
     var topListsLength: Int {
         didSet { Self.defaults.set(topListsLength, forKey: Keys.topListsLength) }
     }
@@ -698,6 +703,7 @@ final class SettingsStore {
         static let artworkSwipeNavigation = "settings.artworkSwipeNavigation"
         static let hideExplicit = "settings.hideExplicit"
         static let showQuickPicks = "settings.showQuickPicks"
+        static let showDjMixes = "settings.showDjMixes"
         static let topListsLength = "settings.topListsLength"
         static let contentCountry = "settings.contentCountry"
         static let disabledLyricsProviders = "settings.disabledLyricsProviders"
@@ -802,6 +808,7 @@ final class SettingsStore {
         artworkSwipeNavigation = Self.load(Keys.artworkSwipeNavigation, default: true)
         hideExplicit = Self.load(Keys.hideExplicit, default: false)
         showQuickPicks = Self.load(Keys.showQuickPicks, default: true)
+        showDjMixes = Self.load(Keys.showDjMixes, default: true)
         topListsLength = Self.load(Keys.topListsLength, default: 8)
         contentCountry = Self.loadString(Keys.contentCountry, default: "US")
         disabledLyricsProviders = Set(d.stringArray(forKey: Keys.disabledLyricsProviders) ?? [])

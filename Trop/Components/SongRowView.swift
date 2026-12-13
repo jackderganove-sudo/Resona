@@ -85,6 +85,7 @@ struct SongRowView: View {
 
                 HStack(spacing: 4) {
                     DownloadStatusIndicator(videoId: song.videoId, size: 13)
+                    SourceBadgeView(mediaId: song.videoId).fixedSize()
                     if song.isExplicit {
                         Image(systemName: "e.square.fill")
                             .font(.system(size: 12))

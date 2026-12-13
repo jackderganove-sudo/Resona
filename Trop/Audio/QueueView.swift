@@ -324,11 +324,14 @@ struct QueueSongRow: View {
                 )
 
                 let artistStr = song.artists.map(\.name).joined(separator: ", ")
-                if !artistStr.isEmpty {
-                    Text(artistStr)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(isPlayed ? 0.35 : 0.6))
-                        .lineLimit(1)
+                HStack(spacing: 4) {
+                    SourceBadgeView(mediaId: song.videoId).fixedSize().environment(\.colorScheme, .dark)
+                    if !artistStr.isEmpty {
+                        Text(artistStr)
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(isPlayed ? 0.35 : 0.6))
+                            .lineLimit(1)
+                    }
                 }
             }
 

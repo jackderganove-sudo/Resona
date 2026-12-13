@@ -1054,5 +1054,13 @@
   "No connection to Mixcloud.": "No connection to Mixcloud.",
   "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.": "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.",
   "Play in Mixcloud player": "Play in Mixcloud player",
-  "via Mixcloud": "via Mixcloud"
+  "via Mixcloud": "via Mixcloud",
+  "DJs": "DJs",
+  "Tags": "Tags",
+  "Mixes": "Mixes",
+  "Nothing found on Mixcloud.": "Nothing found on Mixcloud.",
+  "DJ mixes": "DJ mixes",
+  "Tracklist": "Tracklist",
+  "Search this track on YouTube Music": "Search this track on YouTube Music",
+  "via %@": "via %@"
 }

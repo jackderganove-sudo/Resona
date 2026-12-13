@@ -61,8 +61,11 @@ struct PlayerMenuSheet: View {
                         }
                     }
                 }
-                MenuCard {
-                    downloadRow
+                // Round 17: hidden (not disabled) for sources without downloads.
+                if ResonaSources.capabilities(of: song.videoId).canDownload {
+                    MenuCard {
+                        downloadRow
+                    }
                 }
                 MenuCard {
                     NavigationLink(value: Destination.details) {

@@ -24,6 +24,7 @@ struct ContentSettingsView: View {
 
             M3Section {
                 SettingsToggleRow("Show Quick Picks", icon: "sparkles", isOn: $settings.showQuickPicks)
+                SettingsToggleRow("DJ mixes", icon: "cloud", isOn: $settings.showDjMixes)
                 M3SliderRow(
                     value: Binding(
                         get: { Double(settings.topListsLength) },

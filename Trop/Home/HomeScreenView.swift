@@ -98,6 +98,10 @@ struct HomeScreenView: View {
                     } else {
                         sectionView(for: section)
                     }
+                    // Round 17: "DJ mixes" (Mixcloud) after the first shelf (quick picks).
+                    if index == 0, settings.showDjMixes {
+                        MixcloudHomeShelf().padding(.vertical, 8)
+                    }
                     // Round 10: genre discovery after the first few shelves.
                     if index == min(3, sections.count - 1) {
                         GenreDiscoverySection()

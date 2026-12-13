@@ -502,6 +502,7 @@ struct QueueSheet: View {
                     .lineLimit(1)
                 HStack(spacing: 4) {
                     DownloadStatusIndicator(videoId: song.videoId, size: 13)
+                    SourceBadgeView(mediaId: song.videoId).fixedSize()
                     Text(subtitle(for: song, isCurrent: isCurrent))
                         .font(.m3(.bodyMedium))
                         .foregroundStyle(isCurrent ? m3.onSecondaryContainer.opacity(0.8) : m3.onSurfaceVariant)

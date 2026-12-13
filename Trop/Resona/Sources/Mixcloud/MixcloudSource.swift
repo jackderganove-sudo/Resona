@@ -53,6 +53,15 @@ struct MixcloudSource: MusicSource {
         try MixcloudParser.parseList(try await rest("\(list.path)?limit=\(limit)&offset=\(offset)", ttl: Self.listTTL), offset: offset)
     }
 
+    /// Browse a raw API list path such as "discover/house/popular/" or "dj/cloudcasts/".
+    func browse(path: String, offset: Int = 0, limit: Int = 20) async throws -> SourcePage<SourceItem> {
+        let clean = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !clean.isEmpty, !clean.contains("?"), !clean.contains("#") else {
+            throw SourceError(reason: .notFound, message: "Invalid Mixcloud path")
+        }
+        return try MixcloudParser.parseList(try await rest("\(clean)/?limit=\(limit)&offset=\(offset)", ttl: Self.listTTL), offset: offset)
+    }
+
     func user(_ userKey: String) async throws -> SourceItem {
         try MixcloudParser.parseObject(try await rest(userKey.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/", ttl: Self.detailTTL))
     }

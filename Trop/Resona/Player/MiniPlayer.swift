@@ -190,6 +190,10 @@ private struct MiniPlayerInfo: View {
                     .id("title-\(title)")
                     .transition(.opacity)
                 HStack(spacing: 8) {
+                    // Round 17: origin badge for Mixcloud mixes.
+                    SourceBadgeView(mediaId: isCurrent ? np.videoId : song?.videoId)
+                        .environment(\.colorScheme, .dark)
+                        .fixedSize()
                     MarqueeText(text: artist, font: .m3(.bodySmall), frameHeight: 18, textColor: .white.opacity(0.72))
                         .id("artist-\(artist)")
                         .transition(.opacity)
