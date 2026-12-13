@@ -10,7 +10,7 @@ Projektdatei `runde17/mixcloud-recherche.md`. Arbeitsstand auf dem Branch
 | 1 | Gemeinsame Quellen-Abstraktion + Mixcloud-API/Extraktion | Android-Modul `:sources` (reines Kotlin, später Desktop), iPad `Resona/Sources`; Unit-Tests grün |
 | 2 | Mixcloud-Wiedergabe über die eigenen Player | Android ExoPlayer (5-MB-Bereiche, kein Disk-Cache), iPad mpv; Fehlermeldung + offizielles Widget als Ausweg |
 | 3 | Mixcloud in der App | Such-Tab, DJ-/Tag-Seiten, Badge überall, Tracklist im Player, Sperrbildschirm, Radio, Home-Regal „DJ-Mixe“, keine Download-Knöpfe |
-| 4 | SoundCloud | Kern wie yt-dlp, Such-Tab, Künstler/Playlists/Alben, HLS-Wiedergabe, Cloudmark-Badge, Go+-Vorschau; Downloads (4c) offen |
+| 4 | SoundCloud | Kern wie yt-dlp, Such-Tab, Künstler/Playlists/Alben, HLS-Wiedergabe, Cloudmark-Badge, Go+-Vorschau, Downloads aus dem Stream |
 | 5 | Such-Tab „Alle“, tägliche Prüfung, Doku | „Alle“ mischt YouTube Music + SoundCloud + Mixcloud, Duplikate zusammengefasst; tägliche CI-Prüfung schlägt bei kaputter Extraktion fehl |
 
 ## Gemeinsame Quellen-Abstraktion
@@ -51,9 +51,13 @@ SponsorBlock, Most Replayed, Module-Audio, Vorladen).
 - Lyrics wie bei YouTube über Titel/Künstler (YouTube-Anbieter ausgelassen), aus bei
   Sets über 20 min.
 - Badge: offizielle Cloudmark (orange, unverändert, verlinkt auf soundcloud.com).
-- Downloads (4c, offen): Emil will sie für vom Künstler freigegebene Tracks. Der
-  Download-Endpunkt `tracks/<id>/download` antwortet ohne Login mit 403 (CI, 13.12.);
-  Knöpfe bleiben bis zur Umsetzung ausgeblendet.
+- Downloads (4c): alle vollständigen Tracks (Emil 13.12., nicht nur „downloadable“),
+  Go+-Vorschauen nie. Der Download-Endpunkt `tracks/<id>/download` antwortet ohne
+  Login mit 403, deshalb wird der AAC-Stream (HLS, 160 kbit/s) als m4a gespeichert.
+  Ein vorhandener Download behält seinen Menüeintrag auch nach einem Neustart.
+- Pixel-Test 1.0.24 (13.12.): Mixcloud-Mix 1 h 56 min, Spulen, Pause, Bildschirm aus,
+  Benachrichtigung „via Mixcloud“, SoundCloud-Wiedergabe, „Alle“, Download + offline
+  ok. Nachgebessert: Badge im Mini-Player, Offline-Menü nach Neustart.
 
 ## Such-Tab „Alle“
 

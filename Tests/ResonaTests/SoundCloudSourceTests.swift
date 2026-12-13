@@ -37,7 +37,7 @@ final class SoundCloudSourceTests: XCTestCase {
         XCTAssertTrue(first.title.hasPrefix("DJ Pulse"))
         XCTAssertNotNil(first.subtitle)
         XCTAssertNotNil(first.ownerKey)
-        XCTAssertFalse(first.capabilities.canDownload)
+        XCTAssertTrue(first.capabilities.canDownload)
         XCTAssertEqual(page.nextOffset, 3)
     }
 
