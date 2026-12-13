@@ -9,8 +9,8 @@ Jeder Punkt ist ein eigenes Release (Android v1.0.x, iPad v0.8.x).
 |---|---|---|
 | 0 | Reste aus Runde 15 (v1.0.20, Stream-Ausweichweg, Bass-Puls auf Video) | Release Android v1.0.21; iPad (Bass-Puls-Fix) v0.8.34 |
 | 1 | iPad: Drop-Sprung, Lyrics-✕, rote UI-Tests, Crossfade-Filter | Release iPad v0.8.33 (alle UI-Tests grün) |
-| 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad folgt nach Punkt 1 |
-| 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) folgt |
+| 2 | AutoEq-Profile im EQ pro Gerät | Release Android v1.0.22; iPad v0.8.34 |
+| 3 | Lyrics außerhalb der App | Release Android v1.0.23; iPad (Bild-in-Bild) v0.8.34 |
 
 ## 0. Reste aus Runde 15
 
@@ -243,6 +243,37 @@ vom 13.12. haben denselben Stand.
   zurückgesetzt (Schalter aus, Overlay-Erlaubnis wieder Standard).
 
 
+### iPad (Bild-in-Bild)
+- **Technik:** `LyricsPiP` gibt einer `AVSampleBufferDisplayLayer` ein gerendertes Bild
+  pro Zeilen- oder Wortwechsel (aktuelle Zeile mit Wort-Hervorhebung, nächste Zeile,
+  Titel/Interpret); kein Video und keine Bildschleife. Dazwischen schläft der Takt
+  (`LiveLyricsTimeline`, gleiche Logik wie Android `ResonaLiveLyrics`, ohne Wortzeiten
+  geschätzt wie in Runde 15). Läuft nur, solange das Bild-in-Bild-Fenster offen ist.
+  Play/Pause im Fenster steuert die Musik.
+- **Start:** Lyrics-Menü → „Lyrics im Bild-in-Bild“, oder automatisch beim Verlassen der
+  App, während Musik läuft (Einstellungen → Songtext → „Lyrics im Bild-in-Bild beim
+  Verlassen der App“, Standard aus). Sperrbildschirm-Ansicht und schwebende Leiste gibt es
+  auf dem iPad nicht; Bild-in-Bild ist der iOS-Weg für Inhalte über anderen Apps.
+- **Live Activity: nicht umgesetzt.** Bräuchte eine eigene Widget-Erweiterung im IPA, und
+  ActivityKit ist für seltene Statuswechsel gedacht, nicht für eine neue Zeile alle paar
+  Sekunden (Apple drosselt häufige Aktualisierungen). Live Activities sind außerdem vor
+  allem fürs iPhone gedacht. Bild-in-Bild deckt den Zweck ab.
+- **Akku (Simulator-CI, Platzhalter-Song, App-CPU inkl. mpv je 20 s):**
+
+  | Lauf | mit PiP | ohne PiP | Bilder mit PiP |
+  |---|---|---|---|
+  | ohne PiP direkt nach Songstart, dann mit PiP | 2,38 s | 5,52 s | 20 |
+  | mit PiP direkt nach Songstart, dann ohne | 5,18 s | 2,54 s | 20 |
+  | beide warm (25 s Vorlauf), r16-ipad-check | 3,45 s | 3,04 s | 20 |
+  | beide warm (25 s Vorlauf), Release-Lauf wip `2be8a5e` | 1,74 s | 1,88 s | 20 |
+
+  Teuer sind die ersten 20 s nach Songstart (Puffern, Dekodieren, Bass-Zeitleiste), egal
+  ob mit oder ohne PiP. Warm gemessen liegt PiP in der Streuung der Wiedergabe (−0,14 bis
+  +0,41 s); messbar ist wie auf Android nur die Zahl der Bilder: 1 pro Sekunde statt 60
+  bei einer Bildschleife.
+- **Tests:** 4 Unit-Tests für `LiveLyricsTimeline`; Simulator-Fall `pip` (startet, aktiv,
+  Bilder, CPU mit und ohne PiP, Beispielbild nur als CI-Artefakt, nie in docs/).
+
 ## iPad-Release v0.8.34 (Punkt 0 Bass-Puls idle=once + Punkt 2 AutoEq + Punkt 3)
 
 ### Simulator-Lauf 13.12., Suche „numb linkin park“ (wip `c15acef`)
@@ -275,3 +306,13 @@ vom 13.12. haben denselben Stand.
   Im UI-Test (nur DEBUG) bekommt ein Song ohne echte Daten eine erfundene Kurve (Spitze bei
   60 % von 3 min, Drop bei ~105 s), höchstens zwei Versuche (≤ 21 s). Der Test gibt im
   Job-Log `[portrait] most replayed: …` aus – echte Daten oder „fixture after …“ mit Grund.
+
+## Nächste Schritte
+- **Nr. 6: Verlaufs-Mixe + Verlauf-Import** (beide Plattformen): Mixe aus dem eigenen
+  Hörverlauf; Import eines bestehenden Verlaufs.
+- **Danach Nr. 7/8: Desktop-App mit Heimnetz-Sync.**
+- Offen aus Runde 16: Die AutoEq-Frage beim Verbinden echter Bluetooth-Kopfhörer ist auf
+  dem Pixel noch nicht mit Gerät getestet (keine Kopfhörer verbunden). Auf dem iPad ist der
+  Drop-Test im CI von live abgefragten YouTube-Daten abhängig; ohne Daten nimmt er eine
+  erfundene Kurve, der Grund steht im Job-Log.
+
