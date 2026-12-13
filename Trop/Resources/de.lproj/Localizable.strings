@@ -88,6 +88,7 @@
 "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on." = "Animiert: Die Cover-Farben fließen langsam hinter dem Player. Bei „Bewegung reduzieren“ bleibt der Hintergrund still.";
 "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on. Text contrast is kept readable automatically at any brightness." = "Animiert: Die Cover-Farben fließen langsam hinter dem Player. Bei „Bewegung reduzieren“ bleibt der Hintergrund still. Der Textkontrast bleibt bei jeder Helligkeit automatisch lesbar.";
 "Animation" = "Animation";
+"App icon" = "App-Icon";
 "App information, licenses and credits" = "App-Informationen, Lizenzen und Danksagungen";
 "App volume" = "App-Lautstärke";
 "Appearance" = "Aussehen";
@@ -134,6 +135,7 @@
 "Bass pulse" = "Bass-Puls";
 "Better with your own free login (below)" = "Besser mit eigenem kostenlosem Konto (unten)";
 "Bitrate" = "Bitrate";
+"Block" = "Block";
 "Blur off" = "Unschärfe aus";
 "Blur strength" = "Stärke des Blur-Effekts";
 "Blurred cover" = "Unscharfes Cover";
@@ -257,6 +259,7 @@
 "Delete all downloads" = "Alle Downloads löschen";
 "Delete all downloads?" = "Alle Downloads löschen?";
 "Delete all offline tracks" = "Alle Offline-Titel löschen";
+"Depth" = "Tiefe";
 "Descending" = "Absteigend";
 "Deselect All" = "Auswahl aufheben";
 "Details" = "Details";
@@ -346,6 +349,7 @@
 "Forward 10 Seconds" = "10 Sekunden vor";
 "Free accounts improve these sources; without a login they are skipped. Credentials are stored in the Keychain only and never logged. The Deezer login cookie (ARL) gives full access to the Deezer account — sign out to remove it." = "Kostenlose Konten verbessern diese Quellen; ohne Anmeldung werden sie übersprungen. Zugangsdaten liegen nur in der Keychain und werden nie protokolliert. Das Deezer-Login-Cookie (ARL) gibt vollen Zugriff auf das Deezer-Konto – zum Entfernen abmelden.";
 "From the Community" = "Aus der Community";
+"Frost" = "Frost";
 "Frosted glass and theme colours follow the playing song." = "Milchglas und Designfarben folgen dem laufenden Song.";
 "Gapless Playback" = "Lückenlose Wiedergabe";
 "General" = "Allgemein";
@@ -361,6 +365,7 @@
 "Glow" = "Glow";
 "Glow off" = "Glow aus";
 "Go" = "Gehe zu";
+"Gold" = "Gold";
 "Group by" = "Gruppieren nach";
 "Guest" = "Gast";
 "Hide Explicit Content" = "Explizite Inhalte ausblenden";
@@ -402,6 +407,7 @@
 "Jumped to the drop" = "Zum Drop gesprungen";
 "June" = "Juni";
 "Karaoke word by word" = "Karaoke Wort für Wort";
+"Kawaii" = "Kawaii";
 "Keep Listening" = "Weiterhören";
 "Keep playing after this song" = "Nach diesem Song weiterspielen";
 "Keep running" = "Im Hintergrund weiter";
@@ -491,8 +497,10 @@
 "Metadata & stream information" = "Metadaten und Stream-Informationen";
 "Metal" = "Metal";
 "Microphone access is off" = "Mikrofonzugriff ist aus";
+"Midnight" = "Mitternacht";
 "Minimum Duration" = "Mindestdauer";
 "Minimum Track Duration" = "Minimale Titellänge";
+"Mint" = "Mint";
 "Minutes" = "Minuten";
 "Mix not found on Mixcloud." = "Mix auf Mixcloud nicht gefunden.";
 "Mixcloud is limiting requests. Try again in a moment." = "Mixcloud bremst gerade die Anfragen. Versuch es gleich noch mal.";
@@ -503,6 +511,7 @@
 "Model and prompt" = "Modell und Prompt";
 "Model could not be loaded." = "Das Modell konnte nicht geladen werden.";
 "Model: %@" = "Modell: %@";
+"Monochrome" = "Monochrom";
 "Mood & Genres" = "Stimmung und Genres";
 "Moods & genres" = "Stimmung und Genres";
 "More" = "Mehr";
@@ -517,6 +526,7 @@
 "My Top 100" = "Meine Top 100";
 "Name" = "Name";
 "Negative values move to the next line earlier, positive values later. Word highlighting always stays on the timestamps." = "Negative Werte wechseln früher zur nächsten Zeile, positive später. Das Wort-Highlight bleibt immer exakt auf den Zeitstempeln.";
+"Neon vibes" = "Neon";
 "Never for this device" = "Nie für dieses Gerät";
 "New" = "Neu";
 "New Bluetooth device? Pair it once in the iPad settings." = "Neues Bluetooth-Gerät? Einmal in den iPad-Einstellungen koppeln";
@@ -572,6 +582,17 @@
 "Not now" = "Nicht jetzt";
 "Not signed in" = "Nicht angemeldet";
 "Not synced" = "Nicht synchronisiert";
+"Note blue" = "Note blau";
+"Note disc" = "Note Scheibe";
+"Note neon" = "Note neon";
+"Note pink" = "Note pink";
+"Note white" = "Note weiß";
+"Notes" = "Noten";
+"Notes green" = "Noten grün";
+"Notes orange" = "Noten orange";
+"Notes rainbow" = "Noten Regenbogen";
+"Notes red" = "Noten rot";
+"Notes violet" = "Noten violett";
 "Nothing found for %@." = "Nichts gefunden für %@.";
 "Nothing found on %@." = "Auf %@ nichts gefunden.";
 "Nothing found on Mixcloud." = "Auf Mixcloud nichts gefunden.";
@@ -631,6 +652,7 @@
 "Pin" = "Schnellwahl anheften";
 "Pin to Quick Picks" = "An Schnelle Auswahl anheften";
 "Pitch" = "Tonhöhe";
+"Pixel" = "Pixel";
 "Plain text only (fallback)" = "Nur reiner Text (Fallback)";
 "Play" = "Abspielen";
 "Play / Pause" = "Wiedergabe / Pause";
@@ -685,6 +707,7 @@
 "Queue is empty" = "Die Warteschlange ist leer";
 "Quick Picks" = "Schnelle Auswahl";
 "Radio without repeats" = "Radio ohne Wiederholungen";
+"Ramadan" = "Ramadan";
 "Rating" = "Bewertung";
 "Re-sync" = "Synchronisieren";
 "Recap & listening time" = "Rückblick & Hörzeit";
@@ -720,9 +743,11 @@
 "Reset statistics" = "Statistik zurücksetzen";
 "Reset statistics?" = "Statistik zurücksetzen?";
 "Reset to original" = "Auf Original zurücksetzen";
+"Resona" = "Resona";
 "Resona is up to date." = "Resona ist auf dem neuesten Stand.";
 "Resona is using" = "Resona belegt";
 "Results" = "Ergebnisse";
+"Retro" = "Retro";
 "Retry" = "Erneut versuchen";
 "Return to artwork player" = "Zurück zum Cover";
 "Right" = "Rechts";
@@ -733,6 +758,7 @@
 "Rotate the cover while playing" = "Cover beim Abspielen drehen";
 "Running…" = "Läuft …";
 "Sad" = "Traurig";
+"Sakura" = "Sakura";
 "Same for all devices" = "Für alle Geräte gleich";
 "Same offset for all songs" = "Gleicher Versatz für alle Songs";
 "Save" = "Speichern";
@@ -858,6 +884,7 @@
 "Spotify isn't connected" = "Spotify ist nicht verbunden";
 "Spotify lyrics use the same sign-in as Spotify Canvas. Without it Spotify is skipped." = "Spotify-Songtexte nutzen dieselbe Anmeldung wie Spotify Canvas. Ohne Anmeldung wird Spotify übersprungen.";
 "Spotify sent an unexpected answer." = "Spotify hat unerwartet geantwortet.";
+"Standard" = "Standard";
 "Standard (64–96 kbps)" = "Standard (64–96 kbps)";
 "Start" = "Starten";
 "Start Radio" = "Radio starten";
@@ -882,6 +909,7 @@
 "Subscribe" = "Abonnieren";
 "Subscribed" = "Abonniert";
 "Suggestions" = "Vorschläge";
+"Sunset" = "Sonnenuntergang";
 "Sunset colors in pink, orange and purple for the whole app, neon glow on the player buttons. Always dark. Also switched on by the Vice app icon." = "Sunset-Farben in Pink, Orange und Lila für die ganze App, Neon-Glow an den Player-Tasten. Immer dunkel. Schaltet sich auch mit dem Vice-App-Icon ein.";
 "Swipe Artwork to Skip" = "Zum Überspringen über das Cover wischen";
 "Swipe in the player to skip" = "Im Player wischen zum Überspringen";
@@ -937,6 +965,7 @@
 "The AI model is downloaded on Wi-Fi only. Connect to Wi-Fi and try again." = "Das KI-Modell wird nur im WLAN geladen. Verbinde dich mit einem WLAN und versuche es erneut.";
 "The AI reply was not a list of lines." = "Die Antwort der KI war keine Zeilenliste.";
 "The AI returned no text." = "Die KI hat keinen Text geliefert.";
+"The app icon could not be changed." = "Das App-Icon konnte nicht geändert werden.";
 "The audio could not be converted." = "Das Audio konnte nicht umgewandelt werden.";
 "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”)." = "Der eigene Prompt wird an die Standard-Anweisungen angehängt (z. B. „Slang beibehalten“, „Du statt Sie“).";
 "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally." = "Der Song wird auf diesem Gerät transkribiert (WhisperKit) und die Wörter werden dem Songtext zugeordnet. Ergebnis: wort-synchroner Songtext für diesen Song, lokal gespeichert.";
@@ -946,9 +975,12 @@
 "The whole app takes its colors from the current album cover." = "Die ganze App übernimmt ihre Farben vom aktuellen Album-Cover.";
 "Theme" = "Design";
 "Theme Mode" = "Erscheinungsbild";
+"Themes" = "Themen";
+"Themes are inspired by the ArchiveTune icon pack and redrawn in the Resona style." = "Die Themen sind vom ArchiveTune Icon Pack inspiriert und im Resona-Stil neu gezeichnet.";
 "Themes, colors and visual style" = "Themen, Farben und visuelle Stile";
 "These lyrics only have line times; real word times are used as soon as a source has them." = "Dieser Songtext hat nur Zeilenzeiten; echte Wortzeiten werden genutzt, sobald eine Quelle sie hat.";
 "This device" = "Dieses Gerät";
+"This device can't change the app icon." = "Dieses Gerät kann das App-Icon nicht ändern.";
 "This login was not accepted. Please check it and try again." = "Diese Anmeldung wurde nicht akzeptiert. Bitte prüfen und erneut versuchen.";
 "This mix is exclusive to Mixcloud subscribers." = "Dieser Mix ist nur für Mixcloud-Abonnenten.";
 "This mix is not available in your country (Mixcloud licensing)." = "Dieser Mix ist in deinem Land nicht verfügbar (Mixcloud-Lizenz).";
@@ -1024,6 +1056,7 @@
 "View Album" = "Album ansehen";
 "View Artist" = "Künstler ansehen";
 "Views" = "Aufrufe";
+"Violet" = "Violett";
 "Vocal" = "Gesang";
 "Volume" = "Lautstärke";
 "Volume Down" = "Leiser";

@@ -2,7 +2,7 @@
 //  SoundCloudDownload.swift
 //  Resona
 //
-//  Round 17 point 4c: downloads of SoundCloud tracks the artist made downloadable.
+//  Round 17 point 4c: downloads of full SoundCloud tracks (all, Emil 13.12.; Go+ previews never).
 //  SoundCloud's own download link needs a login (403 without), so the AAC stream is
 //  saved: init segment + all media segments of the HLS playlist, one after another,
 //  give a fragmented MP4 that AVFoundation / ffmpeg read as is (then tagged as .m4a).
@@ -31,9 +31,9 @@ enum SoundCloudDownload {
 
     static func save(mediaId: String, to destination: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
         let key = ResonaSources.key(of: mediaId)
-        // Only tracks the artist made downloadable (asked fresh, not from the UI cache).
+        // No Go+ previews (asked fresh, not from the UI cache).
         guard try await ResonaSources.soundcloud.track(key).item.capabilities.canDownload else {
-            throw SourceError(reason: .restricted, message: "SoundCloud: track not downloadable")
+            throw SourceError(reason: .restricted, message: "SoundCloud: preview only, not downloadable")
         }
         let stream = try await ResonaSources.soundcloud.resolveStream(key)
         guard let format = stream.formats.first(where: { $0.proto == .hls }) ?? stream.formats.first else {

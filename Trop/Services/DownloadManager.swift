@@ -336,7 +336,7 @@ extension DownloadManager {
 
             setProgress(0.05, for: videoId)
             let resolveStart = CFAbsoluteTimeGetCurrent()
-            // Round 17 point 4c: SoundCloud tracks the artist made downloadable are saved from
+            // Round 17 point 4c: full SoundCloud tracks (no Go+ previews) are saved from
             // their AAC stream (SoundCloud's own download link needs a login).
             let isSoundCloud = videoId.isSoundCloudMediaId
             let result: PlaybackResult? = isSoundCloud ? nil : try await PlaybackManager.shared.resolve(

@@ -135,7 +135,7 @@ struct SoundCloudSource: MusicSource {
     /// Download link of the original file, only for tracks the artist made downloadable.
     func downloadURL(_ key: String) async throws -> URL {
         let t = try await track(key)
-        guard t.item.capabilities.canDownload else { throw SourceError(reason: .restricted, message: "SoundCloud: not downloadable") }
+        guard t.downloadable else { throw SourceError(reason: .restricted, message: "SoundCloud: not downloadable") }
         return try SoundCloudParser.downloadURL(
             try await fetchWithClientID(Self.api + "tracks/\(try Self.numeric(key))/download", extraQuery: "", cacheKey: "d:\(key)", ttl: Self.streamTTL))
     }

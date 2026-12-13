@@ -38,7 +38,8 @@ struct SourceCapabilities: Equatable, Codable, Sendable {
     /// YouTube (off for sets over 20 min), Go+ tracks are 30-s previews.
     static func soundCloud(downloadable: Bool, durationSeconds: Int?, previewOnly: Bool) -> SourceCapabilities {
         let d = durationSeconds ?? 0
-        return SourceCapabilities(canDownload: downloadable && !previewOnly, hasLyrics: d <= lyricsMaxSeconds,
+        // Emil 13.12.: all full tracks are offered, not only "downloadable" ones.
+        return SourceCapabilities(canDownload: !previewOnly, hasLyrics: d <= lyricsMaxSeconds,
                                   isMix: d > lyricsMaxSeconds, previewOnly: previewOnly)
     }
     /// Long sets get no lyrics / AI sync even if the source normally has them.

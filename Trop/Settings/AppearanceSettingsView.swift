@@ -19,6 +19,9 @@ struct AppearanceSettingsView: View {
         M3Form(title: "Appearance") {
             M3Section {
                 SettingsPickerRow("Theme Mode", icon: "sun.max", selection: $settings.themeMode)
+                SettingsNavigationRow("App icon", icon: "app.badge") {
+                    AppIconPickerView()
+                }
             } header: {
                 Text("Theme")
             } footer: {
@@ -128,20 +131,5 @@ struct AppearanceSettingsView: View {
         }
         .m3ScreenBackground()
         .miniPlayerTracksScroll()
-    }
-
-    /// Applies the selected accent and selects its bundled alternate app icon.
-    private func applyAppIcon(for preset: AccentPreset) {
-        settings.accentName = preset.name
-
-        guard UIApplication.shared.supportsAlternateIcons else { return }
-        let target = preset.alternateIconName
-        guard UIApplication.shared.alternateIconName != target else { return }
-
-        UIApplication.shared.setAlternateIconName(target) { error in
-            if let error {
-                Log.settings.error("Failed to set alternate icon '\(target ?? "nil")': \(error)")
-            }
-        }
     }
 }
