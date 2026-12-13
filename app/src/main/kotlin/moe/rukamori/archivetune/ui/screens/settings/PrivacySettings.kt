@@ -200,6 +200,14 @@ fun PrivacySettings(
 
                 item {
                     PreferenceEntry(
+                        title = { Text(stringResource(R.string.resona_history_import_title)) },
+                        icon = { Icon(painterResource(R.drawable.playlist_import), null) },
+                        onClick = { navController.navigate(moe.rukamori.archivetune.resona.history.HistoryImportRoutes.IMPORT) },
+                    )
+                }
+
+                item {
+                    PreferenceEntry(
                         title = { Text(stringResource(R.string.clear_listen_history)) },
                         icon = { Icon(painterResource(R.drawable.delete_history), null) },
                         onClick = { showClearListenHistoryDialog = true },

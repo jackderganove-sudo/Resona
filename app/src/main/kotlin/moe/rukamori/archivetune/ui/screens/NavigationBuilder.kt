@@ -135,6 +135,10 @@ fun NavGraphBuilder.navigationBuilder(
     composable("history") {
         HistoryScreen(navController)
     }
+    // Resona round 18: history import.
+    composable(moe.rukamori.archivetune.resona.history.HistoryImportRoutes.IMPORT) {
+        moe.rukamori.archivetune.resona.history.HistoryImportScreen(navController)
+    }
     // Resona round 18: one mix from the listening history.
     composable(
         route = moe.rukamori.archivetune.resona.history.HistoryMixRoutes.MIX,

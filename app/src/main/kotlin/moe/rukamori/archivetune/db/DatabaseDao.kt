@@ -1912,6 +1912,13 @@ interface DatabaseDao {
     @Query("DELETE FROM listen_skip WHERE importId = :importId")
     fun deleteImportedSkips(importId: Long)
 
+    @Query("UPDATE history_import SET eventCount = :events, skipCount = :skips WHERE id = :importId")
+    fun updateHistoryImportCounts(
+        importId: Long,
+        events: Int,
+        skips: Int,
+    )
+
     @Query("DELETE FROM history_import WHERE id = :importId")
     fun deleteHistoryImport(importId: Long)
 
@@ -1920,6 +1927,13 @@ interface DatabaseDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(match: ImportMatchEntity)
+
+    @Transaction
+    @Query("SELECT * FROM song WHERE isPodcast = 0 AND title != ''")
+    suspend fun allSongsOnce(): List<Song>
+
+    @Query("SELECT id FROM song WHERE id IN (:ids)")
+    suspend fun existingSongIds(ids: List<String>): List<String>
 
     @Transaction
     @Query("SELECT * FROM song WHERE id IN (:ids)")

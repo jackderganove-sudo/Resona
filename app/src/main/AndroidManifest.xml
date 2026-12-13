@@ -295,6 +295,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Resona round 18: history import (reading, Last.fm, song search) -->
+        <service
+            android:name=".resona.history.HistoryImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <service
             android:name=".playback.ExoDownloadService"
             android:exported="false"

@@ -773,4 +773,43 @@
         <item quantity="one">%1$d Song</item>
         <item quantity="other">%1$d Songs</item>
     </plurals>
+
+    <!-- Runde 18: Verlauf-Import -->
+    <string name="resona_history_import_title">Verlauf importieren</string>
+    <string name="resona_history_import_intro">Hol deinen Hörverlauf aus anderen Diensten in Resona. Er erscheint in der Statistik und in den Mixen aus deinem Verlauf. Jeder Import lässt sich rückgängig machen.</string>
+    <string name="resona_history_import_hint_lastfm">Last.fm: Benutzername eingeben (öffentliches Profil) oder einen CSV-/JSON-Export wählen.</string>
+    <string name="resona_history_import_hint_spotify">Spotify: im Konto unter Datenschutz den „Erweiterten Streaming-Verlauf“ anfordern, ZIP entpacken und die Dateien Streaming_History_Audio_*.json wählen.</string>
+    <string name="resona_history_import_hint_youtube">YouTube / YouTube Music: in Google Takeout „YouTube und YouTube Music › Verlauf“ exportieren und watch-history.json oder .html wählen. Importiert werden nur YouTube-Music-Einträge.</string>
+    <string name="resona_history_import_pick_files">Dateien wählen</string>
+    <string name="resona_history_import_lastfm_user">Last.fm-Benutzername</string>
+    <string name="resona_history_import_load">Laden</string>
+    <string name="resona_history_import_running">Verlauf wird importiert …</string>
+    <string name="resona_history_import_reading">Dateien werden gelesen …</string>
+    <string name="resona_history_import_lastfm_pages">Last.fm: Seite %1$d von %2$d</string>
+    <string name="resona_history_import_matching">Songs werden zugeordnet: %1$d von %2$d</string>
+    <string name="resona_history_import_background">Läuft weiter, wenn du die App verlässt.</string>
+    <string name="resona_history_import_writing">Wird in den Verlauf geschrieben …</string>
+    <string name="resona_history_import_preview">Vorschau</string>
+    <string name="resona_history_import_preview_ready">Vorschau fertig, tippen zum Ansehen.</string>
+    <string name="resona_history_import_count">Einträge: %1$d</string>
+    <string name="resona_history_import_range">Zeitraum: %1$s – %2$s</string>
+    <string name="resona_history_import_rate">Zugeordnet: %1$d %% (%2$d von %3$d)</string>
+    <string name="resona_history_import_duplicates">Schon im Verlauf: %1$d</string>
+    <string name="resona_history_import_to_import">Werden importiert: %1$d</string>
+    <string name="resona_history_import_confirm">Importieren</string>
+    <string name="resona_history_import_discard">Verwerfen</string>
+    <string name="resona_history_import_unmatched">Nicht zugeordnet (%1$d)</string>
+    <string name="resona_history_import_done">%1$d Einträge importiert.</string>
+    <string name="resona_history_import_past">Importe</string>
+    <string name="resona_history_import_entry_line">%1$d Einträge · %2$s</string>
+    <string name="resona_history_import_undo">Rückgängig</string>
+    <string name="resona_history_import_undo_title">Import rückgängig machen?</string>
+    <string name="resona_history_import_undo_text">Entfernt die %1$d importierten Einträge aus deinem Verlauf.</string>
+    <string name="resona_history_import_source_youtube">YouTube Music</string>
+    <string name="resona_history_import_error_empty">In der Datei wurden keine Einträge gefunden.</string>
+    <string name="resona_history_import_error_format">Unbekannte Datei. Wähle einen Export von Last.fm, Spotify oder Google Takeout (ZIP-Dateien vorher entpacken).</string>
+    <string name="resona_history_import_error_user">Last.fm-Benutzer nicht gefunden.</string>
+    <string name="resona_history_import_error_key">Last.fm ist in diesem Build nicht eingerichtet. Wähle stattdessen eine Export-Datei.</string>
+    <string name="resona_history_import_error_network">Keine Verbindung. Versuch es später noch einmal.</string>
+    <string name="resona_history_import_error_other">Der Import ist fehlgeschlagen.</string>
 </resources>
