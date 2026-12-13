@@ -1,0 +1,29 @@
+name: Vice theme compile check
+# Resona Vice theme work branch only: does the app still compile?
+on:
+  push:
+    branches: ['claude/project-thread-jwrt9d']
+    paths:
+      - 'app/**'
+      - '.github/workflows/vice-compile.yml'
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '27'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:compileGmsMobileArm64DebugKotlin > build.log 2>&1 || {
+            grep -E "^e: |What went wrong" -A4 build.log | head -100
+            exit 1
+          }
+          grep -E "^w: .*(resona/ViceTheme|AppIconRepository)" build.log | head -20 || true
+          grep -E "BUILD SUCCESSFUL" build.log

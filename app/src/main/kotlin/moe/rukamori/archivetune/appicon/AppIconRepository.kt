@@ -20,7 +20,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import androidx.datastore.preferences.core.edit
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.utils.dataStore
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -98,12 +100,33 @@ class AppIconRepository
                     if (!isSelectionApplied(aliases, selectedAlias)) {
                         applySelection(aliases, selectedAlias)
                     }
+                    // Resona: the Vice icon brings its sunset theme along; any other icon
+                    // switches it off again (Emil, 13.12.2026). Changing the theme alone in
+                    // Settings > Appearance keeps working independently.
+                    syncViceTheme(selectedAlias.id)
                     AppIconCatalog(
                         icons = appIcons(generatedIcons),
                         selectedIconId = selectedAlias.id,
                     )
                 }
             }
+
+        private suspend fun syncViceTheme(iconId: String) {
+            val enable = iconId == moe.rukamori.archivetune.resona.ViceTheme.ICON_ID
+            runCatching {
+                context.dataStore.edit { prefs ->
+                    val key = moe.rukamori.archivetune.constants.ResonaViceThemeKey
+                    if (enable) {
+                        prefs[key] = true
+                        prefs[moe.rukamori.archivetune.constants.ResonaViceThemeFromIconKey] = true
+                    } else if (prefs[moe.rukamori.archivetune.constants.ResonaViceThemeFromIconKey] == true) {
+                        // Only undo what the icon switched on.
+                        prefs[key] = false
+                        prefs[moe.rukamori.archivetune.constants.ResonaViceThemeFromIconKey] = false
+                    }
+                }
+            }
+        }
 
         private fun readGeneratedIcons(): List<GeneratedAppIcon> =
             context.assets

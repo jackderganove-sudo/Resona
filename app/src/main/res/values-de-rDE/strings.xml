@@ -986,4 +986,6 @@
     <string name="custom_background_permission_error">Resona konnte den Zugriff auf dieses Bild nicht aufrechterhalten.</string>
     <string name="eq_signal">Signal</string>
     <string name="enable_betterlyrics_portato">BetterLyrics Portato aktivieren</string>
+    <string name="resona_vice_theme">Vice</string>
+    <string name="resona_vice_theme_desc">Sunset-Theme in Pink, Orange und Lila mit Palmen und Neon. Immer dunkel. Schaltet sich auch mit dem Vice-App-Icon ein.</string>
 </resources>

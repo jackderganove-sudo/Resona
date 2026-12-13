@@ -61,6 +61,10 @@ val CustomThemeColorKey = stringKey("customThemeColor")
 val RandomThemeOnStartupKey = booleanKey("randomThemeOnStartup")
 val DarkModeKey = stringKey("darkMode")
 val PureBlackKey = booleanKey("pureBlack")
+
+// Resona: Vice (sunset) theme, also switched on by the Vice app icon.
+val ResonaViceThemeKey = booleanKey("resonaViceTheme")
+val ResonaViceThemeFromIconKey = booleanKey("resonaViceThemeFromIcon")
 val DisableAnimationsKey = booleanKey("disableAnimations")
 val ForceHighRefreshRateKey = booleanKey("forceHighRefreshRate")
 val WallpaperExtractionFailedKey = booleanKey("wallpaperExtractionFailed")
