@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.33",
+          "buildVersion": "93",
+          "date": "2026-12-13T04:35:00Z",
+          "localizedDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.32...v0.8.33",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.33/Resona.ipa",
+          "size": 38493163,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.32",
           "buildVersion": "91",
           "date": "2026-12-12T18:47:50Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.19/Resona.ipa",
           "size": 29504873,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.18",
-          "buildVersion": "76",
-          "date": "2026-11-06T12:04:55Z",
-          "localizedDescription": "- Recognition: use the global withUnsafeBytes inside the Data extension\n- Music recognition on the iPad (round 11 C): waveform button in the search bar, listens 8.4 s, signature ported byte for byte from Android (same endpoint, ShazamKit depends on an app service a re-signed app can't count on), play the match from YouTube Music, list of recognized songs; nothing is recorded or kept; tests against the same reference as Android, UI test with an invented song\n- Docs: round 11 status\n- Docs: lyrics blur stays iPad-only\n- Docs: lyrics depth on Android not aligned yet\n- Docs: Immersive UI test green\n- Immersive: the container's accessibility id no longer replaces the disc's and controls' ids (UI test could not find them); docs\n- UI tests: Immersive test always starts the app fresh (it ran on the previous test's app: other style, lyrics open); queue rows are one accessibility element, so the row id covers the whole row (swipe and handle drag hit the artwork before) and VoiceOver reads one song with actions",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.18/Resona.ipa",
-          "size": 29480255,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.32",
-      "versionDate": "2026-12-12T18:47:50Z",
-      "versionDescription": "- CI: print failing simulator tests in full (passed list cut them off)\n- Round 15 point 6 (iPad): queue extras\n- Localization: drop the old Persist Queue footer key from zh.json too (generate_localizations stopped on it)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.32/Resona.ipa",
-      "size": 38490115,
+      "version": "0.8.33",
+      "versionDate": "2026-12-13T04:35:00Z",
+      "versionDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.32...v0.8.33",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.33/Resona.ipa",
+      "size": 38493163,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
