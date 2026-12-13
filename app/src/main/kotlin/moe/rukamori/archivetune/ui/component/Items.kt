@@ -559,6 +559,8 @@ fun SongListItem(
     showDownloadIcon: Boolean = true,
     showSongIconPlaceholder: Boolean = false,
     badges: @Composable RowScope.() -> Unit = {
+        // Resona round 17: origin badge for Mixcloud & co.
+        moe.rukamori.archivetune.resona.sources.SourceBadge(song.id)
         if (showSourceIcon) {
             SongSourceIcon(isLocal = song.song.isLocal)
         }
@@ -1467,6 +1469,7 @@ fun MediaMetadataListItem(
                 mediaMetadata.artists.joinToString { it.name },
                 makeTimeString(mediaMetadata.duration * 1000L),
             ),
+        badges = { moe.rukamori.archivetune.resona.sources.SourceBadge(mediaMetadata.id) },
         thumbnailContent = {
             ItemThumbnail(
                 thumbnailUrl = mediaMetadata.thumbnailUrl,

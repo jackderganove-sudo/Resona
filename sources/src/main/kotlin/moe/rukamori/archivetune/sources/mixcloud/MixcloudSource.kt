@@ -43,6 +43,12 @@ class MixcloudSource(
     suspend fun browse(list: MixcloudList, offset: Int = 0, limit: Int = 20): Page<SourceItem> =
         MixcloudParser.parseList(rest("${list.path}?limit=$limit&offset=$offset", LIST_TTL), offset)
 
+    /** Same as [browse] for a path taken from a navigation route (one of [MixcloudList]'s paths). */
+    suspend fun browsePath(path: String, offset: Int = 0, limit: Int = 20): Page<SourceItem> {
+        require(path.matches(Regex("[^?#]+/"))) { "invalid list path" }
+        return MixcloudParser.parseList(rest("${path.trimStart('/')}?limit=$limit&offset=$offset", LIST_TTL), offset)
+    }
+
     suspend fun user(userKey: String): SourceItem =
         MixcloudParser.parseObject(rest(userKey.trim('/') + "/", DETAIL_TTL))
 

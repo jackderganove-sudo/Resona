@@ -241,4 +241,11 @@
     <string name="resona_mixcloud_error_extraction">Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.</string>
     <string name="resona_mixcloud_widget_fallback">Play in Mixcloud player</string>
     <string name="resona_source_via_mixcloud">via Mixcloud</string>
+    <string name="resona_mixcloud_mixes">Mixes</string>
+    <string name="resona_mixcloud_djs">DJs</string>
+    <string name="resona_mixcloud_tags">Tags</string>
+    <string name="resona_mixcloud_empty">Nothing found on Mixcloud.</string>
+    <string name="resona_source_tab_youtube">YouTube Music</string>
+    <string name="resona_source_tab_mixcloud">Mixcloud</string>
+    <string name="resona_home_dj_mixes">DJ mixes</string>
 </resources>

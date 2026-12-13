@@ -13,6 +13,12 @@
 
 package moe.rukamori.archivetune.ui.screens.search
 
+import moe.rukamori.archivetune.sources.SourceId
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
@@ -303,23 +309,49 @@ fun OnlineSearchResult(
             viewModel.sortedItems(itemsPage?.items.orEmpty().distinctBy { it.id }, searchSort)
         }
 
+    // Resona round 17: source tabs (YouTube Music / Mixcloud).
+    var sourceTab by rememberSaveable { mutableStateOf(SourceId.YOUTUBE) }
+
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
     ) {
-        SearchFilterBar(
-            selectedFilter = searchFilter,
-            onSelect = selectFilter,
-            elevated = isScrolled,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier =
                 Modifier
                     .windowInsetsPadding(
                         WindowInsets.systemBars
                             .only(WindowInsetsSides.Top)
                             .add(WindowInsets(top = AppBarHeight)),
-                    ).fillMaxWidth(),
+                    ).padding(horizontal = 16.dp),
+        ) {
+            listOf(
+                SourceId.YOUTUBE to R.string.resona_source_tab_youtube,
+                SourceId.MIXCLOUD to R.string.resona_source_tab_mixcloud,
+            ).forEach { (source, label) ->
+                androidx.compose.material3.FilterChip(
+                    selected = sourceTab == source,
+                    onClick = { sourceTab = source },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
+        if (sourceTab == SourceId.MIXCLOUD) {
+            moe.rukamori.archivetune.resona.sources.MixcloudSearchResults(
+                query = viewModel.query,
+                navController = navController,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+            return@Column
+        }
+        SearchFilterBar(
+            selectedFilter = searchFilter,
+            onSelect = selectFilter,
+            elevated = isScrolled,
+            modifier = Modifier.fillMaxWidth(),
         )
 
         LazyVerticalGrid(

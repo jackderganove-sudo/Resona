@@ -135,6 +135,24 @@ fun NavGraphBuilder.navigationBuilder(
     composable("history") {
         HistoryScreen(navController)
     }
+    // Resona round 17: a Mixcloud DJ's mixes or a tag page.
+    composable(
+        route = moe.rukamori.archivetune.resona.sources.MixcloudRoutes.LIST,
+        arguments =
+            listOf(
+                navArgument("path") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+    ) { backStackEntry ->
+        moe.rukamori.archivetune.resona.sources.MixcloudListScreen(
+            path = backStackEntry.arguments?.getString("path").orEmpty(),
+            title = backStackEntry.arguments?.getString("title").orEmpty(),
+            navController = navController,
+        )
+    }
     composable("stats") {
         StatsScreen(navController)
     }
