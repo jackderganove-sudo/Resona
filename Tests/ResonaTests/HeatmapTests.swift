@@ -65,7 +65,7 @@ final class HeatmapTests: XCTestCase {
         let heatmap = Heatmap(values: [Double](repeating: 0.5, count: 20), duration: 200)
         let result = await MostReplayedService.fetchWithRetry(videoId: "x", fetch: { _ in
             calls += 1
-            return calls < 3 ? .failed : .answered(heatmap)
+            return calls < 3 ? .failed("HTTP 429, 0 bytes") : .answered(heatmap)
         }, pause: { pauses.append($0) })
         XCTAssertEqual(result, .answered(heatmap))
         XCTAssertEqual(calls, 3)
@@ -80,15 +80,22 @@ final class HeatmapTests: XCTestCase {
         }, pause: { _ in })
         XCTAssertEqual(result, .answered(nil))
         XCTAssertEqual(calls, 1)
+        XCTAssertEqual(result.status, "answer without heatmap")
+    }
+
+    func testUITestFixtureHasADrop() throws {
+        let drop = try XCTUnwrap(Heatmap.uiTestFixture.dropTime)
+        XCTAssertEqual(drop, 105, accuracy: 2)   // peak at 60 % of 180 s, minus 3 s
     }
 
     func testGivesUpAfterThreeFailures() async {
         var calls = 0
         let result = await MostReplayedService.fetchWithRetry(videoId: "x", fetch: { _ in
             calls += 1
-            return .failed
+            return .failed("network: NSURLErrorDomain -1001")
         }, pause: { _ in })
-        XCTAssertEqual(result, .failed)
+        XCTAssertEqual(result, .failed("network: NSURLErrorDomain -1001"))
+        XCTAssertEqual(result.status, "failed: network: NSURLErrorDomain -1001")
         XCTAssertEqual(calls, 3)
     }
 }

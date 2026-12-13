@@ -288,3 +288,15 @@ vom 13.12. haben denselben Stand.
   (1 s / 3 s Abstand) und nie gespeichert – beim nächsten Öffnen kommt ein neuer Versuch.
   3 neue Unit-Tests (Wiederholung bis Antwort, Antwort ohne Kurve nicht wiederholt,
   Aufgeben nach drei Fehlschlägen). UI-Test wartet bis 25 s auf den Drop-Knopf (statt 8 s).
+
+### Nachlauf r16-ipad-check `9485229` (mit Fix + Punkt 3): Drop-Knopf in beiden Lagen weg
+- Der Wiederholungs-Fix allein half nicht: diesmal fehlten die Daten im Hoch- *und*
+  Querformat (302 Unit-Tests, Crossfade, Filter-Probe, PiP grün). Die App protokollierte die
+  Abfrage gar nicht, die Ursache war aus dem Job-Log nicht zu sehen.
+- Die UI-Tests spielen schon einen lokalen Testton statt des YouTube-Streams, weil CI-IPs
+  die Bot-Prüfung bekommen; die Meistgehört-Abfrage ging aber weiter live an YouTube.
+- **Jetzt:** Jede Abfrage wird protokolliert (`Most replayed <id>: heatmap (n segments)` /
+  `answer without heatmap` / `failed: HTTP 429 …`, `network: …`, `JSON without contents …`).
+  Im UI-Test (nur DEBUG) bekommt ein Song ohne echte Daten eine erfundene Kurve (Spitze bei
+  60 % von 3 min, Drop bei ~105 s), höchstens zwei Versuche (≤ 21 s). Der Test gibt im
+  Job-Log `[portrait] most replayed: …` aus – echte Daten oder „fixture after …“ mit Grund.

@@ -323,8 +323,13 @@ final class ResonaUITests: XCTestCase {
     private func dropMenu() {
         let bolt = app.buttons["player.toggle.bolt.fill"]
         // The heatmap request may be retried (up to three attempts, 10 s timeout each).
-        guard bolt.waitForExistence(timeout: 25) else {
-            softFail("no drop button (no most-replayed data for this song)")
+        let found = bolt.waitForExistence(timeout: 25)
+        // Real data or the invented UI-test curve (CI IPs get YouTube's bot check), and why.
+        let status = app.descendants(matching: .any)["player.heatmap.status"]
+        let statusText = status.exists ? status.label : "no status element"
+        print("[\(prefix)] most replayed: \(statusText)")
+        guard found else {
+            softFail("no drop button (most replayed: \(statusText))")
             return
         }
         // Context menu entries show up as buttons or menu items depending on the iOS version.

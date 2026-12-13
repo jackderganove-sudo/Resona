@@ -30,17 +30,44 @@ struct Heatmap: Sendable, Equatable, Codable {
     }
 }
 
+extension Heatmap {
+    /// UI tests only: invented curve (100 segments over 3 min, peak at 60 %).
+    static let uiTestFixture: Heatmap = {
+        let values = (0..<100).map { i -> Double in
+            let x = Double(i) / 100
+            return 0.2 + 0.8 * exp(-pow((x - 0.6) / 0.05, 2))
+        }
+        return Heatmap(values: values, duration: 180)
+    }()
+}
+
 actor MostReplayedService {
     static let shared = MostReplayedService()
 
     private var cache: [String: Heatmap?] = [:]
     private var inFlight: [String: Task<FetchResult, Never>] = [:]
+    /// Outcome of the last request per song, for logs and the UI test.
+    private(set) var lastStatus: [String: String] = [:]
 
     /// `answered`: YouTube sent a valid `next` response (with or without a
     /// heatmap) – only that is cached. Network errors, timeouts and non-200
     /// answers are retried and never cached, otherwise one bad moment hides
     /// the curve and the drop button for that song until the app restarts.
-    enum FetchResult: Equatable { case answered(Heatmap?), failed }
+    enum FetchResult: Equatable {
+        case answered(Heatmap?)
+        case failed(String)
+
+        var hasHeatmap: Bool { if case .answered(.some) = self { return true } else { return false } }
+        var status: String {
+            switch self {
+            case .answered(let heatmap?): return "heatmap (\(heatmap.values.count) segments)"
+            case .answered(nil): return "answer without heatmap"
+            case .failed(let reason): return "failed: \(reason)"
+            }
+        }
+    }
+
+    func status(for videoId: String) -> String? { lastStatus[videoId] }
 
     func heatmap(for videoId: String) async -> Heatmap? {
         if let cached = cache[videoId] { return cached }
@@ -48,10 +75,24 @@ actor MostReplayedService {
             if case .answered(let heatmap) = await task.value { return heatmap }
             return nil
         }
-        let task = Task { await Self.fetchWithRetry(videoId: videoId) }
+        // UI tests: two attempts at most (≤ 21 s), the test waits 25 s for the drop button.
+        let attempts = TestMode.isUITest ? 2 : 3
+        let task = Task { await Self.fetchWithRetry(videoId: videoId, attempts: attempts) }
         inFlight[videoId] = task
         let result = await task.value
         inFlight.removeValue(forKey: videoId)
+        Log.player.info("Most replayed \(videoId): \(result.status)")
+        #if DEBUG
+        // UI tests: CI runner IPs often get YouTube's bot check, so a song
+        // without data falls back to an invented curve (like the test tone
+        // instead of the stream). The status says so.
+        if TestMode.isUITest, !result.hasHeatmap {
+            lastStatus[videoId] = "fixture after \(result.status)"
+            cache[videoId] = .some(Heatmap.uiTestFixture)
+            return Heatmap.uiTestFixture
+        }
+        #endif
+        lastStatus[videoId] = result.status
         guard case .answered(let heatmap) = result else { return nil }
         cache[videoId] = .some(heatmap)
         return heatmap
@@ -61,10 +102,10 @@ actor MostReplayedService {
     static func fetchWithRetry(videoId: String, attempts: Int = 3,
                                fetch: (String) async -> FetchResult = { await MostReplayedService.fetch(videoId: $0) },
                                pause: (Int) async -> Void = { try? await Task.sleep(nanoseconds: UInt64($0) * 1_000_000_000) }) async -> FetchResult {
-        var result = FetchResult.failed
+        var result = FetchResult.failed("cancelled")
         for attempt in 0..<max(1, attempts) {
             if attempt > 0 { await pause(attempt == 1 ? 1 : 3) }
-            if Task.isCancelled { return .failed }
+            if Task.isCancelled { return .failed("cancelled") }
             result = await fetch(videoId)
             if case .answered = result { return result }
         }
@@ -72,7 +113,7 @@ actor MostReplayedService {
     }
 
     static func fetch(videoId: String) async -> FetchResult {
-        guard let url = URL(string: "https://www.youtube.com/youtubei/v1/next?prettyPrint=false") else { return .failed }
+        guard let url = URL(string: "https://www.youtube.com/youtubei/v1/next?prettyPrint=false") else { return .failed("bad URL") }
         let client = YouTubeClient.web
         let body: [String: Any] = [
             "context": ["client": ["clientName": client.clientName, "clientVersion": client.clientVersion, "hl": "en", "gl": "US"]],
@@ -84,10 +125,20 @@ actor MostReplayedService {
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(client.userAgent, forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              json["contents"] != nil || json["frameworkUpdates"] != nil else { return .failed }
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            return .failed("network: \((error as NSError).domain) \((error as NSError).code)")
+        }
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 200 else { return .failed("HTTP \(code), \(data.count) bytes") }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return .failed("no JSON, \(data.count) bytes")
+        }
+        guard json["contents"] != nil || json["frameworkUpdates"] != nil else {
+            return .failed("JSON without contents (keys: \(json.keys.sorted().prefix(6).joined(separator: ",")))")
+        }
         return .answered(parse(json))
     }
 
