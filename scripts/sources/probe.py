@@ -23,7 +23,7 @@ def xor(s):
     return "".join(chr(c ^ ord(k)) for c, k in zip(base64.b64decode(s), itertools.cycle(KEY)))
 
 def mixcloud():
-    for path in ["search/?q=boiler+room&type=cloudcast&limit=2", "popular/?limit=2",
+    for path in ["search/?q=boiler+room&type=cloudcast&limit=2", "search/?q=boiler&type=user&limit=1", "search/?q=techno&type=tag&limit=2", "popular/hot/?limit=1", "new/?limit=1", "discover/house/latest/?limit=1",
                  "discover/house/popular/?limit=2", "spartacus/?metadata=1",
                  "spartacus/cloudcasts/?limit=2", "spartacus/party-time/"]:
         s, h, b = get("https://api.mixcloud.com/" + path)
