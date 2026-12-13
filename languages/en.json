@@ -1045,5 +1045,14 @@
   "Not now": "Not now",
   "Use the AutoEq profile for %1$@? It is saved as the EQ for %2$@.": "Use the AutoEq profile for %1$@? It is saved as the EQ for %2$@.",
   "Lyrics in Picture in Picture": "Lyrics in Picture in Picture",
-  "Lyrics in Picture in Picture when leaving the app": "Lyrics in Picture in Picture when leaving the app"
+  "Lyrics in Picture in Picture when leaving the app": "Lyrics in Picture in Picture when leaving the app",
+  "This mix is not available in your country (Mixcloud licensing).": "This mix is not available in your country (Mixcloud licensing).",
+  "Mixcloud play limit reached for this mix. Try again later.": "Mixcloud play limit reached for this mix. Try again later.",
+  "This mix is exclusive to Mixcloud subscribers.": "This mix is exclusive to Mixcloud subscribers.",
+  "Mix not found on Mixcloud.": "Mix not found on Mixcloud.",
+  "Mixcloud is limiting requests. Try again in a moment.": "Mixcloud is limiting requests. Try again in a moment.",
+  "No connection to Mixcloud.": "No connection to Mixcloud.",
+  "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.": "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.",
+  "Play in Mixcloud player": "Play in Mixcloud player",
+  "via Mixcloud": "via Mixcloud"
 }

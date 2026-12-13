@@ -81,7 +81,10 @@ final class PlaybackErrorCenter {
         // Readable text too: enum cases print as "validationFailed(…)" otherwise.
         let lower = (raw + " " + error.localizedDescription).lowercased()
         let hint: String
-        if lower.contains("sign in") || lower.contains("bot") || lower.contains("login_required") {
+        if let sourceError = error as? SourceError {
+            // Round 17: Mixcloud & co. bring their own, already localized message.
+            hint = videoId.isMixcloudMediaId ? MixcloudPlayback.message(for: sourceError.reason) : sourceError.message
+        } else if lower.contains("sign in") || lower.contains("bot") || lower.contains("login_required") {
             hint = String(localized: "YouTube asks for a sign-in (bot check). Sign in to your account or try again later.")
         } else if lower.contains("unavailable") || lower.contains("not available") || lower.contains("private") {
             hint = String(localized: "This song isn't available (removed, private or blocked in your region).")
@@ -111,6 +114,8 @@ struct PlaybackErrorBanner: View {
     @Environment(\.m3) private var m3
     private let center = PlaybackErrorCenter.shared
     @State private var copied = false
+    @ObservedObject private var mixcloud = MixcloudPlayback.shared
+    @State private var widgetMediaId: String?
 
     var body: some View {
         ZStack {
@@ -129,10 +134,19 @@ struct PlaybackErrorBanner: View {
                             .foregroundStyle(m3.onSurfaceVariant)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 16) {
-                            Button(String(localized: "Retry")) {
-                                center.retry()
+                            if let failure = mixcloud.failure, failure.mediaId == info.videoId, failure.widgetFallback {
+                                Button(String(localized: "Play in Mixcloud player")) {
+                                    PlayerController.shared.setPaused(true)
+                                    widgetMediaId = failure.mediaId
+                                    center.dismiss()
+                                }
+                                .accessibilityIdentifier("playback.error.mixcloudWidget")
+                            } else {
+                                Button(String(localized: "Retry")) {
+                                    center.retry()
+                                }
+                                .accessibilityIdentifier("playback.error.retry")
                             }
-                            .accessibilityIdentifier("playback.error.retry")
                             Button(copied ? String(localized: "Copied") : String(localized: "Copy details")) {
                                 UIPasteboard.general.string = info.details
                                 copied = true
@@ -165,5 +179,11 @@ struct PlaybackErrorBanner: View {
             }
         }
         .animation(M3Motion.defaultSpatial, value: center.current?.id)
+        .sheet(item: Binding(get: { widgetMediaId.map(WidgetTarget.init) }, set: { widgetMediaId = $0?.id })) { target in
+            MixcloudWidgetSheet(mediaId: target.id, startSeconds: Int(NowPlaying.shared.currentTime))
+                .presentationDetents([.height(220)])
+        }
     }
+
+    private struct WidgetTarget: Identifiable { let id: String }
 }

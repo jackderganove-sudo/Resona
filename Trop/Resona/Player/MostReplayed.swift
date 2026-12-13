@@ -70,6 +70,8 @@ actor MostReplayedService {
     func status(for videoId: String) -> String? { lastStatus[videoId] }
 
     func heatmap(for videoId: String) async -> Heatmap? {
+        // Round 17: only YouTube has "most replayed" data.
+        if videoId.isOtherSourceMediaId { return nil }
         if let cached = cache[videoId] { return cached }
         if let task = inFlight[videoId] {
             if case .answered(let heatmap) = await task.value { return heatmap }

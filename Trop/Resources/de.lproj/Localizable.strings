@@ -201,6 +201,7 @@
 "Copy details" = "Details kopieren";
 "Corrects the sound of your headphone model (measurements from AutoEq)" = "Gleicht den Klang deines Kopfhörermodells aus (Messungen von AutoEq)";
 "Could not check for updates." = "Update-Prüfung fehlgeschlagen.";
+"Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead." = "Der Mixcloud-Stream ließ sich nicht abrufen. Du kannst den Mix stattdessen im Mixcloud-Player hören.";
 "Could not parse album details" = "Album-Details konnten nicht gelesen werden";
 "Could not parse artist details" = "Künstler-Details konnten nicht gelesen werden";
 "Could not parse playlist details" = "Playlist-Details konnten nicht gelesen werden";
@@ -489,6 +490,9 @@
 "Minimum Duration" = "Mindestdauer";
 "Minimum Track Duration" = "Minimale Titellänge";
 "Minutes" = "Minuten";
+"Mix not found on Mixcloud." = "Mix auf Mixcloud nicht gefunden.";
+"Mixcloud is limiting requests. Try again in a moment." = "Mixcloud bremst gerade die Anfragen. Versuch es gleich noch mal.";
+"Mixcloud play limit reached for this mix. Try again later." = "Wiedergabelimit von Mixcloud für diesen Mix erreicht. Versuch es später noch mal.";
 "Mixed for you" = "Für dich gemischt";
 "Model" = "Modell";
 "Model and prompt" = "Modell und Prompt";
@@ -531,6 +535,7 @@
 "No album data" = "Keine Album-Daten";
 "No artist data" = "Keine Künstler-Daten";
 "No audio source found." = "Keine Audioquelle gefunden.";
+"No connection to Mixcloud." = "Keine Verbindung zu Mixcloud.";
 "No connection to YouTube. Check the internet connection." = "Keine Verbindung zu YouTube. Prüfe die Internetverbindung.";
 "No connection to the AI provider." = "Keine Verbindung zum KI-Anbieter.";
 "No content found" = "Keine Inhalte gefunden";
@@ -624,6 +629,7 @@
 "Play a song, album or playlist and it shows up here." = "Spiel Songs, Alben oder Playlists ab, dann erscheinen sie hier.";
 "Play all" = "Alle abspielen";
 "Play episodes from the top" = "Folgen von Anfang an abspielen";
+"Play in Mixcloud player" = "Im Mixcloud-Player abspielen";
 "Play mix" = "Mix abspielen";
 "Play some music and your stats appear here." = "Hör ein wenig Musik, dann erscheint hier deine Statistik.";
 "Play the song and tap when each line starts. ±10 ms moves the line you tapped last." = "Song abspielen und tippen, wenn eine Zeile beginnt. ±10 ms verschiebt die zuletzt getippte Zeile.";
@@ -929,6 +935,8 @@
 "These lyrics only have line times; real word times are used as soon as a source has them." = "Dieser Songtext hat nur Zeilenzeiten; echte Wortzeiten werden genutzt, sobald eine Quelle sie hat.";
 "This device" = "Dieses Gerät";
 "This login was not accepted. Please check it and try again." = "Diese Anmeldung wurde nicht akzeptiert. Bitte prüfen und erneut versuchen.";
+"This mix is exclusive to Mixcloud subscribers." = "Dieser Mix ist nur für Mixcloud-Abonnenten.";
+"This mix is not available in your country (Mixcloud licensing)." = "Dieser Mix ist in deinem Land nicht verfügbar (Mixcloud-Lizenz).";
 "This permanently deletes all offline tracks from your device." = "Damit werden alle Offline-Titel dauerhaft von deinem Gerät gelöscht.";
 "This song" = "Dieser Song";
 "This song is age-restricted. Signing in may help." = "Dieser Song hat eine Altersbeschränkung. Eine Anmeldung kann helfen.";
@@ -1046,4 +1054,5 @@
 "minutes of music" = "Minuten Musik";
 "s" = "s";
 "subscribers" = "Abonnenten";
+"via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "„%@“ wurde auf YouTube Music nicht gefunden.";

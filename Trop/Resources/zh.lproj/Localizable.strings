@@ -201,6 +201,7 @@
 "Copy details" = "Copy details";
 "Corrects the sound of your headphone model (measurements from AutoEq)" = "Corrects the sound of your headphone model (measurements from AutoEq)";
 "Could not check for updates." = "Could not check for updates.";
+"Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead." = "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.";
 "Could not parse album details" = "无法解析专辑详情";
 "Could not parse artist details" = "无法解析艺人详情";
 "Could not parse playlist details" = "无法解析播放列表详情";
@@ -489,6 +490,9 @@
 "Minimum Duration" = "最短时长";
 "Minimum Track Duration" = "最短歌曲时长";
 "Minutes" = "Minutes";
+"Mix not found on Mixcloud." = "Mix not found on Mixcloud.";
+"Mixcloud is limiting requests. Try again in a moment." = "Mixcloud is limiting requests. Try again in a moment.";
+"Mixcloud play limit reached for this mix. Try again later." = "Mixcloud play limit reached for this mix. Try again later.";
 "Mixed for you" = "为你混配";
 "Model" = "Model";
 "Model and prompt" = "Model and prompt";
@@ -531,6 +535,7 @@
 "No album data" = "无专辑数据";
 "No artist data" = "无艺人数据";
 "No audio source found." = "No audio source found.";
+"No connection to Mixcloud." = "No connection to Mixcloud.";
 "No connection to YouTube. Check the internet connection." = "No connection to YouTube. Check the internet connection.";
 "No connection to the AI provider." = "No connection to the AI provider.";
 "No content found" = "未找到内容";
@@ -624,6 +629,7 @@
 "Play a song, album or playlist and it shows up here." = "Play a song, album or playlist and it shows up here.";
 "Play all" = "全部播放";
 "Play episodes from the top" = "从顶部播放剧集";
+"Play in Mixcloud player" = "Play in Mixcloud player";
 "Play mix" = "Play mix";
 "Play some music and your stats appear here." = "Play some music and your stats appear here.";
 "Play the song and tap when each line starts. ±10 ms moves the line you tapped last." = "Play the song and tap when each line starts. ±10 ms moves the line you tapped last.";
@@ -929,6 +935,8 @@
 "These lyrics only have line times; real word times are used as soon as a source has them." = "These lyrics only have line times; real word times are used as soon as a source has them.";
 "This device" = "This device";
 "This login was not accepted. Please check it and try again." = "This login was not accepted. Please check it and try again.";
+"This mix is exclusive to Mixcloud subscribers." = "This mix is exclusive to Mixcloud subscribers.";
+"This mix is not available in your country (Mixcloud licensing)." = "This mix is not available in your country (Mixcloud licensing).";
 "This permanently deletes all offline tracks from your device." = "这会永久删除设备上的所有离线歌曲。";
 "This song" = "This song";
 "This song is age-restricted. Signing in may help." = "This song is age-restricted. Signing in may help.";
@@ -1046,4 +1054,5 @@
 "minutes of music" = "minutes of music";
 "s" = "秒";
 "subscribers" = "位订阅者";
+"via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "“%@” wasn't found on YouTube Music.";

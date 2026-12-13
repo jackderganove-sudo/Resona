@@ -596,6 +596,8 @@ final class NowPlaying {
     private func preloadNextTrack() {
         guard hasNext, SettingsStore.shared.preloadNextSong else { return }
         let nextId = queueSongs[queueIndex + 1].videoId
+        // Round 17: no prefetching for other sources (one Mixcloud request per playback).
+        guard !nextId.isOtherSourceMediaId else { return }
         SponsorBlockIntegration.shared.warm(for: nextId)
         loggedTask(Log.nowPlaying, "Pre-resolve failed") {
             _ = try await PlaybackManager.shared.resolve(videoId: nextId)

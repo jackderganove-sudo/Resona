@@ -250,6 +250,8 @@ actor LyricsService {
     }
 
     func fetchLyrics(videoId: String) async throws -> [LyricLine] {
+        // Round 17: mixes have no lyrics (and their ids must not reach the providers).
+        if videoId.isOtherSourceMediaId { return [] }
         #if DEBUG
         if let placeholder = TestMode.placeholderLyrics(for: videoId) {
             await updateAvailability(videoId: videoId, available: true, providerName: "UI test")
