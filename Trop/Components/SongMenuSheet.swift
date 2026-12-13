@@ -49,7 +49,9 @@ struct SongMenuSheet: View {
                     }
                     M3RowDivider()
                     // Round 17: hidden (not disabled) for sources without downloads.
-                    if ResonaSources.capabilities(of: song.videoId).canDownload {
+                    // An existing download always keeps its row (SoundCloud capability cache is empty after a restart).
+                    if downloadManager.state(for: song.videoId) != .notStarted
+                        || ResonaSources.capabilities(of: song.videoId).canDownload {
                         downloadRow
                     }
                 }
