@@ -119,10 +119,10 @@
     "BackgroundMode": "integrated"
   },
   {
-    "Id": "theme-gt",
-    "Name": "GT",
+    "Id": "theme-vice",
+    "Name": "Vice",
     "Author": "Resona",
-    "Source": "theme-gt.svg",
+    "Source": "theme-vice.svg",
     "BackgroundMode": "integrated"
   },
   {
