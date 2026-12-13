@@ -88,6 +88,7 @@
 "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on." = "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on.";
 "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on. Text contrast is kept readable automatically at any brightness." = "Animated: the cover colours flow slowly behind the player. Stays still when Reduce Motion is on. Text contrast is kept readable automatically at any brightness.";
 "Animation" = "Animation";
+"App icon" = "App icon";
 "App information, licenses and credits" = "App information, licenses and credits";
 "App volume" = "App volume";
 "Appearance" = "Appearance";
@@ -134,6 +135,7 @@
 "Bass pulse" = "Bass pulse";
 "Better with your own free login (below)" = "Better with your own free login (below)";
 "Bitrate" = "Bitrate";
+"Block" = "Block";
 "Blur off" = "Blur off";
 "Blur strength" = "Blur strength";
 "Blurred cover" = "Blurred cover";
@@ -257,6 +259,7 @@
 "Delete all downloads" = "Delete all downloads";
 "Delete all downloads?" = "Delete all downloads?";
 "Delete all offline tracks" = "Delete all offline tracks";
+"Depth" = "Depth";
 "Descending" = "Descending";
 "Deselect All" = "Deselect All";
 "Details" = "Details";
@@ -346,6 +349,7 @@
 "Forward 10 Seconds" = "Forward 10 Seconds";
 "Free accounts improve these sources; without a login they are skipped. Credentials are stored in the Keychain only and never logged. The Deezer login cookie (ARL) gives full access to the Deezer account — sign out to remove it." = "Free accounts improve these sources; without a login they are skipped. Credentials are stored in the Keychain only and never logged. The Deezer login cookie (ARL) gives full access to the Deezer account — sign out to remove it.";
 "From the Community" = "From the Community";
+"Frost" = "Frost";
 "Frosted glass and theme colours follow the playing song." = "Frosted glass and theme colours follow the playing song.";
 "Gapless Playback" = "Gapless Playback";
 "General" = "General";
@@ -361,6 +365,7 @@
 "Glow" = "Glow";
 "Glow off" = "Glow off";
 "Go" = "Go";
+"Gold" = "Gold";
 "Group by" = "Group by";
 "Guest" = "Guest";
 "Hide Explicit Content" = "Hide Explicit Content";
@@ -402,6 +407,7 @@
 "Jumped to the drop" = "Jumped to the drop";
 "June" = "June";
 "Karaoke word by word" = "Karaoke word by word";
+"Kawaii" = "Kawaii";
 "Keep Listening" = "Keep Listening";
 "Keep playing after this song" = "Keep playing after this song";
 "Keep running" = "Keep running";
@@ -491,8 +497,10 @@
 "Metadata & stream information" = "Metadata & stream information";
 "Metal" = "Metal";
 "Microphone access is off" = "Microphone access is off";
+"Midnight" = "Midnight";
 "Minimum Duration" = "Minimum Duration";
 "Minimum Track Duration" = "Minimum Track Duration";
+"Mint" = "Mint";
 "Minutes" = "Minutes";
 "Mix not found on Mixcloud." = "Mix not found on Mixcloud.";
 "Mixcloud is limiting requests. Try again in a moment." = "Mixcloud is limiting requests. Try again in a moment.";
@@ -503,6 +511,7 @@
 "Model and prompt" = "Model and prompt";
 "Model could not be loaded." = "Model could not be loaded.";
 "Model: %@" = "Model: %@";
+"Monochrome" = "Monochrome";
 "Mood & Genres" = "Mood & Genres";
 "Moods & genres" = "Moods & genres";
 "More" = "More";
@@ -517,6 +526,7 @@
 "My Top 100" = "My Top 100";
 "Name" = "Name";
 "Negative values move to the next line earlier, positive values later. Word highlighting always stays on the timestamps." = "Negative values move to the next line earlier, positive values later. Word highlighting always stays on the timestamps.";
+"Neon vibes" = "Neon vibes";
 "Never for this device" = "Never for this device";
 "New" = "New";
 "New Bluetooth device? Pair it once in the iPad settings." = "New Bluetooth device? Pair it once in the iPad settings.";
@@ -572,6 +582,17 @@
 "Not now" = "Not now";
 "Not signed in" = "Not signed in";
 "Not synced" = "Not synced";
+"Note blue" = "Note blue";
+"Note disc" = "Note disc";
+"Note neon" = "Note neon";
+"Note pink" = "Note pink";
+"Note white" = "Note white";
+"Notes" = "Notes";
+"Notes green" = "Notes green";
+"Notes orange" = "Notes orange";
+"Notes rainbow" = "Notes rainbow";
+"Notes red" = "Notes red";
+"Notes violet" = "Notes violet";
 "Nothing found for %@." = "Nothing found for %@.";
 "Nothing found on %@." = "Nothing found on %@.";
 "Nothing found on Mixcloud." = "Nothing found on Mixcloud.";
@@ -631,6 +652,7 @@
 "Pin" = "Pin";
 "Pin to Quick Picks" = "Pin to Quick Picks";
 "Pitch" = "Pitch";
+"Pixel" = "Pixel";
 "Plain text only (fallback)" = "Plain text only (fallback)";
 "Play" = "Play";
 "Play / Pause" = "Play / Pause";
@@ -685,6 +707,7 @@
 "Queue is empty" = "Queue is empty";
 "Quick Picks" = "Quick Picks";
 "Radio without repeats" = "Radio without repeats";
+"Ramadan" = "Ramadan";
 "Rating" = "Rating";
 "Re-sync" = "Re-sync";
 "Recap & listening time" = "Recap & listening time";
@@ -720,9 +743,11 @@
 "Reset statistics" = "Reset statistics";
 "Reset statistics?" = "Reset statistics?";
 "Reset to original" = "Reset to original";
+"Resona" = "Resona";
 "Resona is up to date." = "Resona is up to date.";
 "Resona is using" = "Resona is using";
 "Results" = "Results";
+"Retro" = "Retro";
 "Retry" = "Retry";
 "Return to artwork player" = "Return to artwork player";
 "Right" = "Right";
@@ -733,6 +758,7 @@
 "Rotate the cover while playing" = "Rotate the cover while playing";
 "Running…" = "Running…";
 "Sad" = "Sad";
+"Sakura" = "Sakura";
 "Same for all devices" = "Same for all devices";
 "Same offset for all songs" = "Same offset for all songs";
 "Save" = "Save";
@@ -858,6 +884,7 @@
 "Spotify isn't connected" = "Spotify isn't connected";
 "Spotify lyrics use the same sign-in as Spotify Canvas. Without it Spotify is skipped." = "Spotify lyrics use the same sign-in as Spotify Canvas. Without it Spotify is skipped.";
 "Spotify sent an unexpected answer." = "Spotify sent an unexpected answer.";
+"Standard" = "Standard";
 "Standard (64–96 kbps)" = "Standard (64–96 kbps)";
 "Start" = "Start";
 "Start Radio" = "Start Radio";
@@ -882,6 +909,7 @@
 "Subscribe" = "Subscribe";
 "Subscribed" = "Subscribed";
 "Suggestions" = "Suggestions";
+"Sunset" = "Sunset";
 "Swipe Artwork to Skip" = "Swipe Artwork to Skip";
 "Swipe in the player to skip" = "Swipe in the player to skip";
 "Swipe left or right on the artwork in the full player to play the next or previous song." = "Swipe left or right on the artwork in the full player to play the next or previous song.";
@@ -936,6 +964,7 @@
 "The AI model is downloaded on Wi-Fi only. Connect to Wi-Fi and try again." = "The AI model is downloaded on Wi-Fi only. Connect to Wi-Fi and try again.";
 "The AI reply was not a list of lines." = "The AI reply was not a list of lines.";
 "The AI returned no text." = "The AI returned no text.";
+"The app icon could not be changed." = "The app icon could not be changed.";
 "The audio could not be converted." = "The audio could not be converted.";
 "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”)." = "The own prompt is appended to the default instructions (e.g. “keep slang”, “informal Du”).";
 "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally." = "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally.";
@@ -945,9 +974,12 @@
 "The whole app takes its colors from the current album cover." = "The whole app takes its colors from the current album cover.";
 "Theme" = "Theme";
 "Theme Mode" = "Theme Mode";
+"Themes" = "Themes";
+"Themes are inspired by the ArchiveTune icon pack and redrawn in the Resona style." = "Themes are inspired by the ArchiveTune icon pack and redrawn in the Resona style.";
 "Themes, colors and visual style" = "Themes, colors and visual style";
 "These lyrics only have line times; real word times are used as soon as a source has them." = "These lyrics only have line times; real word times are used as soon as a source has them.";
 "This device" = "This device";
+"This device can't change the app icon." = "This device can't change the app icon.";
 "This login was not accepted. Please check it and try again." = "This login was not accepted. Please check it and try again.";
 "This mix is exclusive to Mixcloud subscribers." = "This mix is exclusive to Mixcloud subscribers.";
 "This mix is not available in your country (Mixcloud licensing)." = "This mix is not available in your country (Mixcloud licensing).";
@@ -1022,6 +1054,7 @@
 "View Album" = "View Album";
 "View Artist" = "View Artist";
 "Views" = "Views";
+"Violet" = "Violet";
 "Vocal" = "Vocal";
 "Volume" = "Volume";
 "Volume Down" = "Volume Down";

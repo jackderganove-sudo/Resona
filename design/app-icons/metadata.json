@@ -1,0 +1,184 @@
+[
+  {
+    "Id": "resona-midnight",
+    "Name": "Mitternacht",
+    "Author": "Resona",
+    "Source": "resona-midnight.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "resona-light",
+    "Name": "Hell",
+    "Author": "Resona",
+    "Source": "resona-light.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "resona-mono",
+    "Name": "Monochrom",
+    "Author": "Resona",
+    "Source": "resona-mono.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "resona-violet",
+    "Name": "Violett",
+    "Author": "Resona",
+    "Source": "resona-violet.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "resona-sunset",
+    "Name": "Sonnenuntergang",
+    "Author": "Resona",
+    "Source": "resona-sunset.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "resona-mint",
+    "Name": "Mint",
+    "Author": "Resona",
+    "Source": "resona-mint.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "resona-gold",
+    "Name": "Gold",
+    "Author": "Resona",
+    "Source": "resona-gold.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "note-blue",
+    "Name": "Note blau",
+    "Author": "Resona",
+    "Source": "note-blue.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "note-pink",
+    "Name": "Note pink",
+    "Author": "Resona",
+    "Source": "note-pink.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "notes-violet",
+    "Name": "Noten violett",
+    "Author": "Resona",
+    "Source": "notes-violet.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "notes-orange",
+    "Name": "Noten orange",
+    "Author": "Resona",
+    "Source": "notes-orange.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "notes-green",
+    "Name": "Noten grün",
+    "Author": "Resona",
+    "Source": "notes-green.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "notes-red",
+    "Name": "Noten rot",
+    "Author": "Resona",
+    "Source": "notes-red.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "note-neon",
+    "Name": "Note neon",
+    "Author": "Resona",
+    "Source": "note-neon.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "notes-rainbow",
+    "Name": "Noten Regenbogen",
+    "Author": "Resona",
+    "Source": "notes-rainbow.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "note-white",
+    "Name": "Note weiß",
+    "Author": "Resona",
+    "Source": "note-white.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "note-disc",
+    "Name": "Note Scheibe",
+    "Author": "Resona",
+    "Source": "note-disc.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-sakura",
+    "Name": "Sakura",
+    "Author": "Resona",
+    "Source": "theme-sakura.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-retro",
+    "Name": "Retro",
+    "Author": "Resona",
+    "Source": "theme-retro.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-frost",
+    "Name": "Frost",
+    "Author": "Resona",
+    "Source": "theme-frost.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-neon",
+    "Name": "Neon",
+    "Author": "Resona",
+    "Source": "theme-neon.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-depth",
+    "Name": "Tiefe",
+    "Author": "Resona",
+    "Source": "theme-depth.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-pixel",
+    "Name": "Pixel",
+    "Author": "Resona",
+    "Source": "theme-pixel.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-block",
+    "Name": "Block",
+    "Author": "Resona",
+    "Source": "theme-block.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-ramadan",
+    "Name": "Ramadan",
+    "Author": "Resona",
+    "Source": "theme-ramadan.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-kawaii",
+    "Name": "Kawaii",
+    "Author": "Resona",
+    "Source": "theme-kawaii.svg",
+    "BackgroundMode": "integrated"
+  }
+]
