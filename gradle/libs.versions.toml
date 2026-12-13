@@ -51,6 +51,7 @@ haze = "2.1.0"
 
 
 [libraries]
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.11.0" }
 webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobuf" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }

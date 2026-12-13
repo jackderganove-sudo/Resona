@@ -23,20 +23,26 @@ def xor(s):
     return "".join(chr(c ^ ord(k)) for c, k in zip(base64.b64decode(s), itertools.cycle(KEY)))
 
 def mixcloud():
-    for path in ["search/?q=boiler+room&type=cloudcast&limit=2", "search/?q=boiler&type=user&limit=1", "search/?q=techno&type=tag&limit=2", "popular/hot/?limit=1", "new/?limit=1", "discover/house/latest/?limit=1",
+    for path in ["search/?q=boiler+room&type=cloudcast&limit=2", "search/?q=boiler&type=user&limit=1", "search/?q=techno&type=tag&limit=2", "discover/house/latest/?limit=1",
                  "discover/house/popular/?limit=2", "spartacus/?metadata=1",
                  "spartacus/cloudcasts/?limit=2", "spartacus/party-time/"]:
         s, h, b = get("https://api.mixcloud.com/" + path)
         show("mixcloud api " + path, s, b, 20000)
         print("rate headers:", {k: v for k, v in h.items() if "rate" in k.lower() or "retry" in k.lower()})
-    q = """{ cloudcastLookup(lookup: {username: "spartacus", slug: "party-time"}) {
-      id name audioLength isExclusive restrictedReason
-      owner { username displayName }
-      picture(width: 1024, height: 1024) { url }
-      streamInfo { url hlsUrl dashUrl }
-      sections { __typename ... on TrackSection { artistName songName startSeconds }
-                 ... on ChapterSection { chapter startSeconds } }
-    } }"""
+    q = """{
+  cloudcastLookup(lookup: {username: "spartacus", slug: "party-time"}) {
+    id name slug url audioLength description isExclusive restrictedReason plays publishDate
+    owner { displayName username url }
+    picture(width: 1024, height: 1024) { url }
+    tags { tag { name } }
+    streamInfo { url hlsUrl dashUrl }
+    sections {
+      __typename
+      ... on TrackSection { artistName songName startSeconds }
+      ... on ChapterSection { chapter startSeconds }
+    }
+  }
+}"""
     s, h, b = get("https://app.mixcloud.com/graphql?" + urllib.parse.urlencode({"query": q}))
     show("mixcloud graphql (plain)", s, b, 4000)
     try:

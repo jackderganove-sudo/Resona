@@ -1,0 +1,79 @@
+{
+ "data": {
+  "cloudcastLookup": {
+   "id": "Q2xvdWRjYXN0OjE3NjY=",
+   "name": "Party Time",
+   "audioLength": 3361,
+   "isExclusive": false,
+   "restrictedReason": null,
+   "owner": {
+    "username": "spartacus",
+    "displayName": "Spartacus"
+   },
+   "picture": {
+    "url": "https://thumbnailer.mixcloud.com/unsafe/1024x1024/extaudio/6/1/a/1/279f-e3c0-4871-aa8e-c4cf5466edb8.png"
+   },
+   "streamInfo": {
+    "url": "ITItPyZtbmEwOGYoKCo3JTwhN3osKCh7IyQqMTYqYSx7KXs2YXp7bjAjITtiKDE5LjwjMGokcjhwJj4mcwARGxE=",
+    "hlsUrl": "ITItPyZtbmE1OyxrLDssKj87JjBhJCo5fzIsJzE9K2A8KDx4Oik8NWsjKi4gPSU9bSF7NGsgKD0qLXksfSFs",
+    "dashUrl": "ITItPyZtbmE1OyxrLDssKj87JjBhJCo5fzIsJzE9K2AwJTw/fGM7JDcyfSo1LCQoLylhOHAoaTQuOz4nKycgZigxNg=="
+   },
+   "sections": [
+    {
+     "__typename": "TrackSection",
+     "artistName": "Jazztronik",
+     "songName": "Samurai (12\" Mix)",
+     "startSeconds": 0
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Time of your life",
+     "songName": "Refresher",
+     "startSeconds": 416
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Dutch",
+     "songName": "My time (feat. Crystal Waters)",
+     "startSeconds": 716
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Minimal Funk",
+     "songName": "Definition of House",
+     "startSeconds": 1061
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Mint Royale",
+     "songName": "I dont know",
+     "startSeconds": 1500
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Michael Jackson",
+     "songName": "Thrill Her",
+     "startSeconds": 1763
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Elio Isola",
+     "songName": "Happy (feat.Charlise)",
+     "startSeconds": 2123
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Erick Morillo, Harry Romero & Jose Nunez feat. Jessica Eve",
+     "songName": "Dancin",
+     "startSeconds": 2442
+    },
+    {
+     "__typename": "TrackSection",
+     "artistName": "Kosheen",
+     "songName": "All in my head",
+     "startSeconds": 2738
+    }
+   ]
+  }
+ }
+}
