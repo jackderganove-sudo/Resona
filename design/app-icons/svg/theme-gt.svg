@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><linearGradient id="bg-theme-gt" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#1A2B4C"/><stop offset="0.6" stop-color="#0A1222"/><stop offset="1" stop-color="#03060C"/></linearGradient>
+<linearGradient id="chrome-theme-gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.42" stop-color="#C9D2DD"/><stop offset="0.5" stop-color="#6F7B8A"/><stop offset="0.62" stop-color="#E8EDF3"/><stop offset="1" stop-color="#8A95A3"/></linearGradient>
+<linearGradient id="streak-theme-gt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.5" stop-color="#9EC2FF" stop-opacity="0.22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1024" height="1024" fill="url(#bg-theme-gt)"/>
+<path d="M-40,300 L1064,120 L1064,190 L-40,370 Z" fill="url(#streak-theme-gt)"/>
+<g transform="translate(0 -40)"><circle cx="372" cy="512" r="122" fill="url(#chrome-theme-gt)"/>
+<g fill="none" stroke-linecap="round" stroke-width="56">
+<path d="M488.1,326.3 A219,219 0 0 1 488.1,697.7" stroke="url(#chrome-theme-gt)"/>
+<path d="M575.5,265.1 A320,320 0 0 1 575.5,758.9" stroke="url(#chrome-theme-gt)"/>
+<path d="M680.9,228.9 A419,419 0 0 1 680.9,795.1" stroke="url(#chrome-theme-gt)"/>
+</g></g>
+<rect x="250" y="852" width="524" height="22" rx="11" fill="#E10600"/>
+<rect x="250" y="890" width="300" height="10" rx="5" fill="#C9D2DD" opacity="0.6"/>
+</svg>

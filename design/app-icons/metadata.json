@@ -119,6 +119,13 @@
     "BackgroundMode": "integrated"
   },
   {
+    "Id": "theme-gt",
+    "Name": "GT",
+    "Author": "Resona",
+    "Source": "theme-gt.svg",
+    "BackgroundMode": "integrated"
+  },
+  {
     "Id": "theme-sakura",
     "Name": "Sakura",
     "Author": "Resona",

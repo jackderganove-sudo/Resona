@@ -159,6 +159,17 @@ function pixelNote(fill, cell = 52, ox = 122, oy = 96) {
 }
 
 const themes = {
+  // Rennspiel-Menü-Look (GT6): Chrom-Logo auf Nachtblau, Lichtkante, rote Linie.
+  gt: (id) => svgWrap(
+    `<linearGradient id="bg-${id}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#1A2B4C"/><stop offset="0.6" stop-color="#0A1222"/><stop offset="1" stop-color="#03060C"/></linearGradient>
+<linearGradient id="chrome-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.42" stop-color="#C9D2DD"/><stop offset="0.5" stop-color="#6F7B8A"/><stop offset="0.62" stop-color="#E8EDF3"/><stop offset="1" stop-color="#8A95A3"/></linearGradient>
+<linearGradient id="streak-${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.5" stop-color="#9EC2FF" stop-opacity="0.22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`,
+    `<rect x="0" y="0" width="${S}" height="${S}" fill="url(#bg-${id})"/>
+<path d="M-40,300 L1064,120 L1064,190 L-40,370 Z" fill="url(#streak-${id})"/>
+<g transform="translate(0 -40)">${logoBody(`url(#chrome-${id})`, `url(#chrome-${id})`, `url(#chrome-${id})`, `url(#chrome-${id})`)}</g>
+<rect x="250" y="852" width="524" height="22" rx="11" fill="#E10600"/>
+<rect x="250" y="890" width="300" height="10" rx="5" fill="#C9D2DD" opacity="0.6"/>`),
+
   sakura: (id) => svgWrap(
     `<linearGradient id="bg-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE4EE"/><stop offset="1" stop-color="#F7B3CC"/></linearGradient>`,
     `<rect x="0" y="0" width="${S}" height="${S}" fill="url(#bg-${id})"/>
@@ -284,6 +295,7 @@ const variants = [
     svg: (id) => note(id, { shape: 'eighth', bg: { type: 'linear', stops: [[0, '#2C6BFF'], [1, '#8A2BE2']] }, disc: '#FFFFFF', fill: [[0, '#2C6BFF'], [1, '#8A2BE2']] }) },
 
   // Themen (nach Ideen aus dem ArchiveTune Icon Pack)
+  { id: 'theme-gt', group: 'themes', en: 'GT', de: 'GT', svg: themes.gt },
   { id: 'theme-sakura', group: 'themes', en: 'Sakura', de: 'Sakura', svg: themes.sakura },
   { id: 'theme-retro', group: 'themes', en: 'Retro', de: 'Retro', svg: themes.retro },
   { id: 'theme-frost', group: 'themes', en: 'Frost', de: 'Frost', svg: themes.frost },
