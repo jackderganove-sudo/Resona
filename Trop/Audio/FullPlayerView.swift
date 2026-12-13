@@ -31,6 +31,8 @@ struct FullPlayerView: View {
     @State private var showLyrics = false
     /// "Most replayed" heatmap of the current song (nil = no data).
     @State private var heatmap: Heatmap?
+    /// UI tests: outcome of the heatmap request (real data, fixture, why not).
+    @State private var heatmapStatus = ""
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// iPad landscape: sheets become a side panel.
     @State private var sidePanelMode = false
@@ -183,6 +185,7 @@ struct FullPlayerView: View {
             guard let id = np.videoId else { return }
             let loaded = await MostReplayedService.shared.heatmap(for: id)
             guard id == np.videoId else { return }
+            if TestMode.isUITest { heatmapStatus = await MostReplayedService.shared.status(for: id) ?? "" }
             withAnimation(M3Motion.defaultEffects) { heatmap = loaded }
         }
         .onReceive(AppRouter.shared.$pendingLyrics) { pending in
@@ -875,6 +878,13 @@ struct FullPlayerView: View {
                 .font(.poppins(14, weight: .medium).monospacedDigit())
                 .foregroundStyle(tint.opacity(0.9))
                 .padding(.horizontal, 4)
+            }
+            // UI tests read why there is (no) curve; invisible.
+            .overlay(alignment: .bottomLeading) {
+                if TestMode.isUITest {
+                    Text(heatmapStatus).opacity(0.01).frame(width: 1, height: 1).allowsHitTesting(false)
+                        .accessibilityIdentifier("player.heatmap.status")
+                }
             }
             // "Most replayed" as a soft wave rising behind the bar.
             .background(alignment: .top) {
