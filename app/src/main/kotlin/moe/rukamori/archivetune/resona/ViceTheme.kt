@@ -200,9 +200,10 @@ private fun DrawScope.drawViceSunset(phase: Float) {
 
     // Palms
     val palmColor = Color(0xFF0B0418)
-    drawPalm(base = Offset(w * 0.06f, h * 0.80f), height = h * 0.62f, lean = 0.22f, color = palmColor, sway = phase)
-    drawPalm(base = Offset(w * 0.20f, h * 0.84f), height = h * 0.44f, lean = 0.08f, color = palmColor, sway = phase + 0.3f)
-    drawPalm(base = Offset(w * 0.95f, h * 0.82f), height = h * 0.56f, lean = -0.20f, color = palmColor, sway = phase + 0.6f)
+    val palmUnit = minOf(w, h * 0.6f)
+    drawPalm(base = Offset(w * 0.10f, horizon + palmUnit * 0.22f), height = palmUnit * 0.78f, lean = -0.10f, color = palmColor, sway = phase)
+    drawPalm(base = Offset(w * 0.24f, horizon + palmUnit * 0.28f), height = palmUnit * 0.52f, lean = 0.06f, color = palmColor, sway = phase + 0.3f)
+    drawPalm(base = Offset(w * 0.90f, horizon + palmUnit * 0.24f), height = palmUnit * 0.70f, lean = 0.12f, color = palmColor, sway = phase + 0.6f)
 
     // Ground strip under the palms + soft darkening at the bottom for the controls
     drawRect(
@@ -226,7 +227,7 @@ private fun DrawScope.drawPalm(
             moveTo(base.x, base.y)
             quadraticTo(ctrl.x, ctrl.y, top.x, top.y)
         }
-    drawPath(trunk, color, style = Stroke(width = height * 0.045f, cap = StrokeCap.Round))
+    drawPath(trunk, color, style = Stroke(width = height * 0.03f, cap = StrokeCap.Round))
 
     val swayDeg = 2.5f * sin(sway * 6.2832f)
     val frondLen = height * 0.42f
