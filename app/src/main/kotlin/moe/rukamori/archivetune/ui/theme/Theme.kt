@@ -84,7 +84,7 @@ fun ArchiveTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
-    // Resona: Vice sunset theme (fixed palette, dark, retro headlines).
+    // Resona: Vice sunset theme (fixed palette, always dark).
     vice: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -122,10 +122,7 @@ fun ArchiveTuneTheme(
                 else -> typographyFor(resolvedFontFamily)
             }
         }
-    val typography =
-        remember(baseTypography, vice) {
-            if (vice) baseTypography.withViceHeadlines() else baseTypography
-        }
+    val typography = baseTypography
     val motionScheme =
         remember(disableAnimations) {
             if (disableAnimations) DisabledMotionScheme else MotionScheme.expressive()
@@ -712,18 +709,5 @@ private fun viceColorScheme(pureBlack: Boolean): ColorScheme {
         onSurfaceVariant = Color(0xFFE3C6E0),
         outline = Color(0xFF9C6FA8),
         outlineVariant = Color(0xFF4E2D6E),
-    )
-}
-
-private fun androidx.compose.material3.Typography.withViceHeadlines(): androidx.compose.material3.Typography {
-    val f = moe.rukamori.archivetune.resona.ViceTheme.HeadlineFont
-    return copy(
-        displayLarge = displayLarge.copy(fontFamily = f),
-        displayMedium = displayMedium.copy(fontFamily = f),
-        displaySmall = displaySmall.copy(fontFamily = f),
-        headlineLarge = headlineLarge.copy(fontFamily = f),
-        headlineMedium = headlineMedium.copy(fontFamily = f),
-        headlineSmall = headlineSmall.copy(fontFamily = f),
-        titleLarge = titleLarge.copy(fontFamily = f),
     )
 }

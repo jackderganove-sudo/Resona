@@ -9,7 +9,6 @@
 
 package moe.rukamori.archivetune.ui.player
 
-import moe.rukamori.archivetune.resona.viceGlow
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import android.content.Context
 import android.content.Intent
@@ -1545,7 +1544,6 @@ fun PlayerPlaybackControls(
                     modifier =
                         Modifier
                             .size(72.dp)
-                            .viceGlow(RoundedCornerShape(playPauseRoundness))
                             .clip(RoundedCornerShape(playPauseRoundness))
                             .background(textButtonColor)
                             .clickable {
@@ -4035,13 +4033,6 @@ fun PlayerBackground(
     val backgroundThumbnailUrl = backgroundSwapState.displayUrl
     val styleAppliesBlur =
         effectiveBlurRadius > 0f && effectiveBlurRadius >= 0.5f
-    // Resona Vice: home-made sunset with palms instead of the cover gradient.
-    if (moe.rukamori.archivetune.resona.LocalViceTheme.current) {
-        val vicePlayer = moe.rukamori.archivetune.LocalPlayerConnection.current
-        val vicePlaying = vicePlayer?.isPlaying?.collectAsState()?.value ?: false
-        moe.rukamori.archivetune.resona.ViceSunsetBackground(isPlaying = vicePlaying && !covered)
-        return
-    }
     // Resona: always the colour gradient (canvas colours / cover), as on the iPad.
     if (playerBackground == PlayerBackgroundStyle.GRADIENT) {
         val resonaPlayer = moe.rukamori.archivetune.LocalPlayerConnection.current
