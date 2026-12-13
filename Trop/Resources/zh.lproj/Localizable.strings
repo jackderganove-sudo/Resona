@@ -73,6 +73,7 @@
 "Album Art" = "专辑封面";
 "Albums" = "专辑";
 "Albums for you" = "为你推荐的专辑";
+"All" = "All";
 "All Results" = "全部结果";
 "All devices" = "All devices";
 "All downloaded songs are removed from this device. They stay in your library and stream again when online." = "All downloaded songs are removed from this device. They stay in your library and stream again when online.";
@@ -507,6 +508,7 @@
 "More" = "更多";
 "More like “%@”" = "更多类似“%@”";
 "More options" = "更多选项";
+"More sources" = "More sources";
 "Most Relevant" = "最相关";
 "Most played of all time" = "Most played of all time";
 "Most played this month" = "Most played this month";

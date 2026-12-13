@@ -429,3 +429,35 @@ struct SoundCloudNowPlayingLine: View {
         }
     }
 }
+
+/// Search tab "All": SoundCloud tracks and Mixcloud mixes after the YouTube Music
+/// results, with badges; songs YouTube Music already has are left out.
+struct OtherSourcesSection: View {
+    let query: String
+    let known: [SourceMerge.Known]
+    @State private var items: [SourceItem] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !items.isEmpty {
+                Text(String(localized: "More sources"))
+                    .font(.title3.weight(.bold))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+                ForEach(items, id: \.key) { item in
+                    MixcloudRow(item: item)
+                        .contentShape(Rectangle())
+                        .onTapGesture { MixcloudRadio.play(item) }
+                }
+            }
+        }
+        .task(id: query) {
+            items = []
+            async let sc = try? ResonaSources.soundcloud.search(query, kind: .track, offset: 0, limit: 10).items
+            async let mc = try? ResonaSources.mixcloud.search(query, kind: .mix, offset: 0, limit: 6).items
+            let lists = [await sc ?? [], await mc ?? []]
+            items = SourceMerge.mergeOthers(youtube: known, lists)
+        }
+    }
+}

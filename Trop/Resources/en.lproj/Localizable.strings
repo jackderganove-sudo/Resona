@@ -73,6 +73,7 @@
 "Album Art" = "Album Art";
 "Albums" = "Albums";
 "Albums for you" = "Albums for you";
+"All" = "All";
 "All Results" = "All Results";
 "All devices" = "All devices";
 "All downloaded songs are removed from this device. They stay in your library and stream again when online." = "All downloaded songs are removed from this device. They stay in your library and stream again when online.";
@@ -507,6 +508,7 @@
 "More" = "More";
 "More like “%@”" = "More like “%@”";
 "More options" = "More options";
+"More sources" = "More sources";
 "Most Relevant" = "Most Relevant";
 "Most played of all time" = "Most played of all time";
 "Most played this month" = "Most played this month";

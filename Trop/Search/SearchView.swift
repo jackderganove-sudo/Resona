@@ -20,7 +20,7 @@ struct SearchView: View {
     @State private var pendingRoute: DetailRoute?
     @State private var showRecognition = false
     /// Round 17: source of the submitted search (YouTube Music or Mixcloud).
-    @State private var source: SourceID = .youtube
+    @State private var source: SourceID? = nil
 
     var body: some View {
         NavigationStack(path: $router.searchPath) {
@@ -132,7 +132,7 @@ struct SearchView: View {
     private var content: some View {
         if viewModel.phase != .idle, !viewModel.submittedQuery.isEmpty {
             sourceTabs
-            if source != .youtube {
+            if let source, source != .youtube {
                 MixcloudSearchView(query: viewModel.submittedQuery, source: source)
                     .id(source)
             } else {
@@ -143,33 +143,35 @@ struct SearchView: View {
         }
     }
 
-    /// Round 17: "YouTube Music / SoundCloud / Mixcloud" above the results.
+    /// Round 17: "All / YouTube Music / SoundCloud / Mixcloud" above the results (nil = All).
     private var sourceTabs: some View {
-        HStack(spacing: 8) {
-            ForEach([SourceID.youtube, .soundcloud, .mixcloud], id: \.self) { id in
-                let selected = source == id
-                Button {
-                    source = id
-                } label: {
-                    HStack(spacing: 4) {
-                        if id == .soundcloud {
-                            Image("SoundCloudMark").resizable().scaledToFit().frame(width: 14, height: 14)
-                        } else if id == .mixcloud {
-                            Image(systemName: "cloud.fill").font(.caption2)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach([SourceID?.none, .youtube, .soundcloud, .mixcloud], id: \.self) { id in
+                    let selected = source == id
+                    Button {
+                        source = id
+                    } label: {
+                        HStack(spacing: 4) {
+                            if id == .soundcloud {
+                                Image("SoundCloudMark").resizable().scaledToFit().frame(width: 14, height: 14)
+                            } else if id == .mixcloud {
+                                Image(systemName: "cloud.fill").font(.caption2)
+                            }
+                            Text(id?.displayName ?? String(localized: "All"))
+                                .font(.subheadline.weight(selected ? .semibold : .regular))
                         }
-                        Text(id.displayName).font(.subheadline.weight(selected ? .semibold : .regular))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(selected ? m3.secondaryContainer : m3.surfaceContainerHigh))
+                        .foregroundStyle(selected ? m3.onSecondaryContainer : m3.onSurfaceVariant)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(selected ? m3.secondaryContainer : m3.surfaceContainerHigh))
-                    .foregroundStyle(selected ? m3.onSecondaryContainer : m3.onSurfaceVariant)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            Spacer(minLength: 0)
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
         .padding(.vertical, 4)
     }
 
@@ -365,12 +367,25 @@ struct SearchView: View {
                         }
                     }
                 }
+
+                // Round 17 "All": SoundCloud + Mixcloud after YouTube Music, duplicates left out.
+                if source == nil, viewModel.selectedSectionFilter == nil, !viewModel.isShowingLibrary {
+                    OtherSourcesSection(query: viewModel.submittedQuery, known: youTubeKnown)
+                }
             }
             .padding(.bottom, 16)
         }
         .scrollIndicators(.automatic)
         .scrollDismissesKeyboard(.immediately)
         .miniPlayerTracksScroll()
+    }
+
+    /// YouTube Music songs of the current results, for merging duplicates in "All".
+    private var youTubeKnown: [SourceMerge.Known] {
+        viewModel.results.flatMap(\.items).compactMap { item in
+            guard case .song(let song) = item else { return nil }
+            return SourceMerge.Known(title: song.title, artists: song.artists.map(\.name), durationSeconds: song.duration)
+        }
     }
 
     /// Section title with chevron — taps drill into (or clear) the filter.

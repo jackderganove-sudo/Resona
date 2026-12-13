@@ -142,3 +142,26 @@ final class SoundCloudSourceTests: XCTestCase {
         }
     }
 }
+
+final class SourceMergeTests: XCTestCase {
+    private func sc(_ title: String, _ artist: String?, _ seconds: Int?) -> SourceItem {
+        SourceItem(source: .soundcloud, kind: .track, key: String(title.hashValue), title: title, subtitle: artist,
+                   durationSeconds: seconds, capabilities: .soundcloud)
+    }
+
+    func testSameSongAcrossSources() {
+        let yt = SourceMerge.Known(title: "Flickermood", artists: ["Forss"], durationSeconds: 214)
+        XCTAssertTrue(SourceMerge.isSame(sc("Flickermood", "Forss", 213), yt))
+        XCTAssertTrue(SourceMerge.isSame(sc("Flickermood (Official Audio)", "forss", 215), yt))
+        XCTAssertTrue(SourceMerge.isSame(sc("Forss - Flickermood", "Some Uploader", 214), yt))
+        XCTAssertFalse(SourceMerge.isSame(sc("Flickermood", "Forss", 420), yt))
+        XCTAssertFalse(SourceMerge.isSame(sc("Flickermood", "Someone Else", 214), yt))
+    }
+
+    func testMergeInterleavesAndPrefersYouTube() {
+        let yt = [SourceMerge.Known(title: "Flickermood", artists: ["Forss"], durationSeconds: 214)]
+        let soundcloud = [sc("Flickermood", "Forss", 213), sc("Soulhack", "Forss", 300), sc("Soulhack", "Forss", 301)]
+        let mixcloud = [SourceItem(source: .mixcloud, kind: .mix, key: "/forss/live/", title: "Forss live set", subtitle: "forss", durationSeconds: 3600)]
+        XCTAssertEqual(SourceMerge.mergeOthers(youtube: yt, [soundcloud, mixcloud]).map(\.title), ["Forss live set", "Soulhack"])
+    }
+}

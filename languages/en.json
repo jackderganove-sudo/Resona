@@ -1071,5 +1071,7 @@
   "SoundCloud is limiting requests. Try again in a moment.": "SoundCloud is limiting requests. Try again in a moment.",
   "No connection to SoundCloud.": "No connection to SoundCloud.",
   "This track can't be played outside SoundCloud (private or protected).": "This track can't be played outside SoundCloud (private or protected).",
-  "Could not get the SoundCloud stream.": "Could not get the SoundCloud stream."
+  "Could not get the SoundCloud stream.": "Could not get the SoundCloud stream.",
+  "More sources": "More sources",
+  "All": "All"
 }
