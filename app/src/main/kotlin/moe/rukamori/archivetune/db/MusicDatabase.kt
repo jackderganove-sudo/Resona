@@ -30,6 +30,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeout
+import moe.rukamori.archivetune.db.entities.HistoryImportEntity
+import moe.rukamori.archivetune.db.entities.ImportMatchEntity
+import moe.rukamori.archivetune.db.entities.ListenSkip
 import moe.rukamori.archivetune.db.entities.AlbumArtistMap
 import moe.rukamori.archivetune.db.entities.AlbumEntity
 import moe.rukamori.archivetune.db.entities.ArtistEntity
@@ -66,7 +69,7 @@ import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
 private const val TAG = "MusicDatabase"
-private const val CURRENT_VERSION = 41
+private const val CURRENT_VERSION = 42
 
 class MusicDatabase(
     private val delegate: InternalDatabase,
@@ -144,6 +147,9 @@ class MusicDatabase(
         LibraryTopMixEntity::class,
         LibraryTopMixSongMap::class,
         LyricsSyncOffsetEntity::class,
+        ListenSkip::class,
+        HistoryImportEntity::class,
+        ImportMatchEntity::class,
     ],
     views = [
         LibrarySongArtistMap::class,
@@ -258,10 +264,26 @@ private class DatabaseCallback : RoomDatabase.Callback() {
 
                 cleanupDuplicatePlaylistsOnOpen(db)
                 ensurePlaylistBrowseIdIndex(db)
+                backfillEventSource(db)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to set PRAGMA settings", e)
             }
         }
+    }
+
+    /**
+     * Round 18 point 1: plays recorded before the `source` column came in default to
+     * "youtube"; set SoundCloud, Mixcloud and local files from the song. Cheap and
+     * idempotent (only rows that still say youtube but are not).
+     */
+    private fun backfillEventSource(db: SupportSQLiteDatabase) {
+        runCatching {
+            db.execSQL("UPDATE event SET source = 'soundcloud' WHERE source = 'youtube' AND songId LIKE 'soundcloud:%'")
+            db.execSQL("UPDATE event SET source = 'mixcloud' WHERE source = 'youtube' AND songId LIKE 'mixcloud:%'")
+            db.execSQL(
+                "UPDATE event SET source = 'local' WHERE source = 'youtube' AND songId IN (SELECT id FROM song WHERE isLocal = 1)",
+            )
+        }.onFailure { Log.e(TAG, "Event source backfill failed", it) }
     }
 
     private fun cleanupDuplicatePlaylistsOnOpen(db: SupportSQLiteDatabase) {

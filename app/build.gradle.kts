@@ -413,6 +413,7 @@ dependencies {
     implementation(project(":lyrics:megalobiz"))
     implementation(project(":lastfm"))
     implementation(project(":sources"))
+    implementation(project(":history"))
     implementation(project(":canvas"))
     implementation(project(":shazamkit"))
     implementation(project(":spotifycore"))

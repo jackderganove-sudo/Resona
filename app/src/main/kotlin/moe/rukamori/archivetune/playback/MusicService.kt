@@ -223,6 +223,8 @@ import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.db.entities.AlbumEntity
 import moe.rukamori.archivetune.db.entities.ArtistEntity
 import moe.rukamori.archivetune.db.entities.Event
+import moe.rukamori.archivetune.db.entities.ListenSkip
+import moe.rukamori.archivetune.history.ListenRules
 import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.db.entities.RelatedSongMap
 import moe.rukamori.archivetune.db.entities.Song
@@ -7386,12 +7388,15 @@ class MusicService :
                 if (song(mediaId).first() == null && mediaMetadata != null) {
                     insert(mediaMetadata)
                 }
+                val stored = song(mediaId).first()?.song
 
                 insert(
                     Event(
                         songId = mediaId,
                         timestamp = LocalDateTime.now(),
                         playTime = playTimeMs,
+                        source = ListenRules.sourceOf(mediaId, stored?.isLocal == true),
+                        durationMs = historyDurationMs(mediaMetadata, stored),
                     ),
                 ).takeIf { it > 0L }
             }
@@ -7401,6 +7406,49 @@ class MusicService :
             reportException(throwable)
             null
         }
+
+    /** Round 18: song length in ms for the history, null when unknown. */
+    private fun historyDurationMs(
+        mediaMetadata: moe.rukamori.archivetune.models.MediaMetadata?,
+        stored: moe.rukamori.archivetune.db.entities.SongEntity?,
+    ): Long? =
+        (mediaMetadata?.duration?.takeIf { it > 0 } ?: stored?.duration?.takeIf { it > 0 })?.let { it * 1000L }
+
+    /**
+     * Round 18 point 1: a play that ended below the history threshold is kept as a skip
+     * (table listen_skip), so the history mixes can count it negatively. Not while the
+     * history is paused (also test mode) and never for podcasts.
+     */
+    private suspend fun recordListenSkip(
+        mediaId: String,
+        playTimeMs: Long,
+        mediaMetadata: moe.rukamori.archivetune.models.MediaMetadata?,
+    ) {
+        if (playTimeMs < ListenRules.MIN_RECORDED_MS || mediaMetadata?.isPodcast == true) return
+        if (dataStore.listenHistoryPaused()) return
+        try {
+            database.withTransaction {
+                if (song(mediaId).first() == null) {
+                    if (mediaMetadata == null) return@withTransaction
+                    insert(mediaMetadata)
+                }
+                val stored = song(mediaId).first()?.song ?: return@withTransaction
+                if (stored.isPodcast) return@withTransaction
+                insert(
+                    ListenSkip(
+                        songId = mediaId,
+                        timestamp = LocalDateTime.now().minusNanos(playTimeMs * 1_000_000L),
+                        playTime = playTimeMs,
+                        durationMs = historyDurationMs(mediaMetadata, stored),
+                        source = ListenRules.sourceOf(mediaId, stored.isLocal),
+                    ),
+                )
+            }
+        } catch (_: SQLException) {
+        } catch (throwable: Throwable) {
+            reportException(throwable)
+        }
+    }
 
     private suspend fun registerRemotePlaybackHistory(mediaId: String): Boolean {
         if (activeModuleAudio.containsKey(mediaId)) return false
@@ -9017,6 +9065,10 @@ class MusicService :
         val shouldPersistHistory = alreadyPersistedForSession || reachedHistoryThreshold
         val fallbackMetadata = mediaItem.metadata
 
+        if (!shouldPersistHistory && fallbackMetadata?.isPodcast != true) {
+            ioScope.launch { recordListenSkip(mediaId, playbackStats.totalPlayTimeMs, fallbackMetadata) }
+        }
+
         if (shouldPersistHistory) {
             ioScope.launch {
                 val pendingResult =
@@ -9044,7 +9096,14 @@ class MusicService :
 
                 if (eventId != null) {
                     runCatching {
-                        database.updateEventPlayTime(eventId, playbackStats.totalPlayTimeMs)
+                        val stored = database.song(mediaId).first()?.song
+                        val durationMs = historyDurationMs(fallbackMetadata, stored)
+                        database.updateEventEnd(
+                            eventId = eventId,
+                            playTime = playbackStats.totalPlayTimeMs,
+                            skipped = ListenRules.isSkipped(playbackStats.totalPlayTimeMs, durationMs),
+                            durationMs = durationMs,
+                        )
                     }.onFailure(::reportException)
                 }
 

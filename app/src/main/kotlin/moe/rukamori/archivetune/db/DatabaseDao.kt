@@ -35,6 +35,11 @@ import moe.rukamori.archivetune.db.entities.AlbumWithSongs
 import moe.rukamori.archivetune.db.entities.Artist
 import moe.rukamori.archivetune.db.entities.ArtistEntity
 import moe.rukamori.archivetune.db.entities.Event
+import moe.rukamori.archivetune.db.entities.EventTimeRow
+import moe.rukamori.archivetune.db.entities.HistoryImportEntity
+import moe.rukamori.archivetune.db.entities.HistoryPlayRow
+import moe.rukamori.archivetune.db.entities.ImportMatchEntity
+import moe.rukamori.archivetune.db.entities.ListenSkip
 import moe.rukamori.archivetune.db.entities.EventWithSong
 import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.db.entities.LibraryTopMixEntity
@@ -1863,6 +1868,62 @@ interface DatabaseDao {
         eventId: Long,
         playTime: Long,
     )
+
+    // Round 18: complete history (skips, source, length), history mixes, history import.
+
+    @Query("UPDATE event SET playTime = :playTime, skipped = :skipped, durationMs = COALESCE(:durationMs, durationMs) WHERE id = :eventId")
+    fun updateEventEnd(
+        eventId: Long,
+        playTime: Long,
+        skipped: Boolean,
+        durationMs: Long?,
+    )
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insert(skip: ListenSkip): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertEvents(events: List<Event>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertSkips(skips: List<ListenSkip>)
+
+    @Query(
+        """
+        SELECT songId, timestamp, playTime, durationMs, skipped FROM event
+        UNION ALL
+        SELECT songId, timestamp, playTime, durationMs, 1 AS skipped FROM listen_skip
+        """,
+    )
+    fun historyPlays(): Flow<List<HistoryPlayRow>>
+
+    @Query("SELECT songId, timestamp FROM event")
+    suspend fun eventTimes(): List<EventTimeRow>
+
+    @Insert
+    fun insert(import: HistoryImportEntity): Long
+
+    @Query("SELECT * FROM history_import ORDER BY createdAt DESC")
+    fun historyImports(): Flow<List<HistoryImportEntity>>
+
+    @Query("DELETE FROM event WHERE importId = :importId")
+    fun deleteImportedEvents(importId: Long)
+
+    @Query("DELETE FROM listen_skip WHERE importId = :importId")
+    fun deleteImportedSkips(importId: Long)
+
+    @Query("DELETE FROM history_import WHERE id = :importId")
+    fun deleteHistoryImport(importId: Long)
+
+    @Query("SELECT * FROM import_match WHERE `key` = :key")
+    suspend fun importMatch(key: String): ImportMatchEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(match: ImportMatchEntity)
+
+    @Transaction
+    @Query("SELECT * FROM song WHERE id IN (:ids)")
+    suspend fun songsByIdsOnce(ids: List<String>): List<Song>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(map: RelatedSongMap)
