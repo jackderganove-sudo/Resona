@@ -267,6 +267,15 @@ final class SettingsStore {
     /// Shifts lyric timing by this many seconds (positive = later, negative = earlier).
     /// Lyrics offset of the CURRENT song (saved per song; LyricsView loads
     /// the stored value whenever the song changes).
+    /// Round 16: start lyrics Picture in Picture by itself when leaving the app while music plays.
+    var lyricsPiPAuto: Bool {
+        didSet {
+            Self.defaults.set(lyricsPiPAuto, forKey: Keys.lyricsPiPAuto)
+            let on = lyricsPiPAuto
+            Task { @MainActor in LyricsPiP.shared.setAutomatic(on) }
+        }
+    }
+
     var lyricsOffsetSeconds: Double {
         didSet {
             Self.defaults.set(lyricsOffsetSeconds, forKey: Keys.lyricsOffsetSeconds)
@@ -632,6 +641,7 @@ final class SettingsStore {
         static let lyricsFontSize = "settings.lyricsFontSize"
         static let lyricsAlignment = "settings.lyricsAlignment"
         static let lyricsOffsetSeconds = "settings.lyricsOffsetSeconds"
+        static let lyricsPiPAuto = "resona.lyricsPiPAuto"
         static let showIntervalIndicator = "settings.showIntervalIndicator"
         static let romanizeCurrentTrack = "settings.romanizeCurrentTrack"
         static let equalizerEnabled = "settings.equalizerEnabled"
@@ -731,6 +741,7 @@ final class SettingsStore {
         lyricsFontSize = Self.load(Keys.lyricsFontSize, default: 30)
         lyricsAlignment = Self.loadEnum(Keys.lyricsAlignment, default: .left)
         lyricsOffsetSeconds = Self.load(Keys.lyricsOffsetSeconds, default: 0)
+        lyricsPiPAuto = Self.load(Keys.lyricsPiPAuto, default: false)
         showIntervalIndicator = Self.load(Keys.showIntervalIndicator, default: true)
         romanizeCurrentTrack = Self.load(Keys.romanizeCurrentTrack, default: true)
         equalizerEnabled = Self.load(Keys.equalizerEnabled, default: false)

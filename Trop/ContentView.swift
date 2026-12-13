@@ -37,6 +37,13 @@ struct ContentView: View {
             let height = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
             ZStack(alignment: .bottom) {
                 m3.surface.ignoresSafeArea()
+                // Round 16: layer for lyrics in Picture in Picture (must be in the window).
+                LyricsPiPHost()
+                    .frame(width: 64, height: 36)
+                    .opacity(0.02)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
                 if usesRail {
                     HStack(spacing: 0) {

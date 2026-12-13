@@ -249,10 +249,12 @@ vom 13.12. haben denselben Stand.
 - Build grün, 296 Unit-Tests grün, Crossfade alle fünf Fälle grün, Filter-Probe diesmal
   ohne „keine Audiodaten“-Zeile (alle sechs Zeilen ✓).
 - test2Landscape grün (Drop-Knopf da, Sprung korrekt), test3–6 grün.
-- **Rot: test1Portrait** „no drop button (no most-replayed data for this song)“ – im selben
-  Lauf, mit derselben Suche, hatte Querformat die Daten. Also kein Suchproblem mehr, sondern
-  die Abfrage der Meistgehört-Daten.
-- **Ursache (App-Fehler):** `MostReplayedService` speicherte *jedes* Ergebnis im Cache,
+- **Rot: test1Portrait** „no drop button (no most-replayed data for this song)“.
+- **Ursache laut Screenshots:** Hochformat spielte nicht das Original, sondern einen
+  Fan-Upload „Linkin Park - Numb (Live …)“ eines anderen Kanals – die Auswahl „Zeile
+  enthält Linkin Park“ traf auch diesen. Querformat spielte das Original. Der Test wählt
+  jetzt nach genauem Titel „Numb“ und Interpret „Linkin Park“.
+- **Zusätzlich gefunden (App-Fehler, nicht sicher die Ursache dieses Laufs):** `MostReplayedService` speicherte *jedes* Ergebnis im Cache,
   auch `nil` nach Netzfehler, Zeitüberschreitung oder Nicht-200-Antwort. Ein einziger
   schlechter Moment (auf dem CI-Runner häufiger) versteckte Kurve und Drop-Knopf für diesen
   Song bis zum Neustart der App.

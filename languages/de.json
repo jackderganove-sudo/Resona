@@ -1019,5 +1019,7 @@
   "Use": "Verwenden",
   "Never for this device": "Nie für dieses Gerät",
   "Not now": "Nicht jetzt",
-  "Use the AutoEq profile for %1$@? It is saved as the EQ for %2$@.": "AutoEq-Profil für %1$@ verwenden? Es wird als EQ für %2$@ gespeichert."
+  "Use the AutoEq profile for %1$@? It is saved as the EQ for %2$@.": "AutoEq-Profil für %1$@ verwenden? Es wird als EQ für %2$@ gespeichert.",
+  "Lyrics in Picture in Picture": "Lyrics im Bild-in-Bild",
+  "Lyrics in Picture in Picture when leaving the app": "Lyrics im Bild-in-Bild beim Verlassen der App"
 }
