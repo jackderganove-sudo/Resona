@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.40",
+          "buildVersion": "108",
+          "date": "2026-12-14T03:23:50Z",
+          "localizedDescription": "- R18 P3: import Combine in HistoryImportStore\n- Runde 18 P3 (iPad): Verlauf importieren – Last.fm (Name/Export), Spotify, Google Takeout; Vorschau, nicht Zugeordnetes, Rückgängig",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.40/Resona.ipa",
+          "size": 59744311,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.39",
           "buildVersion": "107",
           "date": "2026-12-14T01:13:34Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.26/Resona.ipa",
           "size": 38351364,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.25",
-          "buildVersion": "83",
-          "date": "2026-11-15T22:30:49Z",
-          "localizedDescription": "- Downloads on the iPad like Android: 8 MB range blocks via URLSession instead of one ffmpeg request (throttled to about real time, long mixes broke off and started over); a refused block (403/410, expired link) continues at the same byte with a freshly resolved link, another format starts the file again; MB and percent in the song row; failed blocks in the error log (stage download)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.25/Resona.ipa",
-          "size": 36814482,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.39",
-      "versionDate": "2026-12-14T01:13:34Z",
-      "versionDescription": "- R18 P2: import Combine in HistoryMixesView\n- Runde 18 P2 (iPad): Verlauf-Mixe auch ohne geladene Startseite (offline)\n- Runde 18 P2 (iPad): Startseite „Für dich aus deinem Verlauf“ – sechs Offline-Mixe, als Playlist speicherbar (Texte inkl. Import)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.39/Resona.ipa",
-      "size": 59647027,
+      "version": "0.8.40",
+      "versionDate": "2026-12-14T03:23:50Z",
+      "versionDescription": "- R18 P3: import Combine in HistoryImportStore\n- Runde 18 P3 (iPad): Verlauf importieren – Last.fm (Name/Export), Spotify, Google Takeout; Vorschau, nicht Zugeordnetes, Rückgängig",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.40/Resona.ipa",
+      "size": 59744311,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
