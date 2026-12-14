@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.41",
+          "buildVersion": "109",
+          "date": "2026-12-14T09:39:58Z",
+          "localizedDescription": "- Runde 19 P4 (iPad): Heimnetz-Sync, jedes Gerät mit jedem – Einstellungen › Inhalte › Heimnetz-Sync: eigenen Code/QR zeigen oder mit Code eines anderen Geräts koppeln (Kamera-Scan öffnet Resona), antwortet solange Resona aktiv ist (NWListener), Abgleich beim Aktivwerden (höchstens alle 15 Min.) und per Knopf; Protokoll und Testvektoren wie Android/Desktop (PBKDF2 + AES-GCM); Likes auch an YouTube\n- Runde 18: progress-runde18.md (Regeln, Mixe, Import, nächster Schritt Runde 19 Desktop + Heimnetz-Sync), Angleichung",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.41/Resona.ipa",
+          "size": 59868518,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.40",
           "buildVersion": "108",
           "date": "2026-12-14T03:23:50Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.27/Resona.ipa",
           "size": 38373982,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.26",
-          "buildVersion": "84",
-          "date": "2026-12-06T18:17:18Z",
-          "localizedDescription": "- Docs: round 13 on the iPad (AI mixes, ArchiveTune 16.1 items 1–6, ONNX Runtime from NuGet, German texts), CI results; angleichung same as Resona-Android\n- Tests: raw string with \"#2\" needs ##; cover morph, tempo/pitch, sleep dial and EQ curve tests run on the main actor (their helpers live on main-actor types)\n- Test: missing bracket in the YouTube Music timed lyrics fixture\n- Download overview (round 13, like ArchiveTune 16.1) and German texts that only lived in the generated strings file\n- ONNX Runtime from Microsoft's signed NuGet package (local package Vendor/OnnxRuntime)\n- AI mixes: 180 s request timeout (thinking models took 65–80 s on Android)\n- Lyrics singer lanes (round 13, from ArchiveTune 16.1)\n- Lock screen buttons configurable (round 13, ArchiveTune 16.1's media actions as far as iOS allows)\n- Storage overview (round 13, like ArchiveTune 16.1): what Resona uses in total, a stacked bar by category (downloads, images, lyrics), legend with size and share, the device's free space – replaces the plain storage card in Download Settings\n- Equalizer: smooth response curve through the band points (round 13, like ArchiveTune 16.1) instead of straight segments; no overshoot past a band's value\n- Sleep timer as a dial (round 13, from ArchiveTune 16.1)\n- Tempo and pitch on the iPad (round 13, from ArchiveTune 16.1)\n- Crossfade in the style of a mix (round 13, curves from ArchiveTune 16.1's Smart Mix)\n- Lyrics from ArchiveTune 16.1 (round 13): synced YouTube Music lyrics, LRC.red, global or per-song offset\n- Mini player cover morphs into the player cover (round 13, like ArchiveTune 16.1)\n- AI mixes on the iPad, like Resona-Android (round 13)\n- Docs: angleichung round 13 (same as Resona-Android)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.26/Resona.ipa",
-          "size": 38351364,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.40",
-      "versionDate": "2026-12-14T03:23:50Z",
-      "versionDescription": "- R18 P3: import Combine in HistoryImportStore\n- Runde 18 P3 (iPad): Verlauf importieren – Last.fm (Name/Export), Spotify, Google Takeout; Vorschau, nicht Zugeordnetes, Rückgängig",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.40/Resona.ipa",
-      "size": 59744311,
+      "version": "0.8.41",
+      "versionDate": "2026-12-14T09:39:58Z",
+      "versionDescription": "- Runde 19 P4 (iPad): Heimnetz-Sync, jedes Gerät mit jedem – Einstellungen › Inhalte › Heimnetz-Sync: eigenen Code/QR zeigen oder mit Code eines anderen Geräts koppeln (Kamera-Scan öffnet Resona), antwortet solange Resona aktiv ist (NWListener), Abgleich beim Aktivwerden (höchstens alle 15 Min.) und per Knopf; Protokoll und Testvektoren wie Android/Desktop (PBKDF2 + AES-GCM); Likes auch an YouTube\n- Runde 18: progress-runde18.md (Regeln, Mixe, Import, nächster Schritt Runde 19 Desktop + Heimnetz-Sync), Angleichung",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.41/Resona.ipa",
+      "size": 59868518,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
