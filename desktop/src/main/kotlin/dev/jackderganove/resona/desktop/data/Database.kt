@@ -1,0 +1,300 @@
+package dev.jackderganove.resona.desktop.data
+
+import moe.rukamori.archivetune.history.HistoryMixes
+import java.io.File
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.UUID
+
+/**
+ * Local library of the desktop app (SQLite). Same history columns as Android/iPad since
+ * Round 18 (source, duration, skipped, import id); every row also gets a `uid` so the home
+ * network sync (Round 19 point 3) can merge without duplicates.
+ * All access is serialised on this object; the app calls it from Dispatchers.IO.
+ */
+class Database(file: File) : AutoCloseable {
+    private val conn: Connection = DriverManager.getConnection("jdbc:sqlite:" + file.absolutePath)
+
+    init {
+        conn.createStatement().use { it.execute("PRAGMA journal_mode=WAL") }
+        conn.createStatement().use { it.execute("PRAGMA foreign_keys=ON") }
+        migrate()
+    }
+
+    private fun userVersion(): Int = conn.createStatement().use { st -> st.executeQuery("PRAGMA user_version").use { if (it.next()) it.getInt(1) else 0 } }
+
+    private fun exec(sql: String) = conn.createStatement().use { it.execute(sql) }
+
+    @Synchronized
+    private fun migrate() {
+        if (userVersion() < 1) {
+            conn.autoCommit = false
+            try {
+                exec(
+                    """CREATE TABLE IF NOT EXISTS song (
+                        id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, artists TEXT NOT NULL,
+                        album TEXT, duration_ms INTEGER, thumbnail TEXT, source TEXT NOT NULL DEFAULT 'youtube',
+                        liked_at INTEGER, updated_at INTEGER NOT NULL)""",
+                )
+                exec(
+                    """CREATE TABLE IF NOT EXISTS event (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+                        song_id TEXT NOT NULL REFERENCES song(id) ON DELETE CASCADE,
+                        timestamp INTEGER NOT NULL, play_time INTEGER NOT NULL, duration_ms INTEGER,
+                        source TEXT NOT NULL DEFAULT 'youtube', skipped INTEGER NOT NULL DEFAULT 0,
+                        import_id INTEGER, device TEXT)""",
+                )
+                exec("CREATE INDEX IF NOT EXISTS event_song ON event(song_id)")
+                exec("CREATE INDEX IF NOT EXISTS event_time ON event(timestamp)")
+                exec(
+                    """CREATE TABLE IF NOT EXISTS listen_skip (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+                        song_id TEXT NOT NULL REFERENCES song(id) ON DELETE CASCADE,
+                        timestamp INTEGER NOT NULL, play_time INTEGER NOT NULL, duration_ms INTEGER,
+                        source TEXT NOT NULL DEFAULT 'youtube', import_id INTEGER, device TEXT)""",
+                )
+                exec("CREATE INDEX IF NOT EXISTS listen_skip_song ON listen_skip(song_id)")
+                exec(
+                    """CREATE TABLE IF NOT EXISTS playlist (
+                        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL)""",
+                )
+                exec(
+                    """CREATE TABLE IF NOT EXISTS playlist_song (
+                        playlist_id TEXT NOT NULL REFERENCES playlist(id) ON DELETE CASCADE,
+                        position INTEGER NOT NULL, song_id TEXT NOT NULL REFERENCES song(id),
+                        PRIMARY KEY (playlist_id, position))""",
+                )
+                exec("PRAGMA user_version = 1")
+                conn.commit()
+            } catch (t: Throwable) {
+                conn.rollback()
+                throw t
+            } finally {
+                conn.autoCommit = true
+            }
+        }
+    }
+
+    @Synchronized
+    fun upsertSong(t: Track, now: Long = System.currentTimeMillis()) {
+        conn.prepareStatement(
+            """INSERT INTO song(id, title, artists, album, duration_ms, thumbnail, source, updated_at)
+               VALUES(?,?,?,?,?,?,?,?)
+               ON CONFLICT(id) DO UPDATE SET title=excluded.title, artists=excluded.artists,
+                 album=COALESCE(excluded.album, song.album), duration_ms=COALESCE(excluded.duration_ms, song.duration_ms),
+                 thumbnail=COALESCE(excluded.thumbnail, song.thumbnail), source=excluded.source, updated_at=excluded.updated_at""",
+        ).use { st ->
+            st.setString(1, t.id)
+            st.setString(2, t.title)
+            st.setString(3, t.artists)
+            st.setString(4, t.album)
+            st.setObject(5, t.durationMs)
+            st.setString(6, t.thumbnail)
+            st.setString(7, t.source)
+            st.setLong(8, now)
+            st.executeUpdate()
+        }
+    }
+
+    @Synchronized
+    fun insertEvent(t: Track, timestampMs: Long, playedMs: Long, durationMs: Long?, skipped: Boolean, device: String? = null): String {
+        upsertSong(t)
+        val uid = UUID.randomUUID().toString()
+        conn.prepareStatement(
+            "INSERT INTO event(uid, song_id, timestamp, play_time, duration_ms, source, skipped, device) VALUES(?,?,?,?,?,?,?,?)",
+        ).use { st ->
+            st.setString(1, uid)
+            st.setString(2, t.id)
+            st.setLong(3, timestampMs)
+            st.setLong(4, playedMs)
+            st.setObject(5, durationMs)
+            st.setString(6, t.source)
+            st.setInt(7, if (skipped) 1 else 0)
+            st.setString(8, device)
+            st.executeUpdate()
+        }
+        return uid
+    }
+
+    @Synchronized
+    fun insertSkip(t: Track, timestampMs: Long, playedMs: Long, durationMs: Long?, device: String? = null): String {
+        upsertSong(t)
+        val uid = UUID.randomUUID().toString()
+        conn.prepareStatement(
+            "INSERT INTO listen_skip(uid, song_id, timestamp, play_time, duration_ms, source, device) VALUES(?,?,?,?,?,?,?)",
+        ).use { st ->
+            st.setString(1, uid)
+            st.setString(2, t.id)
+            st.setLong(3, timestampMs)
+            st.setLong(4, playedMs)
+            st.setObject(5, durationMs)
+            st.setString(6, t.source)
+            st.setString(7, device)
+            st.executeUpdate()
+        }
+        return uid
+    }
+
+    private fun ResultSet.track(prefix: String = ""): Track =
+        Track(
+            id = getString(prefix + "id"),
+            title = getString(prefix + "title"),
+            artists = getString(prefix + "artists"),
+            album = getString(prefix + "album"),
+            durationMs = getLong(prefix + "duration_ms").takeIf { !wasNull() },
+            thumbnail = getString(prefix + "thumbnail"),
+            source = getString(prefix + "source"),
+        )
+
+    @Synchronized
+    fun recentHistory(limit: Int = 200): List<HistoryEntry> =
+        conn.prepareStatement(
+            """SELECT s.*, e.timestamp AS e_ts, e.play_time AS e_played, e.skipped AS e_skipped
+               FROM event e JOIN song s ON s.id = e.song_id ORDER BY e.timestamp DESC LIMIT ?""",
+        ).use { st ->
+            st.setInt(1, limit)
+            st.executeQuery().use { rs ->
+                buildList {
+                    while (rs.next()) add(HistoryEntry(rs.track(), rs.getLong("e_ts"), rs.getLong("e_played"), rs.getInt("e_skipped") != 0))
+                }
+            }
+        }
+
+    /** Events plus skips below the threshold (as skipped), for [HistoryMixes]. Times in the local zone. */
+    @Synchronized
+    fun historyPlays(zone: ZoneId = ZoneId.systemDefault()): List<HistoryMixes.Play> =
+        conn.createStatement().use { st ->
+            st.executeQuery(
+                """SELECT song_id, timestamp, play_time, duration_ms, skipped FROM event
+                   UNION ALL SELECT song_id, timestamp, play_time, duration_ms, 1 FROM listen_skip""",
+            ).use { rs ->
+                buildList {
+                    while (rs.next()) {
+                        add(
+                            HistoryMixes.Play(
+                                songId = rs.getString(1),
+                                time = LocalDateTime.ofInstant(Instant.ofEpochMilli(rs.getLong(2)), zone),
+                                playedMs = rs.getLong(3),
+                                durationMs = rs.getLong(4).takeIf { !rs.wasNull() },
+                                skipped = rs.getInt(5) != 0,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+    @Synchronized
+    fun songs(ids: List<String>): List<Track> {
+        if (ids.isEmpty()) return emptyList()
+        val byId = HashMap<String, Track>()
+        ids.distinct().chunked(500).forEach { chunk ->
+            conn.prepareStatement("SELECT * FROM song WHERE id IN (" + chunk.joinToString(",") { "?" } + ")").use { st ->
+                chunk.forEachIndexed { i, id -> st.setString(i + 1, id) }
+                st.executeQuery().use { rs -> while (rs.next()) rs.track().let { byId[it.id] = it } }
+            }
+        }
+        return ids.mapNotNull { byId[it] }
+    }
+
+    @Synchronized
+    fun setLiked(t: Track, liked: Boolean, now: Long = System.currentTimeMillis()) {
+        upsertSong(t, now)
+        conn.prepareStatement("UPDATE song SET liked_at = ?, updated_at = ? WHERE id = ?").use { st ->
+            if (liked) st.setLong(1, now) else st.setNull(1, java.sql.Types.INTEGER)
+            st.setLong(2, now)
+            st.setString(3, t.id)
+            st.executeUpdate()
+        }
+    }
+
+    @Synchronized
+    fun isLiked(id: String): Boolean =
+        conn.prepareStatement("SELECT liked_at FROM song WHERE id = ?").use { st ->
+            st.setString(1, id)
+            st.executeQuery().use { rs ->
+                if (!rs.next()) return@use false
+                rs.getLong(1)
+                !rs.wasNull()
+            }
+        }
+
+    @Synchronized
+    fun likedSongs(): List<Track> =
+        conn.createStatement().use { st ->
+            st.executeQuery("SELECT * FROM song WHERE liked_at IS NOT NULL ORDER BY liked_at DESC").use { rs ->
+                buildList { while (rs.next()) add(rs.track()) }
+            }
+        }
+
+    @Synchronized
+    fun createPlaylist(name: String, tracks: List<Track>, now: Long = System.currentTimeMillis()): String {
+        val id = UUID.randomUUID().toString()
+        conn.autoCommit = false
+        try {
+            tracks.forEach { upsertSong(it, now) }
+            conn.prepareStatement("INSERT INTO playlist(id, name, created_at, updated_at) VALUES(?,?,?,?)").use { st ->
+                st.setString(1, id)
+                st.setString(2, name)
+                st.setLong(3, now)
+                st.setLong(4, now)
+                st.executeUpdate()
+            }
+            conn.prepareStatement("INSERT INTO playlist_song(playlist_id, position, song_id) VALUES(?,?,?)").use { st ->
+                tracks.forEachIndexed { i, t ->
+                    st.setString(1, id)
+                    st.setInt(2, i)
+                    st.setString(3, t.id)
+                    st.addBatch()
+                }
+                st.executeBatch()
+            }
+            conn.commit()
+        } catch (t: Throwable) {
+            conn.rollback()
+            throw t
+        } finally {
+            conn.autoCommit = true
+        }
+        return id
+    }
+
+    @Synchronized
+    fun playlists(): List<Playlist> =
+        conn.createStatement().use { st ->
+            st.executeQuery(
+                """SELECT p.id, p.name, p.created_at, (SELECT COUNT(*) FROM playlist_song ps WHERE ps.playlist_id = p.id) AS n
+                   FROM playlist p ORDER BY p.created_at DESC""",
+            ).use { rs -> buildList { while (rs.next()) add(Playlist(rs.getString(1), rs.getString(2), rs.getLong(3), rs.getInt(4))) } }
+        }
+
+    @Synchronized
+    fun playlistTracks(id: String): List<Track> =
+        conn.prepareStatement(
+            "SELECT s.* FROM playlist_song ps JOIN song s ON s.id = ps.song_id WHERE ps.playlist_id = ? ORDER BY ps.position",
+        ).use { st ->
+            st.setString(1, id)
+            st.executeQuery().use { rs -> buildList { while (rs.next()) add(rs.track()) } }
+        }
+
+    @Synchronized
+    fun deletePlaylist(id: String) {
+        conn.prepareStatement("DELETE FROM playlist WHERE id = ?").use { st ->
+            st.setString(1, id)
+            st.executeUpdate()
+        }
+    }
+
+    @Synchronized
+    fun counts(): Pair<Int, Int> {
+        fun count(sql: String) = conn.createStatement().use { st -> st.executeQuery(sql).use { if (it.next()) it.getInt(1) else 0 } }
+        return count("SELECT COUNT(*) FROM event") to count("SELECT COUNT(*) FROM listen_skip")
+    }
+
+    override fun close() = conn.close()
+}

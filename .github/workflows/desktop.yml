@@ -1,0 +1,118 @@
+name: Resona Desktop
+
+# Round 19: Linux desktop app (module :desktop, Compose Desktop + libmpv).
+# Every push to main/wip that touches the desktop or its shared modules: unit tests (including
+# real libmpv playback of a generated file), a start check in a virtual X screen with a
+# screenshot, and packages (.deb, .rpm, .tar.gz with bundled Java). On main additionally a
+# GitHub release desktop-v0.<minor>.<n> (never marked "latest", so the Android updater,
+# which only looks at v1.x, is not affected).
+on:
+  push:
+    branches: [main, wip]
+    paths:
+      - 'desktop/**'
+      - 'core/**'
+      - 'history/**'
+      - 'gradle/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: resona-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          last=$(git tag -l --sort=-v:refname | grep -E '^desktop-v0\.[0-9]+\.[0-9]+$' | head -1 || true)
+          if [ -z "$last" ]; then next="0.1.0"; else
+            v="${last#desktop-v}"; IFS=. read -r major minor patch <<< "$v"
+            next="$major.$minor.$((patch + 1))"
+          fi
+          echo "name=$next" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "Resona Desktop $next"
+
+      - name: System packages (libmpv, Xvfb, rpm)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libmpv2 xvfb imagemagick rpm fakeroot
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-cleanup: on-success
+
+      - name: Unit tests (:desktop, :history)
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :desktop:test :history:test -Presona.desktop.version=${{ steps.version.outputs.name }} > test.log 2>&1 || {
+            grep -E "FAILED|Exception|error:|e: " test.log | head -60; tail -40 test.log; exit 1; }
+          grep -h "<testsuite" desktop/build/test-results/test/*.xml | sed -E 's/.*name="([^"]+)" tests="([0-9]+)" skipped="([0-9]+)" failures="([0-9]+)" errors="([0-9]+)".*/\1: \2 tests, \3 skipped, \4 failures, \5 errors/'
+
+      - name: Packages
+        run: |
+          ./gradlew --no-daemon :desktop:packageReleaseDeb :desktop:packageReleaseRpm :desktop:createReleaseDistributable -Presona.desktop.version=${{ steps.version.outputs.name }} > package.log 2>&1 || {
+            grep -E "error|Exception|e: " package.log | head -60; tail -40 package.log; exit 1; }
+          mkdir -p out
+          v=${{ steps.version.outputs.name }}
+          find desktop/build/compose/binaries -name "*.deb" -exec cp {} out/resona-desktop-$v-amd64.deb \;
+          find desktop/build/compose/binaries -name "*.rpm" -exec cp {} out/resona-desktop-$v-x86_64.rpm \;
+          dist=$(find desktop/build/compose/binaries -type d -path "*app/resona" | head -1)
+          tar -C "$(dirname "$dist")" -czf out/resona-desktop-$v-linux-x86_64.tar.gz resona
+          ls -la out
+
+      - name: Start check (virtual screen)
+        run: |
+          mkdir -p shot/data shot/cfg
+          Xvfb :99 -screen 0 1280x860x24 &
+          sleep 2
+          DISPLAY=:99 XDG_DATA_HOME=$PWD/shot/data XDG_CONFIG_HOME=$PWD/shot/cfg \
+            timeout 60 "$(find desktop/build/compose/binaries -type f -path "*app/resona/bin/resona" | head -1)" > shot/app.log 2>&1 &
+          sleep 35
+          DISPLAY=:99 import -window root shot/start.png
+          if grep -E "Exception in thread|FATAL|UnsatisfiedLinkError" shot/app.log; then cat shot/app.log; exit 1; fi
+          test -s shot/data/resona/resona.db || { echo "database not created"; cat shot/app.log; exit 1; }
+          echo "start ok"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resona-desktop
+          path: |
+            out/*
+            shot/start.png
+            shot/app.log
+          if-no-files-found: ignore
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="desktop-v${{ steps.version.outputs.name }}"
+          last="${{ steps.version.outputs.last }}"
+          if [ -n "$last" ]; then range="$last..HEAD"; else range="HEAD~15..HEAD"; fi
+          git log "$range" --no-merges --pretty='- %s' -- desktop core history | head -40 > notes.md || true
+          [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
+          { echo; echo "Requires mpv and yt-dlp (Arch: \`sudo pacman -S mpv yt-dlp\`). Unpack the .tar.gz and start \`resona/bin/resona\`, or install the .deb/.rpm."; } >> notes.md
+          gh release create "$tag" out/* --target "$GITHUB_SHA" --title "Resona Desktop $tag" --notes-file notes.md --latest=false
