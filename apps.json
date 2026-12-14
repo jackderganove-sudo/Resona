@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.38",
+          "buildVersion": "106",
+          "date": "2026-12-14T00:21:37Z",
+          "localizedDescription": "- Tests: CSV- und HTML-Fixtures (Verlauf-Import) ins Test-Bundle\n- Runde 18 P0+P1: Vice-Kommentar ohne Spielbezug; Verlauf vollständig (Quelle, Dauer, übersprungen, Skips unter der Schwelle) + gemeinsame Regeln (Mixe, Import-Parser, Zuordnung) mit Tests",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.38/Resona.ipa",
+          "size": 59579542,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.37",
           "buildVersion": "105",
           "date": "2026-12-13T21:11:04Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.24/Resona.ipa",
           "size": 36802805,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.23",
-          "buildVersion": "81",
-          "date": "2026-11-15T14:34:17Z",
-          "localizedDescription": "- CLAUDE.md: pixel-adb skill for Android device tests\n- Docs: EQ per output device\n- EQ per output device (iPad): the equalizer is remembered per output (iPad speaker, Bluetooth name, AirPlay name) and switches with the route, hint 'EQ: <preset> for <device>'; EQ screen shows 'Applies to: <device>', 'Same for all devices' and 'Use default EQ'; unknown devices use the default EQ; unit tests for mapping and switching\n- Docs: no unmeasured accuracy claim\n- Docs: round 12 closing numbers (CTC runtime in the simulator, UI test findings)\n- UI test: elapsed time read from the leftmost time label (the other one can show the remaining time, read as a jump to 243 s)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.23/Resona.ipa",
-          "size": 36800843,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.37",
-      "versionDate": "2026-12-13T21:11:04Z",
-      "versionDescription": "- Vice: nur App-Farben, Icon-Kopplung und Neon-Glow – Sunset-Player-Hintergrund und Retro-Schrift entfernt (Emil)\n- Vice-Theme (iPad): Sunset-Palette, Palmen-Player-Hintergrund, Neon-Glow, Retro-Überschriften",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.37/Resona.ipa",
-      "size": 59570960,
+      "version": "0.8.38",
+      "versionDate": "2026-12-14T00:21:37Z",
+      "versionDescription": "- Tests: CSV- und HTML-Fixtures (Verlauf-Import) ins Test-Bundle\n- Runde 18 P0+P1: Vice-Kommentar ohne Spielbezug; Verlauf vollständig (Quelle, Dauer, übersprungen, Skips unter der Schwelle) + gemeinsame Regeln (Mixe, Import-Parser, Zuordnung) mit Tests",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.38/Resona.ipa",
+      "size": 59579542,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
