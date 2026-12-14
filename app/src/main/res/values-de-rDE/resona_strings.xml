@@ -814,9 +814,9 @@
     <string name="resona_history_import_error_other">Der Import ist fehlgeschlagen.</string>
     <!-- Runde 19 Punkt 3: Heimnetz-Sync -->
     <string name="resona_sync_title">Heimnetz-Sync</string>
-    <string name="resona_sync_summary">Verlauf, Likes und Playlists mit Resona auf dem Computer</string>
-    <string name="resona_sync_intro">Resona Desktop ist die Zentrale: Wiedergaben, Likes und eigene Playlists werden darüber mit allen gekoppelten Geräten abgeglichen. Alles bleibt im Heimnetz und ist verschlüsselt.</string>
-    <string name="resona_sync_how">Am Computer Resona › Einstellungen › Geräte im Heimnetz › Gerät koppeln öffnen. Den QR-Code mit der Kamera scannen (öffnet Resona) oder hier Adresse und Code eingeben.</string>
+    <string name="resona_sync_summary">Verlauf, Likes und Playlists zwischen deinen Geräten</string>
+    <string name="resona_sync_intro">Jedes Gerät gleicht mit jedem ab: Wiedergaben, Likes und eigene Playlists zwischen diesem Handy, dem iPad und Resona Desktop. Alles bleibt im Heimnetz und ist verschlüsselt. Das Handy antwortet, solange Resona geöffnet ist.</string>
+    <string name="resona_sync_how">Auf dem anderen Gerät „Dieses Gerät koppeln“ wählen (Resona Desktop: Einstellungen › Geräte im Heimnetz › Gerät koppeln). Den QR-Code mit der Kamera scannen (öffnet Resona) oder hier Adresse und Code eingeben.</string>
     <string name="resona_sync_link_label">Link oder Adresse (z. B. 192.168.1.20:47321)</string>
     <string name="resona_sync_code_label">Kopplungscode</string>
     <string name="resona_sync_pair">Koppeln</string>
@@ -829,10 +829,19 @@
     <string name="resona_sync_busy">Gleiche ab…</string>
     <string name="resona_sync_unpair">Entkoppeln</string>
     <string name="resona_sync_unpair_text">Dieses Gerät wird nicht mehr abgeglichen. Es wird nichts gelöscht.</string>
-    <string name="resona_sync_error_unreachable">Der Computer ist nicht erreichbar. Läuft Resona dort und sind beide Geräte im selben Netz?</string>
-    <string name="resona_sync_error_key">Der Code ist falsch oder abgelaufen. Starte die Kopplung am Computer neu.</string>
-    <string name="resona_sync_error_rejected">Der Computer hat die Anfrage abgelehnt.</string>
+    <string name="resona_sync_error_unreachable">Das Gerät ist nicht erreichbar. Ist Resona dort geöffnet und sind beide Geräte im selben Netz?</string>
+    <string name="resona_sync_error_key">Der Code ist falsch oder abgelaufen. Lass dir auf dem anderen Gerät einen neuen Code zeigen.</string>
+    <string name="resona_sync_error_rejected">Das Gerät hat die Anfrage abgelehnt.</string>
     <string name="resona_sync_error_protocol">Die Antwort war nicht lesbar. Aktualisiere Resona auf beiden Geräten.</string>
     <string name="resona_sync_error_other">Abgleich fehlgeschlagen.</string>
     <string name="resona_sync_error_input">Gib den Link ein oder Adresse und den 12-stelligen Code.</string>
+    <string name="resona_sync_show_code">Dieses Gerät koppeln</string>
+    <string name="resona_sync_show_code_hint">Auf dem anderen Gerät den QR-Code mit der Kamera scannen oder unter Heimnetz-Sync › Mit Gerät koppeln Adresse und Code eingeben.</string>
+    <string name="resona_sync_not_listening">Zum Koppeln braucht das Handy WLAN im Heimnetz.</string>
+    <string name="resona_sync_valid">Gültig noch %1$d:%2$02d Min.</string>
+    <string name="resona_sync_pair_with">Mit Gerät koppeln</string>
+    <string name="resona_sync_peers">Gekoppelte Geräte</string>
+    <string name="resona_sync_peer_unreachable">nicht erreichbar</string>
+    <string name="resona_sync_remove">Entfernen</string>
+    <string name="resona_sync_no_peers">Noch kein Gerät gekoppelt.</string>
 </resources>

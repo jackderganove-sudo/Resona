@@ -29,7 +29,7 @@ class SyncHubTest {
         val hubDb = db()
         val phoneDb = db()
         SyncHub(hubDb).use { hub ->
-            hub.start(port = 0)
+            hub.start(port = 0, autoSync = false)
             val port = hub.state.value.port
             assertTrue(hub.state.value.running)
             if (hub.state.value.host == null) return // no network interface in this sandbox
@@ -68,6 +68,32 @@ class SyncHubTest {
             assertEquals(2 to 0, phoneDb.counts())
             assertTrue(hubDb.isLiked(b.id))
             assertNotNull(hub.state.value.peers.single().lastSync)
+        }
+    }
+
+    /** Two desktops: the second pairs with the first by typed address + code and both sync. */
+    @Test
+    fun desktopPairsWithDesktop() {
+        val db1 = db()
+        val db2 = db()
+        SyncHub(db1).use { one ->
+            SyncHub(db2).use { two ->
+                one.start(port = 0, autoSync = false)
+                two.start(port = 0, autoSync = false)
+                if (one.state.value.host == null) return
+                db1.insertEvent(a, 1_000_000, 200_000, 200_000, false)
+                db2.insertEvent(b, 2_000_000, 180_000, 180_000, false)
+                val pairing = one.startPairing()!!
+                assertNull(two.pairWith("127.0.0.1:${one.state.value.port}", SyncCrypto.formatCode(pairing.code)))
+                assertEquals(2 to 0, db1.counts())
+                assertEquals(2 to 0, db2.counts())
+                // the first one knows the second's address now and can call it back
+                assertEquals("127.0.0.1:${two.state.value.port}", one.peers().single().address)
+                db1.insertEvent(a, 3_000_000, 200_000, 200_000, false)
+                one.syncAllBlocking()
+                assertTrue(one.state.value.unreachable.isEmpty())
+                assertEquals(3 to 0, db2.counts())
+            }
         }
     }
 }

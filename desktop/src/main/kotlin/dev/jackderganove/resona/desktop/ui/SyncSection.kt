@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +28,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,7 +46,9 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import dev.jackderganove.resona.desktop.sync.SyncHub
 import dev.jackderganove.resona.sync.SyncCrypto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.awt.image.BufferedImage
 import java.time.Instant
 import java.time.ZoneId
@@ -107,6 +112,35 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
                 }
             }
         }
+        // pair with a code shown on another device (phone/iPad/other computer)
+        var linkText by remember { mutableStateOf("") }
+        var codeText by remember { mutableStateOf("") }
+        val scope = rememberCoroutineScope()
+        Text(s.syncPairWith, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        Text(s.syncPairWithHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(linkText, { linkText = it }, label = { Text(s.syncLinkLabel) }, singleLine = true, modifier = Modifier.width(320.dp))
+            if (!linkText.trim().startsWith("resona-sync:")) {
+                OutlinedTextField(codeText, { codeText = it }, label = { Text(s.syncCodeLabel) }, singleLine = true, modifier = Modifier.width(200.dp))
+            }
+            FilledTonalButton(
+                enabled = !st.busy,
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        if (hub.pairWith(linkText, codeText) == null) {
+                            linkText = ""
+                            codeText = ""
+                        }
+                    }
+                },
+            ) { Text(s.syncConnect) }
+        }
+        st.problem?.let { Text(s.syncProblem(it), color = MaterialTheme.colorScheme.error) }
+        if (st.peers.isNotEmpty()) {
+            OutlinedButton(enabled = !st.busy, onClick = { scope.launch(Dispatchers.IO) { hub.syncAllBlocking() } }) {
+                Text(if (st.busy) s.syncBusy else s.syncNow)
+            }
+        }
         if (st.peers.isNotEmpty()) Text(s.syncPeers, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         val fmt = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(s.locale)
         st.peers.forEach { p ->
@@ -123,7 +157,8 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
                 },
                 headlineContent = { Text(p.name) },
                 supportingContent = {
-                    Text(p.lastSync?.let { s.syncLast(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(fmt)) } ?: s.syncNever)
+                    val last = p.lastSync?.let { s.syncLast(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(fmt)) } ?: s.syncNever
+                    Text(listOfNotNull(last, p.address, s.syncUnreachable.takeIf { p.id in st.unreachable }).joinToString(" · "))
                 },
                 trailingContent = { TextButton(onClick = { hub.unpair(p.id) }) { Text(s.remove) } },
             )

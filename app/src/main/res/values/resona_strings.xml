@@ -341,9 +341,9 @@
     <string name="resona_history_import_error_other">The import failed.</string>
     <!-- Round 19 point 3: home network sync -->
     <string name="resona_sync_title">Home network sync</string>
-    <string name="resona_sync_summary">History, likes and playlists with Resona on your computer</string>
-    <string name="resona_sync_intro">Resona Desktop is the hub: plays, likes and your own playlists are synced through it with all paired devices. Everything stays in your home network and is encrypted.</string>
-    <string name="resona_sync_how">On the computer open Resona › Settings › Devices on your home network › Pair a device. Scan the QR code with the camera (opens Resona) or enter the address and the code here.</string>
+    <string name="resona_sync_summary">History, likes and playlists between your devices</string>
+    <string name="resona_sync_intro">Every device syncs with every other: plays, likes and your own playlists between this phone, the iPad and Resona Desktop. Everything stays in your home network and is encrypted. The phone answers while Resona is open.</string>
+    <string name="resona_sync_how">On the other device choose “Pair this device” (Resona Desktop: Settings › Devices on your home network › Pair a device). Scan the QR code with the camera (opens Resona) or enter the address and the code here.</string>
     <string name="resona_sync_link_label">Link or address (e.g. 192.168.1.20:47321)</string>
     <string name="resona_sync_code_label">Pairing code</string>
     <string name="resona_sync_pair">Pair</string>
@@ -356,10 +356,19 @@
     <string name="resona_sync_busy">Syncing…</string>
     <string name="resona_sync_unpair">Unpair</string>
     <string name="resona_sync_unpair_text">This device will no longer sync. Nothing is deleted.</string>
-    <string name="resona_sync_error_unreachable">The computer is not reachable. Is Resona running there and are both devices in the same network?</string>
-    <string name="resona_sync_error_key">The code is wrong or expired. Start pairing again on the computer.</string>
-    <string name="resona_sync_error_rejected">The computer rejected the request.</string>
+    <string name="resona_sync_error_unreachable">The device is not reachable. Is Resona open there and are both devices in the same network?</string>
+    <string name="resona_sync_error_key">The code is wrong or expired. Show a new code on the other device.</string>
+    <string name="resona_sync_error_rejected">The device rejected the request.</string>
     <string name="resona_sync_error_protocol">The answer could not be read. Update Resona on both devices.</string>
     <string name="resona_sync_error_other">Sync failed.</string>
     <string name="resona_sync_error_input">Enter the link, or the address and the 12-character code.</string>
+    <string name="resona_sync_show_code">Pair this device</string>
+    <string name="resona_sync_show_code_hint">On the other device scan the QR code with the camera or enter address and code under Home network sync › Pair with a device.</string>
+    <string name="resona_sync_not_listening">Pairing needs Wi-Fi in your home network.</string>
+    <string name="resona_sync_valid">Valid for %1$d:%2$02d min</string>
+    <string name="resona_sync_pair_with">Pair with a device</string>
+    <string name="resona_sync_peers">Paired devices</string>
+    <string name="resona_sync_peer_unreachable">not reachable</string>
+    <string name="resona_sync_remove">Remove</string>
+    <string name="resona_sync_no_peers">No device paired yet.</string>
 </resources>

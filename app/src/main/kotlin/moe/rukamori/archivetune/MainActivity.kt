@@ -550,12 +550,8 @@ class MainActivity : ComponentActivity() {
             )
         playPendingDeepLinkQueueIfReady()
         openPendingAodModeIfReady()
-        // Resona round 19: quiet home network sync when paired (at most every 15 minutes).
-        moe.rukamori.archivetune.resona.sync.HomeSync.load(this)
-        val homeSync = moe.rukamori.archivetune.resona.sync.HomeSync.state.value
-        if (homeSync.hub != null && !homeSync.busy && System.currentTimeMillis() - homeSync.lastSyncAt > 15 * 60_000L) {
-            lifecycleScope.launch { moe.rukamori.archivetune.resona.sync.HomeSync.syncNow(applicationContext, database) }
-        }
+        // Resona round 19: answer home network syncs while visible, sync when due (every 15 min at most).
+        moe.rukamori.archivetune.resona.sync.HomeSync.onForeground(applicationContext, database)
     }
 
     private fun safeUnbindMusicService() {
@@ -572,6 +568,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         unregisterAodScreenOffReceiver()
+        moe.rukamori.archivetune.resona.sync.HomeSync.onBackground()
         if (!isMusicServiceBound || playerConnection?.aodModeEnabled?.value == true) {
             super.onStop()
             return

@@ -249,7 +249,7 @@ class AndroidSyncStore(
         }
 
     override fun applyLikes(likes: List<SyncLike>) {
-        appliedLikes += likes
+        synchronized(appliedLikes) { appliedLikes += likes }
         for (l in likes) {
             if (l.liked) {
                 val ts = realToStored(l.changedAt)

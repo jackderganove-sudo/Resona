@@ -13,6 +13,8 @@ data class DeviceInfo(
     /** "android", "ipad", "desktop" */
     val platform: String,
     val protocol: Int = SyncProtocol.VERSION,
+    /** Port this device listens on (peers call back there); null for clients that do not listen. */
+    val port: Int? = null,
 )
 
 @Serializable

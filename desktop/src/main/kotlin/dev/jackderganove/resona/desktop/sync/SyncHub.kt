@@ -7,11 +7,11 @@ import dev.jackderganove.resona.desktop.data.DesktopSyncStore
 import dev.jackderganove.resona.sync.DeviceInfo
 import dev.jackderganove.resona.sync.PairingLink
 import dev.jackderganove.resona.sync.SyncCrypto
-import dev.jackderganove.resona.sync.SyncEngine
-import dev.jackderganove.resona.sync.SyncGate
+import dev.jackderganove.resona.sync.SyncException
+import dev.jackderganove.resona.sync.SyncNode
+import dev.jackderganove.resona.sync.SyncPeer
+import dev.jackderganove.resona.sync.SyncPeerStore
 import dev.jackderganove.resona.sync.SyncProtocol
-import dev.jackderganove.resona.sync.SyncRequest
-import dev.jackderganove.resona.sync.SyncWire
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,20 +22,33 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceInfo
 
 /**
- * The desktop as home network sync hub: HTTP on port 47321 (body AES-GCM encrypted per device),
- * announced via mDNS as _resona-sync._tcp. Phones/iPad pair once with a code (QR) and then sync.
+ * The desktop in the home network sync (round 19): one device among equals ("every device with
+ * every other", Emil's choice). It answers syncs over HTTP on port 47321 (announced via mDNS as
+ * _resona-sync._tcp), can show a pairing code and pair with a code shown on another device,
+ * and syncs with all paired devices on start, every 15 minutes and by button.
  */
 class SyncHub(
     private val db: Database,
     private val onSynced: () -> Unit = {},
 ) : AutoCloseable {
-    data class Peer(val id: String, val name: String, val platform: String, val pairedAt: Long, val lastSync: Long?)
+    data class Peer(
+        val id: String,
+        val name: String,
+        val platform: String,
+        val pairedAt: Long,
+        val lastSync: Long?,
+        val address: String?,
+    )
 
     data class Pairing(val code: String, val link: PairingLink, val expiresAt: Long)
+
+    enum class Problem { UNREACHABLE, BAD_KEY, REJECTED, PROTOCOL, INPUT, OTHER }
 
     data class State(
         val running: Boolean = false,
@@ -44,36 +57,41 @@ class SyncHub(
         val peers: List<Peer> = emptyList(),
         val pairing: Pairing? = null,
         val error: String? = null,
-        val lastEvent: String? = null,
+        val busy: Boolean = false,
+        val problem: Problem? = null,
+        /** Peers that were not reachable in the last round (ids). */
+        val unreachable: Set<String> = emptySet(),
     )
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    val device: DeviceInfo =
-        DeviceInfo(
-            id = db.meta("device_id") ?: UUID.randomUUID().toString().also { db.setMeta("device_id", it) },
-            name = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("Desktop"),
-            platform = "desktop",
-        )
-    private val store = DesktopSyncStore(db, device)
+    private val deviceId: String = db.meta("device_id") ?: UUID.randomUUID().toString().also { db.setMeta("device_id", it) }
+    private val deviceName: String = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("Desktop")
+
+    val device: DeviceInfo get() = DeviceInfo(deviceId, deviceName, "desktop", port = _state.value.port.takeIf { it > 0 })
+
+    private val peerStore = DesktopPeerStore(db)
+    private val store = DesktopSyncStore(db, DeviceInfo(deviceId, deviceName, "desktop"))
+    val node = SyncNode({ device }, store, peerStore).also { n -> n.onChange = { what -> changed(what) } }
     private var server: HttpServer? = null
     private var mdns: JmDNS? = null
-    private val gate = SyncGate(::keyFor)
+    private var timer: ScheduledExecutorService? = null
 
-    @Volatile private var pendingKey: Pair<String, ByteArray>? = null
+    private fun changed(what: String) {
+        _state.update { st -> st.copy(peers = peers(), pairing = st.pairing?.takeIf { node.pairing != null }) }
+        if (what == "synced") onSynced()
+    }
 
-    fun start(port: Int = SyncProtocol.DEFAULT_PORT) {
+    fun start(
+        port: Int = SyncProtocol.DEFAULT_PORT,
+        autoSync: Boolean = true,
+    ) {
         if (server != null) return
         try {
             val s = HttpServer.create(InetSocketAddress(port), 16)
             s.executor = Executors.newFixedThreadPool(2) { r -> Thread(r, "sync-hub").apply { isDaemon = true } }
-            s.createContext(SyncProtocol.PATH_HELLO) { ex -> handle(ex, SyncProtocol.PATH_HELLO) }
-            s.createContext(SyncProtocol.PATH_SYNC) { ex -> handle(ex, SyncProtocol.PATH_SYNC) }
-            s.createContext(SyncProtocol.PATH_INFO) { ex ->
-                runCatching { ex.requestBody.use { it.readBytes() } }
-                reply(ex, 200, SyncProtocol.json.encodeToString(DeviceInfo.serializer(), device))
-            }
+            s.createContext("/v1/") { ex -> handle(ex) }
             s.start()
             server = s
             val host = lanAddress()
@@ -81,139 +99,83 @@ class SyncHub(
             Thread({
                 runCatching {
                     val m = JmDNS.create(host)
-                    m.registerService(ServiceInfo.create(SyncProtocol.SERVICE_TYPE + ".local.", "Resona " + device.name, s.address.port, 0, 0, mapOf("id" to device.id, "name" to device.name, "v" to "1")))
+                    m.registerService(ServiceInfo.create(SyncProtocol.SERVICE_TYPE + ".local.", "Resona " + deviceName, s.address.port, 0, 0, mapOf("id" to deviceId, "name" to deviceName, "v" to "1")))
                     mdns = m
                 }
             }, "sync-mdns").apply { isDaemon = true }.start()
+            if (autoSync) {
+                timer =
+                    Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "sync-timer").apply { isDaemon = true } }.also {
+                        it.scheduleWithFixedDelay({ runCatching { syncAllBlocking() } }, 5, 15 * 60, TimeUnit.SECONDS)
+                    }
+            }
         } catch (t: Throwable) {
             _state.update { it.copy(running = false, error = t.message ?: t.toString()) }
         }
     }
 
-    /** New pairing code (valid 10 minutes) and QR link. */
-    fun startPairing(now: Long = System.currentTimeMillis()): Pairing? {
+    /** New pairing code (valid 10 minutes) and QR link for another device. */
+    fun startPairing(): Pairing? {
         val st = _state.value
         val host = st.host ?: return null
-        val code = SyncCrypto.newCode()
-        pendingKey = code to SyncCrypto.deriveKey(code, device.id)
-        val p = Pairing(code, PairingLink(host, st.port, device.id, device.name, code), now + 10 * 60_000)
-        _state.update { it.copy(pairing = p) }
-        return p
+        val p = node.startPairing()
+        val pairing = Pairing(p.code, PairingLink(host, st.port, deviceId, deviceName, p.code), p.expiresAt)
+        _state.update { it.copy(pairing = pairing) }
+        return pairing
     }
 
     fun cancelPairing() {
-        pendingKey = null
+        node.cancelPairing()
         _state.update { it.copy(pairing = null) }
     }
 
-    fun unpair(id: String) {
-        synchronized(db) {
-            db.connection.prepareStatement("DELETE FROM sync_peer WHERE device_id = ?").use { st ->
-                st.setString(1, id)
-                st.executeUpdate()
-            }
+    fun unpair(id: String) = node.unpair(id)
+
+    private fun problemOf(t: Throwable): Problem =
+        when ((t as? SyncException)?.kind) {
+            SyncException.Kind.UNREACHABLE -> Problem.UNREACHABLE
+            SyncException.Kind.BAD_KEY -> Problem.BAD_KEY
+            SyncException.Kind.REJECTED -> Problem.REJECTED
+            SyncException.Kind.PROTOCOL -> Problem.PROTOCOL
+            null -> Problem.OTHER
         }
-        _state.update { it.copy(peers = peers()) }
+
+    /** Pairs with a code shown on another device (link, or address + code). Blocking. */
+    fun pairWith(
+        linkOrAddress: String,
+        code: String?,
+    ): Problem? {
+        val link = parseInput(linkOrAddress, code) ?: return Problem.INPUT.also { p -> _state.update { it.copy(problem = p) } }
+        _state.update { it.copy(busy = true, problem = null) }
+        val result = runCatching { node.pair(link) }
+        _state.update { it.copy(busy = false, problem = result.exceptionOrNull()?.let(::problemOf)) }
+        if (result.isSuccess) syncAllBlocking()
+        return result.exceptionOrNull()?.let(::problemOf)
     }
 
-    private fun keyFor(deviceId: String): ByteArray? {
-        synchronized(db) {
-            db.connection.prepareStatement("SELECT key FROM sync_peer WHERE device_id = ?").use { st ->
-                st.setString(1, deviceId)
-                st.executeQuery().use { if (it.next()) return it.getBytes(1) }
-            }
+    /** Syncs with every paired device that has an address. Blocking; failures are shown per device. */
+    fun syncAllBlocking() {
+        _state.update { it.copy(busy = true, problem = null) }
+        val failed = HashSet<String>()
+        for (p in peerStore.peers().filter { it.host != null }) {
+            runCatching { node.syncWith(p) }.onFailure { failed += p.id }
         }
-        val pairing = _state.value.pairing
-        if (pairing == null || System.currentTimeMillis() > pairing.expiresAt) return null
-        return pendingKey?.second
+        _state.update { it.copy(busy = false, unreachable = failed, peers = peers()) }
     }
 
-    private fun handle(ex: HttpExchange, path: String) {
+    private fun handle(ex: HttpExchange) {
         try {
             if (ex.requestMethod != "POST") return reply(ex, 405, "")
             val body = ex.requestBody.use { String(it.readNBytes(64 * 1024 * 1024)) }
-            when (val c = gate.check(path, body)) {
-                is SyncGate.Check.Denied -> reply(ex, c.status, c.reason)
-                is SyncGate.Check.Ok -> {
-                    val out =
-                        when (path) {
-                            SyncProtocol.PATH_HELLO -> {
-                                val info = SyncProtocol.json.decodeFromString(DeviceInfo.serializer(), String(c.plain))
-                                if (info.id != c.device) return reply(ex, 400, "device mismatch")
-                                remember(info, c.key)
-                                SyncWire.seal(c.key, device.id, path, device)
-                            }
-                            else -> {
-                                val req = SyncProtocol.json.decodeFromString(SyncRequest.serializer(), String(c.plain))
-                                if (req.device.id != c.device || !isPaired(c.device)) return reply(ex, 401, "not paired")
-                                val res = SyncEngine.handle(store, req)
-                                markSynced(req.device)
-                                _state.update {
-                                    it.copy(peers = peers(), lastEvent = "${req.device.name}: +${res.applied.events} / −${res.bundle.events.size}")
-                                }
-                                onSynced()
-                                SyncWire.seal(c.key, device.id, path, res)
-                            }
-                        }
-                    reply(ex, 200, out)
-                }
-            }
+            val (status, out) = node.serve(ex.requestURI.path, body, ex.remoteAddress?.address?.hostAddress)
+            reply(ex, status, out)
         } catch (t: Throwable) {
             runCatching { reply(ex, 500, "error") }
         }
     }
 
-    private fun isPaired(id: String): Boolean =
-        synchronized(db) {
-            db.connection.prepareStatement("SELECT 1 FROM sync_peer WHERE device_id = ?").use { st ->
-                st.setString(1, id)
-                st.executeQuery().use { it.next() }
-            }
-        }
-
-    private fun remember(info: DeviceInfo, key: ByteArray) {
-        synchronized(db) {
-            db.connection.prepareStatement(
-                """INSERT INTO sync_peer(device_id, name, platform, key, paired_at) VALUES(?,?,?,?,?)
-                   ON CONFLICT(device_id) DO UPDATE SET name = excluded.name, platform = excluded.platform, key = excluded.key""",
-            ).use { st ->
-                st.setString(1, info.id)
-                st.setString(2, info.name)
-                st.setString(3, info.platform)
-                st.setBytes(4, key)
-                st.setLong(5, System.currentTimeMillis())
-                st.executeUpdate()
-            }
-        }
-        // A used code is gone: the next device needs a new one.
-        if (pendingKey?.second?.contentEquals(key) == true) {
-            pendingKey = null
-            _state.update { it.copy(pairing = null) }
-        }
-        _state.update { it.copy(peers = peers(), lastEvent = info.name) }
-    }
-
-    private fun markSynced(info: DeviceInfo) {
-        synchronized(db) {
-            db.connection.prepareStatement("UPDATE sync_peer SET last_sync = ?, name = ? WHERE device_id = ?").use { st ->
-                st.setLong(1, System.currentTimeMillis())
-                st.setString(2, info.name)
-                st.setString(3, info.id)
-                st.executeUpdate()
-            }
-        }
-    }
-
     fun peers(): List<Peer> =
-        synchronized(db) {
-            db.connection.createStatement().use { st ->
-                st.executeQuery("SELECT device_id, name, platform, paired_at, last_sync FROM sync_peer ORDER BY paired_at").use { rs ->
-                    buildList {
-                        while (rs.next()) add(Peer(rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getLong(5).takeIf { !rs.wasNull() }))
-                    }
-                }
-            }
-        }
+        peerStore.peers().map { Peer(it.id, it.name, it.platform, it.pairedAt, it.lastSync, it.host?.let { h -> "$h:${it.port ?: SyncProtocol.DEFAULT_PORT}" }) }
 
     private fun reply(ex: HttpExchange, status: Int, body: String) {
         val bytes = body.toByteArray()
@@ -224,6 +186,8 @@ class SyncHub(
     }
 
     override fun close() {
+        timer?.shutdownNow()
+        timer = null
         runCatching { mdns?.unregisterAllServices() }
         runCatching { mdns?.close() }
         server?.stop(0)
@@ -242,5 +206,80 @@ class SyncHub(
                     .sortedBy { if (it.isSiteLocalAddress) 0 else 1 }
                     .firstOrNull()
             }.getOrNull()
+
+        /** A full resona-sync:// link, or "host[:port]" plus a typed code. */
+        fun parseInput(
+            linkOrAddress: String,
+            code: String?,
+        ): PairingLink? {
+            PairingLink.parse(linkOrAddress)?.let { return it }
+            val text = linkOrAddress.trim()
+            val normalized = code?.let(SyncCrypto::normalizeCode) ?: return null
+            val port = text.substringAfterLast(':', "").toIntOrNull()
+            val host = (if (port != null) text.substringBeforeLast(':') else text).trim().removePrefix("[").removeSuffix("]")
+            if (host.isBlank()) return null
+            return PairingLink(host, port ?: SyncProtocol.DEFAULT_PORT, "", "", normalized)
+        }
+    }
+}
+
+/** Paired devices in the sync_peer table (key as BLOB). */
+class DesktopPeerStore(private val db: Database) : SyncPeerStore {
+    override fun peers(): List<SyncPeer> =
+        synchronized(db) {
+            db.connection.createStatement().use { st ->
+                st.executeQuery(
+                    "SELECT device_id, name, platform, key, host, port, paired_at, last_sync, their_cursor, my_cursor FROM sync_peer ORDER BY paired_at",
+                ).use { rs ->
+                    buildList {
+                        while (rs.next()) {
+                            add(
+                                SyncPeer(
+                                    id = rs.getString(1),
+                                    name = rs.getString(2),
+                                    platform = rs.getString(3),
+                                    keyHex = SyncPeer.hex(rs.getBytes(4)),
+                                    host = rs.getString(5),
+                                    port = rs.getInt(6).takeIf { !rs.wasNull() },
+                                    pairedAt = rs.getLong(7),
+                                    lastSync = rs.getLong(8).takeIf { !rs.wasNull() },
+                                    theirCursor = rs.getLong(9),
+                                    myCursor = rs.getLong(10),
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+    override fun save(peer: SyncPeer) {
+        synchronized(db) {
+            db.connection.prepareStatement(
+                """INSERT OR REPLACE INTO sync_peer(device_id, name, platform, key, host, port, paired_at, last_sync, their_cursor, my_cursor)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            ).use { st ->
+                st.setString(1, peer.id)
+                st.setString(2, peer.name)
+                st.setString(3, peer.platform)
+                st.setBytes(4, peer.key)
+                st.setString(5, peer.host)
+                st.setObject(6, peer.port)
+                st.setLong(7, peer.pairedAt)
+                st.setObject(8, peer.lastSync)
+                st.setLong(9, peer.theirCursor)
+                st.setLong(10, peer.myCursor)
+                st.executeUpdate()
+            }
+        }
+    }
+
+    override fun remove(id: String) {
+        synchronized(db) {
+            db.connection.prepareStatement("DELETE FROM sync_peer WHERE device_id = ?").use { st ->
+                st.setString(1, id)
+                st.executeUpdate()
+            }
+        }
     }
 }

@@ -1,18 +1,24 @@
 package moe.rukamori.archivetune.resona.sync
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -27,18 +33,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import dev.jackderganove.resona.sync.SyncCrypto
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalDatabase
 import moe.rukamori.archivetune.R
@@ -57,45 +75,38 @@ private fun problemText(problem: HomeSync.Problem): String =
             HomeSync.Problem.BAD_KEY -> R.string.resona_sync_error_key
             HomeSync.Problem.REJECTED -> R.string.resona_sync_error_rejected
             HomeSync.Problem.PROTOCOL -> R.string.resona_sync_error_protocol
+            HomeSync.Problem.INPUT -> R.string.resona_sync_error_input
             HomeSync.Problem.OTHER -> R.string.resona_sync_error_other
         },
     )
 
-/** Round 19 point 3: Settings › Behavior › Home network sync. */
+private fun qr(text: String): ImageBitmap {
+    val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 480, 480, mapOf(EncodeHintType.MARGIN to 1))
+    val bmp = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.RGB_565)
+    for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m[x, y]) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+    return bmp.asImageBitmap()
+}
+
+/** Round 19: Settings › Behavior › Home network sync (every device with every other). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeSyncScreen(navController: NavController) {
     val context = LocalContext.current
     val database = LocalDatabase.current
     val scope = rememberCoroutineScope()
-    remember { HomeSync.load(context) }
+    remember { HomeSync.load(context, database) }
     val state by HomeSync.state.collectAsState()
     val pending by HomeSync.pendingLink.collectAsState()
     var link by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     var inputError by remember { mutableStateOf(false) }
-    var confirmUnpair by remember { mutableStateOf(false) }
+    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
 
     LaunchedEffect(pending) {
         pending?.let {
             link = it
             HomeSync.pendingLink.value = null
         }
-    }
-
-    if (confirmUnpair) {
-        AlertDialog(
-            onDismissRequest = { confirmUnpair = false },
-            title = { Text(stringResource(R.string.resona_sync_unpair)) },
-            text = { Text(stringResource(R.string.resona_sync_unpair_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmUnpair = false
-                    HomeSync.unpair(context)
-                }) { Text(stringResource(R.string.resona_sync_unpair)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmUnpair = false }) { Text(stringResource(R.string.cancel)) } },
-        )
     }
 
     Scaffold(
@@ -121,78 +132,119 @@ fun HomeSyncScreen(navController: NavController) {
         ) {
             Text(stringResource(R.string.resona_sync_intro), style = MaterialTheme.typography.bodyMedium)
             if (state.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            val hub = state.hub
-            if (hub == null) {
-                Text(stringResource(R.string.resona_sync_how), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = link,
-                    onValueChange = {
-                        link = it
-                        inputError = false
-                    },
-                    label = { Text(stringResource(R.string.resona_sync_link_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (!link.trim().startsWith("resona-sync:")) {
-                    OutlinedTextField(
-                        value = code,
-                        onValueChange = {
-                            code = it
-                            inputError = false
-                        },
-                        label = { Text(stringResource(R.string.resona_sync_code_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (inputError) Text(stringResource(R.string.resona_sync_error_input), color = MaterialTheme.colorScheme.error)
-                state.problem?.let { Text(problemText(it), color = MaterialTheme.colorScheme.error) }
-                Button(
-                    enabled = !state.busy,
-                    onClick = {
-                        val parsed = HomeSync.parseInput(link, code)
-                        if (parsed == null) {
-                            inputError = true
-                        } else {
-                            scope.launch { HomeSync.pair(context, database, parsed) }
-                        }
-                    },
-                ) { Text(stringResource(R.string.resona_sync_pair)) }
-            } else {
+
+            // paired devices + sync button
+            Text(stringResource(R.string.resona_sync_peers), style = MaterialTheme.typography.titleMedium)
+            if (state.peers.isEmpty()) {
+                Text(stringResource(R.string.resona_sync_no_peers), style = MaterialTheme.typography.bodySmall)
+            }
+            state.peers.forEach { p ->
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.resona_sync_paired_with, hub.name.ifBlank { hub.host }), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.resona_sync_address, "${hub.host}:${hub.port}"), style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            if (state.lastSyncAt > 0) {
-                                stringResource(R.string.resona_sync_last, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(state.lastSyncAt)))
-                            } else {
-                                stringResource(R.string.resona_sync_never)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        val sent = state.lastSent
-                        val received = state.lastReceived
-                        if (sent != null && received != null) {
-                            Text(
-                                stringResource(R.string.resona_sync_result, sent.events, received.events, received.likes, received.playlists),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                    Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(p.name, style = MaterialTheme.typography.titleSmall)
+                            val last =
+                                p.lastSync?.let { stringResource(R.string.resona_sync_last, dateFormat.format(Date(it))) }
+                                    ?: stringResource(R.string.resona_sync_never)
+                            val unreachable = if (p.id in state.unreachable) stringResource(R.string.resona_sync_peer_unreachable) else null
+                            Text(listOfNotNull(last, unreachable).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                         }
-                    }
-                }
-                state.problem?.let { Text(problemText(it), color = MaterialTheme.colorScheme.error) }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(enabled = !state.busy, onClick = { scope.launch { HomeSync.syncNow(context, database) } }) {
-                        Text(stringResource(if (state.busy) R.string.resona_sync_busy else R.string.resona_sync_now))
-                    }
-                    OutlinedButton(enabled = !state.busy, onClick = { confirmUnpair = true }) {
-                        Text(stringResource(R.string.resona_sync_unpair))
+                        TextButton(enabled = !state.busy, onClick = { HomeSync.unpair(p.id) }) { Text(stringResource(R.string.resona_sync_remove)) }
                     }
                 }
             }
+            if (state.peers.isNotEmpty()) {
+                Button(enabled = !state.busy, onClick = { scope.launch { HomeSync.syncNow(context, database) } }) {
+                    Text(stringResource(if (state.busy) R.string.resona_sync_busy else R.string.resona_sync_now))
+                }
+                val sent = state.lastSent
+                val received = state.lastReceived
+                if (sent != null && received != null) {
+                    Text(
+                        stringResource(R.string.resona_sync_result, sent.events, received.events, received.likes, received.playlists),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            state.problem?.let { Text(problemText(it), color = MaterialTheme.colorScheme.error) }
+
+            // show a code for another device
+            Text(stringResource(R.string.resona_sync_show_code), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            val pairing = state.pairing
+            if (pairing == null) {
+                FilledTonalButton(onClick = {
+                    if (HomeSync.startPairing(context, database) == null) inputError = false
+                }) { Text(stringResource(R.string.resona_sync_show_code)) }
+                if (!state.listening || state.host == null) {
+                    Text(stringResource(R.string.resona_sync_not_listening), style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
+                var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(pairing) {
+                    while (true) {
+                        now = System.currentTimeMillis()
+                        if (now > pairing.expiresAt) {
+                            HomeSync.cancelPairing()
+                            break
+                        }
+                        delay(1_000)
+                    }
+                }
+                val image = remember(pairing) { qr(pairing.link.toUri()) }
+                Image(image, null, Modifier.size(220.dp).background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(8.dp)))
+                Text(stringResource(R.string.resona_sync_show_code_hint), style = MaterialTheme.typography.bodySmall)
+                SelectionContainer {
+                    Text(SyncCrypto.formatCode(pairing.code), fontFamily = FontFamily.Monospace, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Text(stringResource(R.string.resona_sync_address, "${pairing.link.host}:${pairing.link.port}"), style = MaterialTheme.typography.bodySmall)
+                val left = ((pairing.expiresAt - now) / 1000).coerceAtLeast(0)
+                Text(stringResource(R.string.resona_sync_valid, (left / 60).toInt(), (left % 60).toInt()), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = HomeSync::cancelPairing) { Text(stringResource(R.string.cancel)) }
+            }
+
+            // enter a code shown on another device
+            Text(stringResource(R.string.resona_sync_pair_with), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.resona_sync_how), style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = link,
+                onValueChange = {
+                    link = it
+                    inputError = false
+                },
+                label = { Text(stringResource(R.string.resona_sync_link_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (!link.trim().startsWith("resona-sync:")) {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = {
+                        code = it
+                        inputError = false
+                    },
+                    label = { Text(stringResource(R.string.resona_sync_code_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (inputError) Text(stringResource(R.string.resona_sync_error_input), color = MaterialTheme.colorScheme.error)
+            Button(
+                enabled = !state.busy,
+                onClick = {
+                    val parsed = HomeSync.parseInput(link, code)
+                    if (parsed == null) {
+                        inputError = true
+                    } else {
+                        scope.launch {
+                            if (HomeSync.pair(context, database, parsed) == null) {
+                                link = ""
+                                code = ""
+                            }
+                        }
+                    }
+                },
+            ) { Text(stringResource(R.string.resona_sync_pair)) }
         }
     }
 }

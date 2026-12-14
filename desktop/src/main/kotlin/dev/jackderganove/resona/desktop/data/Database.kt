@@ -104,6 +104,14 @@ class Database(file: File) : AutoCloseable {
                 conn.autoCommit = true
             }
         }
+        if (userVersion() < 3) {
+            // Round 19: every device with every other: peers get an address and cursors.
+            exec("ALTER TABLE sync_peer ADD COLUMN host TEXT")
+            exec("ALTER TABLE sync_peer ADD COLUMN port INTEGER")
+            exec("ALTER TABLE sync_peer ADD COLUMN their_cursor INTEGER NOT NULL DEFAULT 0")
+            exec("ALTER TABLE sync_peer ADD COLUMN my_cursor INTEGER NOT NULL DEFAULT 0")
+            exec("PRAGMA user_version = 3")
+        }
     }
 
     /** Runs [block] in one transaction (nested calls join the outer one). */

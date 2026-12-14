@@ -38,10 +38,10 @@ class SyncHttpClient(
     private val key: ByteArray,
     private val deviceId: String,
     private val timeoutMs: Int = 15_000,
-) {
-    fun sync(request: SyncRequest): SyncResponse = post(SyncProtocol.PATH_SYNC, request)
+) : SyncNode.SyncClientApi {
+    override fun sync(request: SyncRequest): SyncResponse = post(SyncProtocol.PATH_SYNC, request)
 
-    fun hello(info: DeviceInfo): DeviceInfo = post(SyncProtocol.PATH_HELLO, info)
+    override fun hello(info: DeviceInfo): DeviceInfo = post(SyncProtocol.PATH_HELLO, info)
 
     companion object {
         /** Public hub info (no key needed), for pairing by typed code. */

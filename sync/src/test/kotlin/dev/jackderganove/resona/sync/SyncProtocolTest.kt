@@ -37,6 +37,14 @@ class SyncProtocolTest {
         assertTrue(runCatching { SyncCrypto.open(other, "/v1/sync", env) }.isFailure)
     }
 
+    /** Fixed envelope (nonce 00..0b, made with Python's cryptography); the iPad opens the same one. */
+    @Test
+    fun opensFixedEnvelope() {
+        val key = SyncCrypto.deriveKey("0123456789AB", "desk-1")
+        val env = SyncEnvelope(device = "pixel", time = 5, nonce = "AAECAwQFBgcICQoL", data = "OwDxlbq4EaWrVnDO5EvWKoVMQ044")
+        assertEquals("hallo", String(SyncCrypto.open(key, "/v1/sync", env)))
+    }
+
     @Test
     fun gateRejectsReplayUnknownAndSkew() {
         val key = SyncCrypto.deriveKey("0123456789AB", "desk-1")
