@@ -6,8 +6,8 @@ Gleiche Datei in beiden Repos (`Resona/docs/progress-runde19.md`,
 | Punkt | Inhalt | Release |
 |---|---|---|
 | 1 | Desktop-Grundgerüst: Modul `:desktop` (Compose Multiplatform), Wiedergabe über libmpv + yt-dlp, Suche, Warteschlange, Radio, Verlauf + Verlauf-Mixe, Bibliothek; Linux-Build in CI (deb, rpm, tar.gz) | Desktop v0.1.0 (+ Android v1.0.30 ohne App-Änderung) |
-| 2 | MPRIS (Medientasten, GNOME/KDE-Mediensteuerung, playerctl), eine Instanz (zweiter Start übergibt Link/Datei), Tray, Mini-Player, Einstellungen | Desktop v0.1.1 |
-| 3 | Heimnetz-Sync, jedes Gerät mit jedem: Modul `:sync`, Desktop und Android (Einstellungen › Verhalten › Heimnetz-Sync) | Desktop v0.1.2, Android v1.0.31 |
+| 2 | MPRIS (Medientasten, GNOME/KDE-Mediensteuerung, playerctl), eine Instanz (zweiter Start übergibt Link/Datei), Tray, Mini-Player, Einstellungen | Desktop v0.1.1 (+ Android v1.0.31 ohne App-Änderung) |
+| 3 | Heimnetz-Sync, jedes Gerät mit jedem: Modul `:sync`, Desktop und Android (Einstellungen › Verhalten › Heimnetz-Sync) | Desktop v0.1.2, Android v1.0.32 |
 | 4 | Heimnetz-Sync auf dem iPad (Einstellungen › Inhalte › Heimnetz-Sync) | iPad v0.8.41 |
 
 ## Entscheidungen
