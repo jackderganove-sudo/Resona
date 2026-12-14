@@ -77,9 +77,100 @@ Protokoll 1 (Kotlin `:sync`, Swift `Trop/Resona/Sync`, gleiche Testvektoren):
   über Loopback).
 - Alle SQL-Abfragen des Android-Stores gegen das Room-Schema 42 geprüft.
 
+## Abschluss (14.12., Nachmittag)
+
+Emils Auftrag „Runde 19 abschließen“, während Pixel und iPad nicht im Heimnetz waren.
+
+### 1. Pakete für CachyOS
+
+- Arch-Paket `resona-desktop-bin` (PKGBUILD + `.pkg.tar.zst`, gebaut mit `makepkg` in einem
+  Arch-Container) und AppImage, beide in der CI und im Release neben `.deb`/`.rpm`/`.tar.gz`,
+  außerdem am neuesten Android-Release neben der APK.
+- `.desktop`-Eintrag (Fensterklasse `resona`, MPRIS-Aktionen), Icons 16–512 px aus dem
+  App-Icon-Satz; das in Resona gewählte App-Icon wird ins Benutzer-Icon-Theme geschrieben.
+- HiDPI: Einstellung, sonst `RESONA_SCALE`/`GDK_SCALE`/`QT_SCALE_FACTOR`, unter Hyprland die
+  Monitor-Skalierung (bei `xwayland:force_zero_scaling`). Wayland nativ geht mit Compose
+  Desktop noch nicht (Skiko kennt nur X11), Resona läuft über XWayland – Grund in
+  `angleichung.md`.
+- Update-Hinweis aus den GitHub-Releases (`desktop-v*`), nie erzwungen, abschaltbar.
+- Installationsanleitung: `docs/desktop.md`.
+
+### 2. Desktop auf iPad/Android-Stand
+
+Gemeinsamer Code: alle reinen JVM-Module (`:sources`, alle `:lyrics:*`, `:history`, `:sync`)
+und reine Dateien aus `app/` (AutoEq, Wort-Schätzung, Lyrics-Tempo, CTC-Aligner, Dateiplan,
+MP4-Tags, Most Replayed). Umgesetzt: Lyrics aller 14 Anbieter mit Wort-Sync, Animationen
+(Füllen/Glow/Bounce/Wave), Tiefen-Blur, Übersetzung, Editor, Selbst-Sync, KI-Sync (CTC über
+ONNX Runtime, Fallback whisper.cpp); Player mit Farbverlauf, Puls, Crossfade (zwei mpv-Decks),
+Tempo/Tonhöhe, Schlaf-Timer, Zum-Drop, Warteschlangen-Extras; Glas-Look und
+Caelestia/Matugen-Farben; Mixcloud/SoundCloud; PipeWire-Ausgabe, EQ pro Gerät, AutoEq;
+Downloads nach `~/Music/Resona`, PS5-Stick, Verlauf-Import; Mini-Lyrics-Fenster;
+Tastenkürzel. Lücken mit Grund: Desktop-Spalte in `angleichung.md`.
+
+### 3. Heimnetz-Sync
+
+Neu in allen drei Apps:
+- Gleichzeitige Änderungen werden zusammengeführt statt überschrieben: Hat seit dem letzten
+  Abgleich jedes Gerät dieselbe Playlist geändert, bleiben die Songs beider Versionen;
+  gelöscht gegen geändert behält die Playlist. Likes bleiben „neuere Änderung gilt“, der
+  Konflikt wird auf dem Gerät protokolliert, dessen Änderung unterlag.
+- Nur Heimnetz: Anfragen von öffentlichen Adressen werden abgelehnt (privat, Link-Local,
+  Loopback, IPv6-ULA erlaubt), Ziele beim Koppeln/Abgleichen ebenso geprüft.
+- Schalter „Heimnetz-Sync“: aus = kein offener Port, kein mDNS, kein automatischer Abgleich.
+  Neue Installationen starten aus, mit gekoppelten Geräten bleibt er an. Koppeln schaltet ihn ein.
+- „Zuletzt synchronisiert“ und Protokoll (Abgleiche, Fehler, Konflikte; Song-/Playlist-Namen
+  nur lokal in der App, nicht in Logs).
+- Desktop: Songs zu Playlists hinzufügen/entfernen (vorher nur Mixe speichern/löschen).
+
+| Fall | Test | Ergebnis |
+|---|---|---|
+| Koppeln per Code, falscher Code abgelehnt | `SyncMeshTest`, `SyncHubTest`, `SyncTwoDesktopsTest` | grün |
+| Code nur 10 Min. gültig und nur einmal | `SyncConflictTest.pairingCodeIsShortLivedAndSingleUse` | grün |
+| Like, neue Playlist, Verlauf erscheinen auf dem anderen Gerät | `SyncTwoDesktopsTest` (zwei Desktop-Instanzen über HTTP), `SyncMeshTest` (drei Knoten) | grün |
+| Konflikt: beide ändern dieselbe Playlist → zusammengeführt, nichts verloren | `SyncConflictTest`, `SyncTwoDesktopsTest`, Vektoren Kotlin = Swift | grün |
+| Löschen wird übertragen; Löschen gegen Ändern behält die Playlist | `SyncConflictTest`, `SyncTwoDesktopsTest`, Vektoren | grün |
+| Like-Konflikt protokolliert, neuere Änderung gilt | `SyncConflictTest`, Vektoren | grün |
+| Gerät offline, später wieder da → holt nach | `SyncConflictTest.offlineDeviceCatchesUpLater`, `SyncTwoDesktopsTest` | grün |
+| Gerät entfernen → wird abgelehnt, neu koppeln geht | `SyncConflictTest`, `SyncTwoDesktopsTest` | grün |
+| Nur Heimnetz (öffentliche Adressen 403) | `SyncConflictTest.onlyHomeNetworkAndNoPortWhenOff`, iPad `testHomeNetworkOnly` | grün |
+| Sync aus → Port geschlossen | `SyncConflictTest`, `SyncTwoDesktopsTest` | grün |
+| Verschlüsselung (AES-GCM, Replay, Zeitfenster) | `SyncProtocolTest`, iPad `HomeSyncTests` | grün |
+| Echte Geräte Pixel ↔ Desktop ↔ iPad | Checkliste unten | offen (mit Emil) |
+
+Ein Android-Emulator lief in dieser Cloud-Sitzung nicht; die zweite Desktop-Instanz ersetzt
+ihn, Android nutzt denselben `:sync`-Kern.
+
+### Geräte-Checkliste (mit Emil zu Hause)
+
+Vorher: neueste Versionen auf Pixel, iPad und PC; Pixel-Testmodus an; alle im selben WLAN;
+Resona auf Pixel/iPad im Vordergrund.
+
+1. [ ] Desktop: Einstellungen › Heimnetz-Sync einschalten, „Gerät koppeln“ → Pixel scannt den QR-Code → beide zeigen das andere Gerät.
+2. [ ] iPad koppelt mit dem Pixel (Code auf dem Pixel zeigen, am iPad eintippen).
+3. [ ] Like auf dem Pixel → nach „Jetzt abgleichen“ auf Desktop und iPad gelikt.
+4. [ ] Neue Playlist auf dem Desktop (Song › Neue Playlist) → erscheint auf Pixel und iPad.
+5. [ ] Einen Song auf dem iPad abspielen (> 30 s) → im Verlauf von Desktop und Pixel.
+6. [ ] Konflikt: WLAN am iPad aus, auf iPad und Desktop derselben Playlist je einen anderen Song hinzufügen, WLAN an, abgleichen → beide Songs überall, Protokoll zeigt „zusammengeführt“.
+7. [ ] Löschen: Playlist auf dem Pixel löschen → verschwindet auf Desktop und iPad.
+8. [ ] Offline: Desktop-Sync aus, Like auf dem Pixel, Desktop-Sync wieder an → Like kommt an.
+9. [ ] Gerät entfernen: am Desktop das iPad entfernen → iPad meldet „abgelehnt“, Neu-Koppeln klappt.
+10. [ ] Sicherheit: Sync am Pixel aus → `nc -z <pixel-ip> 47321` vom PC scheitert; Code nach 10 Min. abgelaufen.
+11. [ ] „Zuletzt synchronisiert“ und Protokoll in allen drei Apps sichtbar.
+12. [ ] Desktop unter Hyprland: Glas-Look, Caelestia-Farben, HiDPI, Mini-Lyrics-Fenster, Medientasten; Screenshots per grim nach `docs/screens-desktop/`.
+
+### Ideen für Runde 20
+
+- mDNS-Suche auf Handy/iPad, damit geänderte Adressen ohne Neu-Koppeln gefunden werden.
+- Sync im Hintergrund auf Android (WorkManager im WLAN) statt nur bei geöffneter App.
+- Wiedergabe-Übergabe zwischen Geräten („auf dem PC weiterhören“) über den Sync-Kanal.
+- Downloads und eigene Lyrics im Heimnetz teilen.
+- Natives Wayland, sobald Compose/Skiko es unterstützt; Flatpak.
+- Desktop: Canvas-Videos und echter Bass-Puls (eigener Analysefilter).
+
 ## Offen
 
 - Gerätetest Pixel ↔ Desktop (auf Emils PC), iPad ↔ Desktop und Pixel ↔ iPad.
 - Handy/iPad finden eine geänderte Adresse der Gegenstelle erst, wenn diese sich meldet
   (mDNS-Suche auf Handy/iPad noch nicht eingebaut; der Desktop meldet sich per mDNS an).
-- Desktop nur x86_64; Flatpak/AppImage später.
+- Desktop nur x86_64; Flatpak später (AppImage und Arch-Paket gibt es jetzt).
+- Echte Gerätetests (Checkliste oben) und Hyprland-Screenshots stehen noch aus.
