@@ -50,6 +50,10 @@ class AndroidSyncStore(
             "CREATE TABLE IF NOT EXISTS resona_sync_playlist(id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, song_ids TEXT NOT NULL, changed_at INTEGER NOT NULL, deleted INTEGER NOT NULL)",
         )
         db.execSQL(
+            "UPDATE playlist SET bookmarkedAt = COALESCE(lastUpdateTime, createdAt) WHERE bookmarkedAt IS NULL AND browseId IS NULL " +
+                "AND id IN (SELECT id FROM resona_sync_playlist WHERE deleted = 0)",
+        )
+        db.execSQL(
             "CREATE TABLE IF NOT EXISTS resona_sync_log(id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, peer TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL)",
         )
     }
@@ -311,13 +315,14 @@ class AndroidSyncStore(
             }
             if (exists) {
                 db.execSQL(
-                    "UPDATE playlist SET name = ?, lastUpdateTime = ? WHERE id = ?",
+                    "UPDATE playlist SET name = ?, lastUpdateTime = ?, bookmarkedAt = COALESCE(bookmarkedAt, lastUpdateTime, createdAt) WHERE id = ?",
                     arrayOf<Any?>(p.name, realToStored(p.changedAt), p.id),
                 )
                 db.execSQL("DELETE FROM playlist_song_map WHERE playlistId = ?", arrayOf<Any?>(p.id))
             } else {
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(p.changedAt), zone)
-                database.insert(PlaylistEntity(id = p.id, name = p.name, createdAt = at, lastUpdateTime = at))
+                // bookmarkedAt: the library only lists playlists that have it (like newly created ones)
+                database.insert(PlaylistEntity(id = p.id, name = p.name, createdAt = at, lastUpdateTime = at, bookmarkedAt = at))
             }
             var pos = 0
             for (sid in p.songIds) {

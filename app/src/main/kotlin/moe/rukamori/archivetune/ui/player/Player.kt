@@ -1034,7 +1034,7 @@ fun BottomSheetPlayer(
                                 }
                             }
                         }
-                    }.then(Modifier.resonaSwipeToSkip(!state.isCollapsed))
+                    }.then(Modifier.resonaSwipeToSkip(state.isExpandedOrExpanding)) // only the open player: when hidden the sheet still spans the screen and would swallow every tap
                     .onFocusChanged { focusState ->
                         isSheetSelfFocused = focusState.isFocused
                         if (!state.isCollapsed) {
