@@ -17,6 +17,12 @@ class MemoryStore(id: String, platform: String = "test") : SyncStore {
     private var likeState: Map<String, SyncLike> = emptyMap()
     private var playlistState: Map<String, SyncPlaylist> = emptyMap()
 
+    val conflictLog = ArrayList<Pair<String, SyncConflict>>()
+
+    override fun logConflicts(peer: String, conflicts: List<SyncConflict>) {
+        conflicts.forEach { conflictLog += peer to it }
+    }
+
     fun play(songId: String, ts: Long, played: Long) {
         songs.getOrPut(songId) { SyncSong(songId, "Titel $songId", "Nebelwald") }
         events += ++seq to SyncEvent(SyncIds.eventUid(songId, ts, played), songId, ts, played, 200_000)

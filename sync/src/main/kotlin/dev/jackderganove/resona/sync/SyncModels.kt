@@ -92,6 +92,22 @@ data class SyncCounts(
     val skips: Int = 0,
     val likes: Int = 0,
     val playlists: Int = 0,
+    /** Concurrent changes that were merged (see SyncMerge.resolvePlaylists / resolveLikes). */
+    val conflicts: Int = 0,
+)
+
+/**
+ * One concurrent change, for the conflict log shown in all three apps. [kind] "playlist" or
+ * "like"; [id] playlist or song id; [name] playlist name or song id; [resolution]:
+ * "merged" (songs of both versions kept), "kept" (deleted on one device, changed on the
+ * other: the playlist stays), "liked" / "unliked" (the newer like state won).
+ */
+@Serializable
+data class SyncConflict(
+    val kind: String,
+    val id: String,
+    val name: String,
+    val resolution: String,
 )
 
 /** Hub → client: what the client lacks plus the new cursor; [applied] = what the hub took over. */

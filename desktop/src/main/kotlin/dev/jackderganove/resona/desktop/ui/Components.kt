@@ -73,7 +73,8 @@ fun TrackRow(
                 ContextMenuItem(s.radio) { model.player.playRadio(track) },
                 ContextMenuItem(s.t("An Position einfügen…", "Insert at position…")) { model.insertTarget = track },
                 ContextMenuItem(s.t("Herunterladen", "Download")) { model.download(listOf(track)) },
-            ) + (track.webUrl?.let { u -> listOf(ContextMenuItem(s.t("Im Browser öffnen", "Open in browser")) { dev.jackderganove.resona.desktop.system.UpdateCheck.openInBrowser(u) }) } ?: emptyList()) + extraMenu
+            ) + model.playlists.take(10).map { p -> ContextMenuItem(s.t("Zu „${p.name}“ hinzufügen", "Add to “${p.name}”")) { model.addToPlaylist(p.id, track) } } +
+                ContextMenuItem(s.t("Neue Playlist mit diesem Song", "New playlist with this song")) { model.newPlaylistWith(track) } + (track.webUrl?.let { u -> listOf(ContextMenuItem(s.t("Im Browser öffnen", "Open in browser")) { dev.jackderganove.resona.desktop.system.UpdateCheck.openInBrowser(u) }) } ?: emptyList()) + extraMenu
         },
     ) {
         Row(

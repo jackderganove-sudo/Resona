@@ -160,7 +160,7 @@ fun main(args: Array<String>) {
         val hub =
             remember {
                 SyncHub(db) { SwingUtilities.invokeLater { model.refreshHome(); model.refreshLibrary() } }.also {
-                    it.start()
+                    it.startIfEnabled()
                     model.syncHub = it
                 }
             }

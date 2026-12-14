@@ -35,6 +35,8 @@ import javax.jmdns.ServiceInfo
  */
 class SyncHub(
     private val db: Database,
+    /** Port used by the switch (tests: 0 = any free port). */
+    private val listenPort: Int = SyncProtocol.DEFAULT_PORT,
     private val onSynced: () -> Unit = {},
 ) : AutoCloseable {
     data class Peer(
@@ -61,6 +63,12 @@ class SyncHub(
         val problem: Problem? = null,
         /** Peers that were not reachable in the last round (ids). */
         val unreachable: Set<String> = emptySet(),
+        /** Switch in the settings: off = no server, no open port, no mDNS, no auto sync. */
+        val enabled: Boolean = false,
+        /** Newest successful round with any device (either direction). */
+        val lastSync: Long? = null,
+        /** Sync rounds, failures and merged conflicts, newest first. */
+        val log: List<Database.SyncLogRow> = emptyList(),
     )
 
     private val _state = MutableStateFlow(State())
@@ -79,12 +87,34 @@ class SyncHub(
     private var timer: ScheduledExecutorService? = null
 
     private fun changed(what: String) {
-        _state.update { st -> st.copy(peers = peers(), pairing = st.pairing?.takeIf { node.pairing != null }) }
+        _state.update { st -> st.copy(peers = peers(), pairing = st.pairing?.takeIf { node.pairing != null }, lastSync = lastSync(), log = db.syncLog(50)) }
         if (what == "synced") onSynced()
     }
 
+    private fun lastSync(): Long? = peerStore.peers().mapNotNull { it.lastSync }.maxOrNull()
+
+    /** Stored switch; new installs start with sync off, installs with paired devices keep it on. */
+    val enabledSetting: Boolean get() = db.meta("sync_enabled")?.let { it == "1" } ?: peerStore.peers().isNotEmpty()
+
+    /** Starts the server if the switch is on (app start). */
+    fun startIfEnabled() {
+        _state.update { it.copy(enabled = enabledSetting, peers = peers(), lastSync = lastSync(), log = db.syncLog(50)) }
+        if (enabledSetting) start()
+    }
+
+    fun setEnabled(on: Boolean) {
+        db.setMeta("sync_enabled", if (on) "1" else "0")
+        if (on) start() else stop()
+        _state.update { it.copy(enabled = on) }
+    }
+
+    fun clearLog() {
+        db.clearSyncLog()
+        _state.update { it.copy(log = emptyList()) }
+    }
+
     fun start(
-        port: Int = SyncProtocol.DEFAULT_PORT,
+        port: Int = listenPort,
         autoSync: Boolean = true,
     ) {
         if (server != null) return
@@ -95,7 +125,7 @@ class SyncHub(
             s.start()
             server = s
             val host = lanAddress()
-            _state.update { it.copy(running = true, port = s.address.port, host = host?.hostAddress, peers = peers(), error = null) }
+            _state.update { it.copy(running = true, enabled = true, port = s.address.port, host = host?.hostAddress, peers = peers(), error = null) }
             Thread({
                 runCatching {
                     val m = JmDNS.create(host)
@@ -158,9 +188,18 @@ class SyncHub(
         _state.update { it.copy(busy = true, problem = null) }
         val failed = HashSet<String>()
         for (p in peerStore.peers().filter { it.host != null }) {
-            runCatching { node.syncWith(p) }.onFailure { failed += p.id }
+            runCatching { node.syncWith(p) }
+                .onSuccess { o ->
+                    val r = o.received
+                    val sent = o.sent
+                    db.addSyncLog(o.peer.name, "sync", "${sent.events + sent.skips}|${sent.likes}|${sent.playlists}|${r.events + r.skips}|${r.likes}|${r.playlists}")
+                }
+                .onFailure { e ->
+                    failed += p.id
+                    db.addSyncLog(p.name, "error", (e as? SyncException)?.kind?.name ?: "OTHER")
+                }
         }
-        _state.update { it.copy(busy = false, unreachable = failed, peers = peers()) }
+        _state.update { it.copy(busy = false, unreachable = failed, peers = peers(), lastSync = lastSync(), log = db.syncLog(50)) }
     }
 
     private fun handle(ex: HttpExchange) {
@@ -185,14 +224,21 @@ class SyncHub(
         ex.close()
     }
 
-    override fun close() {
+    override fun close() = stop()
+
+    /** Sync off: server, mDNS and timer stop, the port is closed; pairing codes are dropped. */
+    fun stop() {
+        node.cancelPairing()
+        _state.update { it.copy(pairing = null) }
         timer?.shutdownNow()
         timer = null
         runCatching { mdns?.unregisterAllServices() }
         runCatching { mdns?.close() }
+        mdns = null
         server?.stop(0)
+        (server?.executor as? java.util.concurrent.ExecutorService)?.shutdownNow()
         server = null
-        _state.update { it.copy(running = false) }
+        _state.update { it.copy(running = false, port = 0) }
     }
 
     companion object {

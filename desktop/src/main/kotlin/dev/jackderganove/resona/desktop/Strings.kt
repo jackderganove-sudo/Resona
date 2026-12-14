@@ -94,6 +94,26 @@ class Strings(val locale: Locale = Locale.getDefault()) {
         }
     val syncPeers get() = t("Gekoppelte Geräte", "Paired devices")
     fun syncLast(time: String) = t("Zuletzt abgeglichen: $time", "Last synced: $time")
+    val syncSwitch get() = t("Heimnetz-Sync", "Home network sync")
+    val syncSwitchHint get() = t("Aus: kein offener Port, keine Anzeige im Netz, kein automatischer Abgleich.", "Off: no open port, not announced on the network, no automatic sync.")
+    fun syncLastAny(time: String) = t("Zuletzt synchronisiert: $time", "Last synced: $time")
+    val syncLogTitle get() = t("Protokoll", "Log")
+    val syncLogEmpty get() = t("Noch keine Einträge.", "No entries yet.")
+    val syncLogClear get() = t("Protokoll leeren", "Clear log")
+    fun syncLogSync(sent: Int, received: Int) = t("Abgeglichen: $sent gesendet, $received empfangen", "Synced: $sent sent, $received received")
+    fun syncLogError(kind: String) =
+        when (kind) {
+            "UNREACHABLE" -> t("Nicht erreichbar", "Not reachable")
+            "BAD_KEY", "REJECTED" -> t("Abgelehnt (Gerät neu koppeln)", "Rejected (pair the device again)")
+            else -> t("Fehlgeschlagen", "Failed")
+        }
+    fun syncLogConflict(kind: String, resolution: String, name: String) =
+        when {
+            kind == "playlist" && resolution == "kept" -> t("Konflikt „$name“: auf einem Gerät gelöscht, auf dem anderen geändert – Playlist bleibt erhalten", "Conflict “$name”: deleted on one device, changed on the other – playlist kept")
+            kind == "playlist" -> t("Konflikt „$name“: auf beiden Geräten geändert – zusammengeführt, alle Songs bleiben", "Conflict “$name”: changed on both devices – merged, all songs kept")
+            resolution == "liked" -> t("Konflikt bei „$name“: Like und Entfernen gleichzeitig – neuere Änderung (Like) gilt", "Conflict for “$name”: liked and unliked at once – newer change (like) wins")
+            else -> t("Konflikt bei „$name“: Like und Entfernen gleichzeitig – neuere Änderung (entfernt) gilt", "Conflict for “$name”: liked and unliked at once – newer change (unlike) wins")
+        }
     val syncNever get() = t("Noch nicht abgeglichen", "Not synced yet")
     val cancel get() = t("Abbrechen", "Cancel")
     val shortcuts get() = t("Tastenkürzel: Strg+Leertaste Wiedergabe/Pause, Strg+→/← nächster/vorheriger Titel, Strg+F Suche", "Shortcuts: Ctrl+Space play/pause, Ctrl+→/← next/previous, Ctrl+F search")

@@ -62,4 +62,70 @@ object SyncMerge {
         }
         return out
     }
+
+    // ---- concurrent changes (round 19 completion) ----
+    //
+    // "since" = when this device last synced with the peer. A playlist that both sides changed
+    // after that is a conflict: instead of last-writer-wins the versions are merged so that
+    // nothing is lost (songs of both kept, delete only if both deleted). The merge is symmetric
+    // (order by changedAt, not by local/remote) and stamped max+1, so both sides converge.
+
+    private fun content(p: SyncPlaylist) = Triple(p.deleted, if (p.deleted) "" else p.name, if (p.deleted) emptyList() else p.songIds)
+
+    private fun newerFirst(a: SyncPlaylist, b: SyncPlaylist): Pair<SyncPlaylist, SyncPlaylist> =
+        if (a.changedAt > b.changedAt || (a.changedAt == b.changedAt && tieKey(a) >= tieKey(b))) a to b else b to a
+
+    /** Merge of two concurrent versions of one playlist. */
+    fun mergePlaylist(a: SyncPlaylist, b: SyncPlaylist): SyncPlaylist {
+        val (newer, older) = newerFirst(a, b)
+        val stamp = maxOf(a.changedAt, b.changedAt) + 1
+        if (newer.deleted && older.deleted) return newer.copy(changedAt = stamp)
+        val base = if (newer.deleted) older else newer
+        val other = if (base === newer) older else newer
+        val songs = LinkedHashSet(base.songIds)
+        if (!other.deleted) songs += other.songIds
+        return SyncPlaylist(base.id, base.name, songs.toList(), stamp, deleted = false)
+    }
+
+    data class Resolved<T>(val apply: List<T>, val conflicts: List<SyncConflict>)
+
+    fun resolvePlaylists(local: Map<String, SyncPlaylist>, remote: List<SyncPlaylist>, since: Long): Resolved<SyncPlaylist> {
+        val apply = ArrayList<SyncPlaylist>()
+        val conflicts = ArrayList<SyncConflict>()
+        for (r in remote) {
+            val l = local[r.id]
+            val concurrent = l != null && content(l) != content(r) && l.changedAt > since && r.changedAt > since
+            if (!concurrent) {
+                if (playlistWins(r, l)) apply += r
+                continue
+            }
+            l!!
+            val m = mergePlaylist(l, r)
+            val lww = if (playlistWins(r, l)) r else l
+            when {
+                content(m) == content(lww) -> if (lww === r) apply += r
+                else -> {
+                    apply += m
+                    // last-writer-wins would have dropped something: logged
+                    conflicts += SyncConflict("playlist", m.id, m.name, if (l.deleted || r.deleted) "kept" else "merged")
+                }
+            }
+        }
+        return Resolved(apply, conflicts)
+    }
+
+    /** Likes stay last-writer-wins; a like/unlike on both sides since [since] is logged where it lost. */
+    fun resolveLikes(local: Map<String, SyncLike>, remote: List<SyncLike>, since: Long): Resolved<SyncLike> {
+        val apply = winningLikes(local, remote)
+        val conflicts =
+            remote.groupBy { it.songId }.values.map { list -> list.maxWith(compareBy<SyncLike>({ it.changedAt }, { it.liked })) }
+                .mapNotNull { r ->
+                    val l = local[r.songId] ?: return@mapNotNull null
+                    if (l.liked == r.liked || l.changedAt <= since || r.changedAt <= since) return@mapNotNull null
+                    // logged on the device whose own change was overruled (once per conflict)
+                    if (!likeWins(r, l)) return@mapNotNull null
+                    SyncConflict("like", r.songId, r.songId, if (r.liked) "liked" else "unliked")
+                }
+        return Resolved(apply, conflicts)
+    }
 }

@@ -123,6 +123,8 @@ class SyncNode(
         body: String,
         remoteHost: String?,
     ): Pair<Int, String> {
+        // Home network only: requests from public addresses are refused before anything else.
+        if (remoteHost != null && !SyncNet.isLocal(remoteHost)) return 403 to "not local"
         if (path == SyncProtocol.PATH_INFO) return 200 to SyncProtocol.json.encodeToString(DeviceInfo.serializer(), device)
         if (path != SyncProtocol.PATH_HELLO && path != SyncProtocol.PATH_SYNC) return 404 to "not found"
         return try {
@@ -155,7 +157,7 @@ class SyncNode(
                         val req = SyncProtocol.json.decodeFromString(SyncRequest.serializer(), String(c.plain))
                         val peer = peers.peer(c.device)
                         if (req.device.id != c.device || peer == null) return 401 to "not paired"
-                        val res = synchronized(lock) { SyncEngine.handle(store, req) }
+                        val res = synchronized(lock) { SyncEngine.handle(store, req, since = peer.lastSync ?: 0L) }
                         peers.save(
                             peer.copy(
                                 name = req.device.name,
@@ -175,6 +177,7 @@ class SyncNode(
 
     /** Client side pairing with a code shown on another device. Returns the new peer. */
     fun pair(link: PairingLink): SyncPeer {
+        if (!SyncNet.isLocalTarget(link.host)) throw SyncException(SyncException.Kind.REJECTED, "not local")
         val hubId = link.hubId.ifBlank { infoLookup(link.host, link.port).id }
         val key = SyncCrypto.deriveKey(link.code, hubId)
         val me = device
@@ -200,17 +203,19 @@ class SyncNode(
         now: Long = System.currentTimeMillis(),
     ): Outcome {
         val host = peer.host ?: throw SyncException(SyncException.Kind.UNREACHABLE, "no address")
+        if (!SyncNet.isLocalTarget(host)) throw SyncException(SyncException.Kind.REJECTED, "not local")
         val port = peer.port ?: SyncProtocol.DEFAULT_PORT
         val client = clientFactory(host, port, peer.key, device.id)
         val r =
             synchronized(lock) {
-                SyncEngine.syncWith(store, peer.theirCursor, peer.myCursor, now) { client.sync(it.copy(device = device)) }
+                SyncEngine.syncWith(store, peer.theirCursor, peer.myCursor, now, since = peer.lastSync ?: 0L) { client.sync(it.copy(device = device)) }
             }
         val updated =
             (peers.peer(peer.id) ?: peer).copy(
                 name = r.hub.name,
                 platform = r.hub.platform,
-                lastSync = now,
+                // end of the round (local clock): what the peer stamped during it is not "newer"
+                lastSync = maxOf(now, System.currentTimeMillis()),
                 theirCursor = r.hubCursor,
                 myCursor = r.localCursor,
             )

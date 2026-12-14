@@ -78,7 +78,7 @@ fun CurrentScreen(model: AppModel) {
         }
         is Screen.PlaylistScreen -> {
             val p = model.playlists.firstOrNull { it.id == s.id }
-            TrackListScreen(model, p?.name.orEmpty(), model.openPlaylist, onDelete = { model.deletePlaylist(s.id) })
+            TrackListScreen(model, p?.name.orEmpty(), model.openPlaylist, onDelete = { model.deletePlaylist(s.id) }, onRemove = { t -> model.removeFromPlaylist(s.id, t) })
         }
     }
 }
@@ -259,6 +259,7 @@ fun TrackListScreen(
     subtitle: String? = null,
     onSave: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    onRemove: ((Track) -> Unit)? = null,
 ) {
     val st by model.player.state.collectAsState()
     val s = model.strings
@@ -293,7 +294,13 @@ fun TrackListScreen(
             }
         }
         itemsIndexed(tracks, key = { i, t -> "$i-${t.id}" }) { i, t ->
-            TrackRow(model, t, st.queue.current?.id, onClick = { model.player.play(tracks, i) })
+            TrackRow(
+                model,
+                t,
+                st.queue.current?.id,
+                onClick = { model.player.play(tracks, i) },
+                extraMenu = onRemove?.let { r -> listOf(androidx.compose.foundation.ContextMenuItem(s.t("Aus Playlist entfernen", "Remove from playlist")) { r(t) }) } ?: emptyList(),
+            )
         }
     }
 }

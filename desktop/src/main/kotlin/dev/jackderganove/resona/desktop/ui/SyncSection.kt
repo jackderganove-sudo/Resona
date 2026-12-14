@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.TabletMac
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -71,6 +72,20 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
         return
     }
     val st by hub.state.collectAsState()
+    val fmt = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(s.locale)
+    fun time(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(fmt)
+    val toggleScope = rememberCoroutineScope()
+    ListItem(
+        headlineContent = { Text(s.syncSwitch) },
+        supportingContent = {
+            Text(listOfNotNull(st.lastSync?.let { s.syncLastAny(time(it)) }, s.syncSwitchHint).joinToString("\n"))
+        },
+        trailingContent = { Switch(st.enabled, { on -> toggleScope.launch(Dispatchers.IO) { hub.setEnabled(on) } }) },
+    )
+    if (!st.enabled) {
+        SyncLog(model, hub, st, ::time)
+        return
+    }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             if (st.running) s.syncRunning(st.host ?: "?", st.port) else s.syncNotRunning(st.error.orEmpty()),
@@ -142,7 +157,6 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
             }
         }
         if (st.peers.isNotEmpty()) Text(s.syncPeers, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-        val fmt = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(s.locale)
         st.peers.forEach { p ->
             ListItem(
                 leadingContent = {
@@ -162,6 +176,36 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
                 },
                 trailingContent = { TextButton(onClick = { hub.unpair(p.id) }) { Text(s.remove) } },
             )
+        }
+    }
+    SyncLog(model, hub, st, ::time)
+}
+
+@Composable
+private fun SyncLog(model: AppModel, hub: SyncHub, st: SyncHub.State, time: (Long) -> String) {
+    val s = model.strings
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(s.syncLogTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (st.log.isNotEmpty()) TextButton(onClick = hub::clearLog) { Text(s.syncLogClear) }
+        }
+        if (st.log.isEmpty()) Text(s.syncLogEmpty, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        st.log.forEach { row ->
+            val parts = row.detail.split('|')
+            val text =
+                when (row.kind) {
+                    "sync" -> s.syncLogSync(parts.take(3).sumOf { it.toIntOrNull() ?: 0 }, parts.drop(3).sumOf { it.toIntOrNull() ?: 0 })
+                    "error" -> s.syncLogError(row.detail)
+                    "conflict" -> {
+                        val name = if (parts.getOrNull(0) == "like") model.songTitle(parts.getOrNull(2).orEmpty()) else parts.drop(3).joinToString("|")
+                        s.syncLogConflict(parts.getOrNull(0).orEmpty(), parts.getOrNull(1).orEmpty(), name)
+                    }
+                    else -> row.detail
+                }
+            Row {
+                Text(time(row.time) + " · " + row.peer, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(220.dp))
+                Text(text, color = if (row.kind == "conflict") MaterialTheme.colorScheme.tertiary else if (row.kind == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            }
         }
     }
 }

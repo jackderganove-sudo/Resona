@@ -59,6 +59,9 @@ class AppModel(
     /** Whether the desktop offers a system tray (AWT SystemTray). */
     val traySupported: Boolean = false,
 ) {
+    /** Song title for logs shown in the UI (falls back to the id). */
+    fun songTitle(id: String): String = runCatching { db.songTitle(id) }.getOrNull() ?: id
+
     var windowVisible by mutableStateOf(true)
     var mprisActive by mutableStateOf(false)
     var syncHub: dev.jackderganove.resona.desktop.sync.SyncHub? = null
@@ -368,6 +371,31 @@ class AppModel(
             withContext(Dispatchers.IO) { db.createPlaylist(name, mix.tracks) }
             snackbar = strings.saved(name)
             refreshLibrary()
+        }
+    }
+
+    fun addToPlaylist(id: String, track: Track) {
+        scope.launch {
+            withContext(Dispatchers.IO) { db.addToPlaylist(id, track) }
+            snackbar = strings.saved(playlists.firstOrNull { it.id == id }?.name.orEmpty())
+            refreshLibrary()
+        }
+    }
+
+    fun newPlaylistWith(track: Track) {
+        val name = track.title
+        scope.launch {
+            withContext(Dispatchers.IO) { db.createPlaylist(name, listOf(track)) }
+            snackbar = strings.saved(name)
+            refreshLibrary()
+        }
+    }
+
+    fun removeFromPlaylist(id: String, track: Track) {
+        scope.launch {
+            withContext(Dispatchers.IO) { db.removeFromPlaylist(id, track.id) }
+            refreshLibrary()
+            if (screen == Screen.PlaylistScreen(id)) openPlaylist = withContext(Dispatchers.IO) { db.playlistTracks(id) }
         }
     }
 

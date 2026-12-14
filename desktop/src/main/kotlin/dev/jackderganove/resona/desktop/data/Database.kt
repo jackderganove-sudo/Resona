@@ -233,6 +233,11 @@ class Database(file: File) : AutoCloseable {
     data class SyncLogRow(val time: Long, val peer: String, val kind: String, val detail: String)
 
     @Synchronized
+    fun clearSyncLog() {
+        conn.createStatement().use { it.executeUpdate("DELETE FROM sync_log") }
+    }
+
+    @Synchronized
     fun addSyncLog(peer: String, kind: String, detail: String) {
         conn.prepareStatement("INSERT INTO sync_log(time, peer, kind, detail) VALUES(?,?,?,?)").use { st ->
             st.setLong(1, System.currentTimeMillis())
@@ -419,6 +424,14 @@ class Database(file: File) : AutoCloseable {
         }
     }
 
+    /** Title of a song in the library (for the sync log), or null. */
+    @Synchronized
+    fun songTitle(id: String): String? =
+        conn.prepareStatement("SELECT title FROM song WHERE id = ?").use { st ->
+            st.setString(1, id)
+            st.executeQuery().use { rs -> if (rs.next()) rs.getString(1) else null }
+        }
+
     @Synchronized
     fun isLiked(id: String): Boolean =
         conn.prepareStatement("SELECT liked_at FROM song WHERE id = ?").use { st ->
@@ -479,6 +492,44 @@ class Database(file: File) : AutoCloseable {
         ).use { st ->
             st.setString(1, id)
             st.executeQuery().use { rs -> buildList { while (rs.next()) add(rs.track()) } }
+        }
+
+    /** Appends [t] to playlist [id] (no duplicates). */
+    @Synchronized
+    fun addToPlaylist(id: String, t: Track, now: Long = System.currentTimeMillis()) =
+        transaction {
+            upsertSong(t, now)
+            conn.prepareStatement(
+                """INSERT INTO playlist_song(playlist_id, position, song_id)
+                   SELECT ?, COALESCE((SELECT MAX(position) + 1 FROM playlist_song WHERE playlist_id = ?), 0), ?
+                   WHERE NOT EXISTS (SELECT 1 FROM playlist_song WHERE playlist_id = ? AND song_id = ?)""",
+            ).use { st ->
+                st.setString(1, id)
+                st.setString(2, id)
+                st.setString(3, t.id)
+                st.setString(4, id)
+                st.setString(5, t.id)
+                st.executeUpdate()
+            }
+            touchPlaylist(id, now)
+        }
+
+    @Synchronized
+    fun removeFromPlaylist(id: String, songId: String, now: Long = System.currentTimeMillis()) =
+        transaction {
+            conn.prepareStatement("DELETE FROM playlist_song WHERE playlist_id = ? AND song_id = ?").use { st ->
+                st.setString(1, id)
+                st.setString(2, songId)
+                st.executeUpdate()
+            }
+            touchPlaylist(id, now)
+        }
+
+    private fun touchPlaylist(id: String, now: Long) =
+        conn.prepareStatement("UPDATE playlist SET updated_at = ? WHERE id = ?").use { st ->
+            st.setLong(1, now)
+            st.setString(2, id)
+            st.executeUpdate()
         }
 
     @Synchronized

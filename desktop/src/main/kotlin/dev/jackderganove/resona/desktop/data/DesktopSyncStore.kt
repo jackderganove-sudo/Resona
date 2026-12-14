@@ -27,6 +27,9 @@ class DesktopSyncStore(
 
     override fun <T> transaction(block: () -> T): T = db.transaction(block)
 
+    override fun logConflicts(peer: String, conflicts: List<dev.jackderganove.resona.sync.SyncConflict>) =
+        conflicts.forEach { db.addSyncLog(peer, "conflict", "${it.kind}|${it.resolution}|${it.id}|${it.name}") }
+
     override fun refreshTracking(now: Long) =
         synchronized(db) {
             db.transaction {
