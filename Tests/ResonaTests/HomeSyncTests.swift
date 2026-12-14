@@ -180,12 +180,12 @@ final class HomeSyncTests: XCTestCase {
     func testTwoNodesPairAndSyncOverLoopback() async throws {
         let dbA = try makeDB()
         let dbB = try makeDB()
-        try dbA.write { db in
-            try song("AAAAAAAAAA1").insert(db)
+        try await dbA.write { db in
+            try self.song("AAAAAAAAAA1").insert(db)
             try Event(id: nil, songId: "AAAAAAAAAA1", timestamp: Date(timeIntervalSince1970: 1_765_000_000), playTime: 200_000).insert(db)
         }
-        try dbB.write { db in
-            try song("AAAAAAAAAA2", liked: true).insert(db)
+        try await dbB.write { db in
+            try self.song("AAAAAAAAAA2", liked: true).insert(db)
         }
         let suite = UserDefaults(suiteName: "HomeSyncTests-\(UUID().uuidString)")!
         let devA = HSDevice(id: "ipad-a", name: "A", platform: "ipad")
@@ -207,10 +207,10 @@ final class HomeSyncTests: XCTestCase {
         let outcome = try await b.syncWith(peer)
         XCTAssertEqual(outcome.received.events, 1)
         XCTAssertEqual(outcome.sent.likes, 1)
-        try dbA.read { db in
+        try await dbA.read { db in
             XCTAssertEqual(try Bool.fetchOne(db, sql: "SELECT liked FROM song WHERE id = 'AAAAAAAAAA2'"), true)
         }
-        try dbB.read { db in
+        try await dbB.read { db in
             XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM event"), 1)
         }
         // second round: nothing doubles
