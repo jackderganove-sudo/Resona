@@ -1,2 +1,3 @@
 /* Resona */
 "NSMicrophoneUsageDescription" = "Resona hört ein paar Sekunden zu, um die Musik in deiner Nähe zu erkennen. Es wird nichts aufgenommen oder gespeichert.";
+"NSLocalNetworkUsageDescription" = "Resona gleicht Verlauf, Likes und Playlists mit Resona Desktop in deinem Heimnetz ab.";

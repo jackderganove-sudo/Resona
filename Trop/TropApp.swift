@@ -63,6 +63,7 @@ struct TropApp: App {
                 .preferredColorScheme(ThemeStore.shared.vice ? .dark : settings.preferredColorScheme)
                 .environment(settings)
                 .environment(\.downloadManager, DownloadManager.shared)
+                .modifier(HomeSyncLinkHandler())
         }
         .commands { ResonaCommands() }
     }
