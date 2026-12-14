@@ -1,6 +1,6 @@
 package dev.jackderganove.resona.desktop.data
 
-/** A playable song. [id] is the YouTube video id (SoundCloud/Mixcloud later with their prefixes). */
+/** A playable song. [id] is the YouTube video id, or "mixcloud:…"/"soundcloud:…" like on Android. */
 data class Track(
     val id: String,
     val title: String,
@@ -15,7 +15,18 @@ data class Track(
         get() =
             when (source) {
                 "youtube" -> "https://music.youtube.com/watch?v=$id"
+                "file" -> id
                 else -> id
+            }
+
+    /** Web page of the song at its source (badge link). */
+    val webUrl: String?
+        get() =
+            when (source) {
+                "youtube" -> "https://music.youtube.com/watch?v=$id"
+                "mixcloud" -> "https://www.mixcloud.com/" + id.substringAfter(':').trim('/') + "/"
+                "soundcloud" -> null
+                else -> null
             }
 }
 

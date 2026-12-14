@@ -1,13 +1,18 @@
 package dev.jackderganove.resona.desktop
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
@@ -42,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Tray
+import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
@@ -149,7 +155,7 @@ fun main(args: Array<String>) {
         val scope = rememberCoroutineScope()
         val strings = remember { Strings(locale) }
         val tray = remember { isTraySupported }
-        val player = remember { PlayerController(db, scope, "desktop:$device", settings) }
+        val player = remember { PlayerController(db, scope, "desktop:$device", settings, dev.jackderganove.resona.desktop.audio.EqStore()) }
         val model = remember { AppModel(db, player, strings, scope, settings, tray).also { it.mprisActive = mpris != null } }
         val hub =
             remember {
@@ -180,6 +186,7 @@ fun main(args: Array<String>) {
         }
 
         val appIcon = rememberAppIcon(model.appIcon)
+        val scheme = remember(model.systemColors) { if (model.systemColors) dev.jackderganove.resona.desktop.ui.SystemColors.load() ?: dev.jackderganove.resona.desktop.ui.ResonaDark else dev.jackderganove.resona.desktop.ui.ResonaDark }
         val windowState = rememberWindowState(size = DpSize(1180.dp, 780.dp))
         if (tray) {
             val st by player.state.collectAsState()
@@ -206,17 +213,9 @@ fun main(args: Array<String>) {
             title = "Resona",
             icon = appIcon,
             state = windowState,
-            onPreviewKeyEvent = { e ->
-                if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed) return@Window false
-                when (e.key) {
-                    Key.Spacebar -> player.togglePlay()
-                    Key.DirectionRight -> player.next()
-                    Key.DirectionLeft -> player.previous()
-                    Key.F -> model.select(Screen.Search)
-                    else -> return@Window false
-                }
-                true
-            },
+            undecorated = model.glass,
+            transparent = model.glass,
+            onPreviewKeyEvent = { e -> handleKey(model, e) },
         ) {
             window.minimumSize = java.awt.Dimension(820, 560)
             LaunchedEffect(Unit) {
@@ -229,7 +228,37 @@ fun main(args: Array<String>) {
                     }
                 }
             }
-            ResonaTheme { App(model) }
+            ResonaTheme(scheme, model.glass) { App(model) }
+        }
+
+        // Mini lyrics: small, always on top, movable, transparent (instead of a floating bar).
+        if (model.miniLyrics) {
+            val lyricsState = rememberWindowState(size = DpSize(620.dp, 120.dp), position = WindowPosition(Alignment.BottomCenter))
+            Window(
+                onCloseRequest = { model.miniLyrics = false },
+                title = "Resona – Lyrics",
+                icon = appIcon,
+                state = lyricsState,
+                alwaysOnTop = true,
+                undecorated = true,
+                transparent = true,
+                resizable = true,
+                focusable = false,
+            ) {
+                ResonaTheme(scheme) {
+                    WindowDraggableArea {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xB0101018), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            dev.jackderganove.resona.desktop.ui.MiniLyricsLines(model, androidx.compose.ui.graphics.Color.White)
+                            androidx.compose.material3.IconButton(onClick = { model.miniLyrics = false }, modifier = Modifier.align(Alignment.TopEnd).size(28.dp)) {
+                                Icon(androidx.compose.material.icons.Icons.Filled.Close, null, tint = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         if (model.miniPlayer) {
@@ -242,7 +271,7 @@ fun main(args: Array<String>) {
                 alwaysOnTop = model.miniOnTop,
                 resizable = false,
             ) {
-                ResonaTheme { MiniPlayer(model) }
+                ResonaTheme(scheme) { MiniPlayer(model) }
             }
         }
     }
@@ -290,6 +319,8 @@ fun App(model: AppModel) {
                     RailItem(s.search, Icons.Filled.Search, top == Screen.Search) { model.select(Screen.Search) }
                     RailItem(s.library, Icons.Filled.LibraryMusic, top == Screen.Library) { model.select(Screen.Library) }
                     RailItem(s.history, Icons.Filled.History, top == Screen.History) { model.select(Screen.History) }
+                    RailItem(s.t("Player", "Player"), androidx.compose.material.icons.Icons.Filled.Lyrics, top == Screen.NowPlaying) { model.select(Screen.NowPlaying) }
+                    RailItem("Downloads", androidx.compose.material.icons.Icons.Filled.Download, top == Screen.Downloads) { model.select(Screen.Downloads) }
                     RailItem(s.settings, Icons.Filled.Settings, top == Screen.Settings) { model.select(Screen.Settings) }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopStart) { CurrentScreen(model) }
@@ -297,6 +328,45 @@ fun App(model: AppModel) {
             }
         }
     }
+    dev.jackderganove.resona.desktop.ui.AutoEqSuggestionCardHost(model)
+    dev.jackderganove.resona.desktop.ui.InsertAtDialog(model)
+}
+
+/**
+ * Keyboard: Space play/pause (not while typing), ←/→ seek 5 s, Ctrl+←/→ previous/next,
+ * ↑/↓ volume, Ctrl+F search, Ctrl+L lyrics (player view), Ctrl+D drop, Esc back.
+ * Media keys come through MPRIS (the desktop handles them globally).
+ */
+private fun handleKey(model: AppModel, e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+    if (e.type != KeyEventType.KeyDown) return false
+    val p = model.player
+    val typing = model.textFocused
+    if (e.isCtrlPressed) {
+        when (e.key) {
+            Key.Spacebar -> p.togglePlay()
+            Key.DirectionRight -> p.next()
+            Key.DirectionLeft -> p.previous()
+            Key.F -> model.select(Screen.Search)
+            Key.L -> if (model.screen == Screen.NowPlaying) model.back() else model.navigate(Screen.NowPlaying)
+            Key.D -> p.jumpToDrop()
+            Key.M -> model.miniLyrics = !model.miniLyrics
+            else -> return false
+        }
+        return true
+    }
+    if (typing) return false
+    when (e.key) {
+        Key.Spacebar, Key.MediaPlayPause -> p.togglePlay()
+        Key.DirectionRight -> p.seekBy(5.0)
+        Key.DirectionLeft -> p.seekBy(-5.0)
+        Key.DirectionUp -> p.setVolume(p.state.value.volume + 5)
+        Key.DirectionDown -> p.setVolume(p.state.value.volume - 5)
+        Key.MediaNext -> p.next()
+        Key.MediaPrevious -> p.previous()
+        Key.Escape -> return model.back()
+        else -> return false
+    }
+    return true
 }
 
 @Composable

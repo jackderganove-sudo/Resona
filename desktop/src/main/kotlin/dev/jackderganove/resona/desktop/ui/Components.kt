@@ -71,7 +71,9 @@ fun TrackRow(
                 ContextMenuItem(s.playNext) { model.player.playNext(track) },
                 ContextMenuItem(s.enqueue) { model.player.enqueue(track) },
                 ContextMenuItem(s.radio) { model.player.playRadio(track) },
-            ) + extraMenu
+                ContextMenuItem(s.t("An Position einfügen…", "Insert at position…")) { model.insertTarget = track },
+                ContextMenuItem(s.t("Herunterladen", "Download")) { model.download(listOf(track)) },
+            ) + (track.webUrl?.let { u -> listOf(ContextMenuItem(s.t("Im Browser öffnen", "Open in browser")) { dev.jackderganove.resona.desktop.system.UpdateCheck.openInBrowser(u) }) } ?: emptyList()) + extraMenu
         },
     ) {
         Row(
@@ -96,6 +98,8 @@ fun TrackRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            SourceBadge(track.source)
+            Spacer(Modifier.width(6.dp))
             if (current) {
                 Icon(Icons.Filled.GraphicEq, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp).size(18.dp))
             }

@@ -119,9 +119,9 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
         Text(s.syncPairWith, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         Text(s.syncPairWithHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(linkText, { linkText = it }, label = { Text(s.syncLinkLabel) }, singleLine = true, modifier = Modifier.width(320.dp))
+            OutlinedTextField(linkText, { linkText = it }, label = { Text(s.syncLinkLabel) }, singleLine = true, modifier = Modifier.width(320.dp).trackTextFocus(model))
             if (!linkText.trim().startsWith("resona-sync:")) {
-                OutlinedTextField(codeText, { codeText = it }, label = { Text(s.syncCodeLabel) }, singleLine = true, modifier = Modifier.width(200.dp))
+                OutlinedTextField(codeText, { codeText = it }, label = { Text(s.syncCodeLabel) }, singleLine = true, modifier = Modifier.width(200.dp).trackTextFocus(model))
             }
             FilledTonalButton(
                 enabled = !st.busy,

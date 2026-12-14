@@ -61,9 +61,10 @@ fun PlayerBar(model: AppModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // left: song
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(track?.thumbnail, 56.dp)
+                // Cover/title open the full player (lyrics, background) like tapping the mini player on Android.
+                Artwork(track?.thumbnail, 56.dp, Modifier.clickable(enabled = track != null) { model.navigate(Screen.NowPlaying) })
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f, fill = false)) {
+                Column(Modifier.weight(1f, fill = false).clickable(enabled = track != null) { model.navigate(Screen.NowPlaying) }) {
                     Text(track?.title ?: s.nothingPlaying, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (track != null) {
                         Text(track.artists, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -100,8 +101,9 @@ fun PlayerBar(model: AppModel) {
             }
             // right: volume
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                PlayerExtras(model)
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Slider(value = st.volume / 100f, onValueChange = { model.player.setVolume((it * 100).toInt()) }, modifier = Modifier.width(140.dp))
+                Slider(value = st.volume / 100f, onValueChange = { model.player.setVolume((it * 100).toInt()) }, modifier = Modifier.width(110.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -130,8 +132,15 @@ fun QueuePanel(model: AppModel) {
     LaunchedEffect(st.queue.index) { if (st.queue.index >= 0) list.animateScrollToItem(st.queue.index) }
     Column(Modifier.width(340.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.queue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(s.queue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (st.queue.tracks.isNotEmpty()) {
+                    val left = st.queue.remainingMs(st.positionS, st.durationS, st.tempo.speed)
+                    Text(s.t("Noch ", "") + formatTime(left / 1000.0) + s.t("", " left") + " · " + s.t("Ende ", "ends ") + java.time.LocalTime.now().plusSeconds(left / 1000).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (st.radioLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            androidx.compose.material3.TextButton(onClick = model.player::clearUpcoming, enabled = st.queue.hasNext) { Text(s.t("Leeren", "Clear")) }
         }
         Spacer(Modifier.height(8.dp))
         if (st.queue.tracks.isEmpty()) {

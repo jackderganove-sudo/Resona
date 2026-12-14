@@ -26,6 +26,7 @@ docker run --rm -v "$WORK:/build" archlinux:latest bash -c '
   cd /build
   su builder -c "makepkg --nodeps --noconfirm -f"
   ls -la /build/*.pkg.tar.zst
+  chown -R '"$(id -u):$(id -g)"' /build
 '
 cp "$WORK"/*.pkg.tar.zst "$OUT/"
-rm -rf "$WORK"
+rm -rf "$WORK" || true

@@ -112,7 +112,144 @@ class Database(file: File) : AutoCloseable {
             exec("ALTER TABLE sync_peer ADD COLUMN my_cursor INTEGER NOT NULL DEFAULT 0")
             exec("PRAGMA user_version = 3")
         }
+        if (userVersion() < 4) {
+            // Round 19 completion: downloads as files, history import (like Android/iPad), sync log.
+            exec("CREATE TABLE IF NOT EXISTS download (song_id TEXT PRIMARY KEY NOT NULL, path TEXT NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)")
+            exec(
+                """CREATE TABLE IF NOT EXISTS history_import (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, file_name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL, imported INTEGER NOT NULL, unmatched INTEGER NOT NULL)""",
+            )
+            exec(
+                """CREATE TABLE IF NOT EXISTS sync_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, peer TEXT NOT NULL,
+                    kind TEXT NOT NULL, detail TEXT NOT NULL)""",
+            )
+            exec("PRAGMA user_version = 4")
+        }
     }
+
+    // ---- downloads ----
+
+    @Synchronized
+    fun setDownload(songId: String, path: String, size: Long) {
+        conn.prepareStatement("INSERT OR REPLACE INTO download(song_id, path, size, created_at) VALUES(?,?,?,?)").use { st ->
+            st.setString(1, songId)
+            st.setString(2, path)
+            st.setLong(3, size)
+            st.setLong(4, System.currentTimeMillis())
+            st.executeUpdate()
+        }
+    }
+
+    @Synchronized
+    fun removeDownload(songId: String) {
+        conn.prepareStatement("DELETE FROM download WHERE song_id = ?").use { it.setString(1, songId); it.executeUpdate() }
+    }
+
+    /** song id → file path of downloaded songs. */
+    @Synchronized
+    fun downloads(): Map<String, String> =
+        conn.createStatement().use { st -> st.executeQuery("SELECT song_id, path FROM download").use { rs -> buildMap { while (rs.next()) put(rs.getString(1), rs.getString(2)) } } }
+
+    @Synchronized
+    fun downloadedTracks(): List<Track> =
+        conn.createStatement().use { st ->
+            st.executeQuery("SELECT s.* FROM download d JOIN song s ON s.id = d.song_id ORDER BY d.created_at DESC").use { rs -> buildList { while (rs.next()) add(rs.track()) } }
+        }
+
+    // ---- history import ----
+
+    data class ImportRow(val id: Long, val source: String, val fileName: String, val createdAt: Long, val imported: Int, val unmatched: Int)
+
+    /** Writes matched plays of one import (marked with its id: not synced, removable as a whole). */
+    @Synchronized
+    fun addImport(source: String, fileName: String, plays: List<Triple<Track, Long, Pair<Long, Boolean>>>, unmatched: Int): Long =
+        transaction {
+            val id =
+                conn.prepareStatement("INSERT INTO history_import(source, file_name, created_at, imported, unmatched) VALUES(?,?,?,?,?)", java.sql.Statement.RETURN_GENERATED_KEYS).use { st ->
+                    st.setString(1, source)
+                    st.setString(2, fileName)
+                    st.setLong(3, System.currentTimeMillis())
+                    st.setInt(4, plays.size)
+                    st.setInt(5, unmatched)
+                    st.executeUpdate()
+                    st.generatedKeys.use { it.next(); it.getLong(1) }
+                }
+            for ((t, ts, rest) in plays) {
+                upsertSong(t)
+                val (played, skipped) = rest
+                conn.prepareStatement(
+                    "INSERT OR IGNORE INTO event(uid, song_id, timestamp, play_time, duration_ms, source, skipped, import_id) VALUES(?,?,?,?,?,?,?,?)",
+                ).use { st ->
+                    st.setString(1, "imp-$id-" + SyncIds.eventUid(t.id, ts, played))
+                    st.setString(2, t.id)
+                    st.setLong(3, ts)
+                    st.setLong(4, played)
+                    st.setObject(5, t.durationMs)
+                    st.setString(6, source)
+                    st.setInt(7, if (skipped) 1 else 0)
+                    st.setLong(8, id)
+                    st.executeUpdate()
+                }
+            }
+            id
+        }
+
+    @Synchronized
+    fun imports(): List<ImportRow> =
+        conn.createStatement().use { st ->
+            st.executeQuery("SELECT * FROM history_import ORDER BY created_at DESC").use { rs ->
+                buildList { while (rs.next()) add(ImportRow(rs.getLong("id"), rs.getString("source"), rs.getString("file_name"), rs.getLong("created_at"), rs.getInt("imported"), rs.getInt("unmatched"))) }
+            }
+        }
+
+    /** Undo an import: its plays disappear, the rest of the history stays. */
+    @Synchronized
+    fun undoImport(id: Long) =
+        transaction {
+            conn.prepareStatement("DELETE FROM event WHERE import_id = ?").use { it.setLong(1, id); it.executeUpdate() }
+            conn.prepareStatement("DELETE FROM history_import WHERE id = ?").use { it.setLong(1, id); it.executeUpdate() }
+        }
+
+    /** Song id → play times (ms), for import de-duplication. */
+    @Synchronized
+    fun playTimesBySong(): Map<String, List<Long>> =
+        conn.createStatement().use { st ->
+            st.executeQuery("SELECT song_id, timestamp FROM event ORDER BY timestamp").use { rs ->
+                val m = HashMap<String, MutableList<Long>>()
+                while (rs.next()) m.getOrPut(rs.getString(1)) { mutableListOf() } += rs.getLong(2)
+                m
+            }
+        }
+
+    /** All known songs (import matching against the library first). */
+    @Synchronized
+    fun allSongs(): List<Track> =
+        conn.createStatement().use { st -> st.executeQuery("SELECT * FROM song").use { rs -> buildList { while (rs.next()) add(rs.track()) } } }
+
+    // ---- sync log ("last synced", conflicts) ----
+
+    data class SyncLogRow(val time: Long, val peer: String, val kind: String, val detail: String)
+
+    @Synchronized
+    fun addSyncLog(peer: String, kind: String, detail: String) {
+        conn.prepareStatement("INSERT INTO sync_log(time, peer, kind, detail) VALUES(?,?,?,?)").use { st ->
+            st.setLong(1, System.currentTimeMillis())
+            st.setString(2, peer)
+            st.setString(3, kind)
+            st.setString(4, detail)
+            st.executeUpdate()
+        }
+        exec("DELETE FROM sync_log WHERE id NOT IN (SELECT id FROM sync_log ORDER BY id DESC LIMIT 300)")
+    }
+
+    @Synchronized
+    fun syncLog(limit: Int = 100): List<SyncLogRow> =
+        conn.prepareStatement("SELECT time, peer, kind, detail FROM sync_log ORDER BY id DESC LIMIT ?").use { st ->
+            st.setInt(1, limit)
+            st.executeQuery().use { rs -> buildList { while (rs.next()) add(SyncLogRow(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4))) } }
+        }
 
     /** Runs [block] in one transaction (nested calls join the outer one). */
     @Synchronized

@@ -45,4 +45,23 @@ data class PlayQueue(
     /** Keeps the current track and shuffles everything after it. */
     fun shuffleUpcoming(random: kotlin.random.Random = kotlin.random.Random): PlayQueue =
         copy(tracks = tracks.take(index + 1) + tracks.drop(index + 1).shuffled(random))
+
+    /** Inserts [t] at visible position [position] (1-based, clamped like Android's QueueExtras.insertIndex). */
+    fun insertAt(t: Track, position: Int): PlayQueue {
+        if (tracks.isEmpty()) return PlayQueue(listOf(t), 0)
+        val i = position.coerceIn(1, tracks.size + 1) - 1
+        val list = tracks.toMutableList().apply { add(i, t) }
+        return copy(tracks = list, index = if (i <= index) index + 1 else index)
+    }
+
+    /** Removes everything after the current track. */
+    fun clearUpcoming(): PlayQueue = if (index < 0) this else copy(tracks = tracks.take(index + 1))
+
+    /** Milliseconds left: rest of the current song + everything after it (speed-aware), like QueueExtras.remainingMs. */
+    fun remainingMs(positionS: Double, durationS: Double, speed: Double = 1.0): Long {
+        val after = tracks.drop(index + 1).sumOf { (it.durationMs ?: 0L).coerceAtLeast(0L) }
+        val rest = ((durationS - positionS) * 1000).toLong().coerceAtLeast(0L) + after
+        val sp = if (speed.isFinite() && speed > 0) speed else 1.0
+        return (rest / sp).toLong()
+    }
 }

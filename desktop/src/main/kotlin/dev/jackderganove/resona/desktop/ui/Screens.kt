@@ -64,6 +64,10 @@ fun CurrentScreen(model: AppModel) {
         Screen.History -> HistoryScreen(model)
         Screen.Liked -> TrackListScreen(model, model.strings.liked, model.liked)
         Screen.Settings -> SettingsScreen(model, model.mprisActive, model.syncHub)
+        Screen.NowPlaying -> NowPlayingScreen(model)
+        Screen.LyricsEditor -> LyricsEditorScreen(model)
+        Screen.Downloads -> DownloadsScreen(model)
+        Screen.Import -> ImportScreen(model)
         is Screen.Mix -> {
             val mix = model.mixes.firstOrNull { it.mix.kind == s.kind }
             if (mix == null) {
@@ -151,22 +155,38 @@ fun SearchScreen(model: AppModel) {
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { model.search() }),
-            modifier = Modifier.fillMaxWidth().onEnter { model.search() },
+            modifier = Modifier.fillMaxWidth().onEnter { model.search() }.trackTextFocus(model),
         )
         if (model.suggestions.isNotEmpty()) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 model.suggestions.forEach { q -> AssistChip(onClick = { model.search(q) }, label = { Text(q, maxLines = 1) }) }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+        // "Alle" like on Android/iPad: YouTube Music first, then SoundCloud and Mixcloud.
+        val tabs = listOf("all" to s.t("Alle", "All"), "youtube" to "YouTube Music", "soundcloud" to "SoundCloud", "mixcloud" to "Mixcloud")
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((k, label) in tabs) androidx.compose.material3.FilterChip(selected = model.searchTab == k, onClick = { model.searchTab = k }, label = { Text(label) })
+        }
+        Spacer(Modifier.height(8.dp))
+        val tab = model.searchTab
         when {
             model.searching -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            model.searchFailed -> EmptyHint(s.searchFailed)
-            model.searched && model.results.isEmpty() -> EmptyHint(s.noResults)
+            model.searchFailed && tab != "soundcloud" && tab != "mixcloud" -> EmptyHint(s.searchFailed)
+            model.searched && model.results.isEmpty() && model.sourceResults.values.all { it.isEmpty() } -> EmptyHint(s.noResults)
             else ->
                 LazyColumn(Modifier.fillMaxSize()) {
-                    items(model.results, key = { it.id }) { t ->
-                        TrackRow(model, t, st.queue.current?.id, onClick = { model.player.playRadio(t) })
+                    if (tab == "all" || tab == "youtube") {
+                        val yt = if (tab == "all") model.results.take(8) else model.results
+                        if (tab == "all" && yt.isNotEmpty()) item { SectionTitle("YouTube Music") }
+                        items(yt, key = { "yt-" + it.id }) { t -> TrackRow(model, t, st.queue.current?.id, onClick = { model.player.playRadio(t) }) }
+                    }
+                    for (src in listOf("soundcloud", "mixcloud")) {
+                        if (tab != "all" && tab != src) continue
+                        val list = model.sourceResults[src].orEmpty().let { if (tab == "all") it.take(6) else it }
+                        if (list.isEmpty()) continue
+                        if (tab == "all") item { SectionTitle(if (src == "soundcloud") "SoundCloud" else "Mixcloud", Modifier.padding(top = 12.dp)) }
+                        items(list, key = { src + it.id }) { t -> TrackRow(model, t, st.queue.current?.id, onClick = { model.player.playRadio(t) }) }
                     }
                 }
         }

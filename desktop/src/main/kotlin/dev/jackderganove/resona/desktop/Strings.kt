@@ -151,5 +151,6 @@ class Strings(val locale: Locale = Locale.getDefault()) {
             dev.jackderganove.resona.desktop.player.PlayerController.PlayerError.MPV_MISSING -> mpvMissing
             dev.jackderganove.resona.desktop.player.PlayerController.PlayerError.LOAD_FAILED -> loadFailed
             dev.jackderganove.resona.desktop.player.PlayerController.PlayerError.RADIO_FAILED -> radioFailed
+            dev.jackderganove.resona.desktop.player.PlayerController.PlayerError.SOURCE_FAILED -> t("Stream der Quelle nicht abrufbar.", "Could not get the stream from the source.")
         }
 }

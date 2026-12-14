@@ -92,6 +92,7 @@ fun SettingsScreen(model: AppModel, mprisActive: Boolean, hub: dev.jackderganove
                 trailingContent = { Switch(checked = model.miniOnTop, onCheckedChange = model::changeMiniOnTop) },
             )
         }
+        item { PlayerSettingsSection(model) }
         item { AppSection(model) }
         item { SyncSection(model, hub) }
         item { SectionTitle(s.about, Modifier.padding(top = 16.dp)) }
@@ -99,7 +100,13 @@ fun SettingsScreen(model: AppModel, mprisActive: Boolean, hub: dev.jackderganove
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Resona Desktop · " + s.version(BuildInfo.VERSION))
                 Text(if (mprisActive) s.mediaKeys else s.mediaKeysOff, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(s.shortcuts, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    s.t(
+                        "Tastatur: Leertaste Play/Pause · ←/→ 5 s spulen · Strg+←/→ Titel zurück/vor · ↑/↓ Lautstärke · Strg+F Suche · Strg+L Player/Lyrics · Strg+D Drop · Strg+M Mini-Lyrics · Esc zurück · Medientasten über MPRIS",
+                        "Keys: Space play/pause · ←/→ seek 5 s · Ctrl+←/→ previous/next · ↑/↓ volume · Ctrl+F search · Ctrl+L player/lyrics · Ctrl+D drop · Ctrl+M mini lyrics · Esc back · media keys via MPRIS",
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

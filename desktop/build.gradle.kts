@@ -21,6 +21,17 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":history"))
     implementation(project(":sync"))
+    implementation(project(":sources"))
+    implementation(project(":lyrics:kugou"))
+    implementation(project(":lyrics:lrclib"))
+    implementation(project(":lyrics:simpmusic"))
+    implementation(project(":lyrics:paxsenix"))
+    implementation(project(":lyrics:betterlyrics"))
+    implementation(project(":lyrics:unison"))
+    implementation(project(":lyrics:youlyplus"))
+    implementation(project(":lyrics:lrcred"))
+    implementation(project(":lyrics:binimum"))
+    implementation(project(":lyrics:megalobiz"))
     implementation(libs.jmdns)
     implementation(libs.zxing.core)
     implementation(compose.desktop.currentOs)
@@ -32,6 +43,8 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
     implementation(libs.jna)
+    implementation("org.json:json:20250517")
+    implementation("com.microsoft.onnxruntime:onnxruntime:1.31.1")
     implementation(libs.sqlite.jdbc)
     implementation(libs.dbus.java.core)
     implementation(libs.dbus.java.transport.native.unixsocket)
@@ -50,10 +63,41 @@ val generateVersion by tasks.registering {
 }
 kotlin.sourceSets["main"].kotlin.srcDir(generateVersion)
 
+// Shared pure-Kotlin logic of the Android app (no Android imports), compiled into the desktop
+// unchanged so both behave the same: AutoEq maths, word timing, lyrics tempo, AI-sync aligner,
+// file layout for downloads/PS5 stick, MP4 tags, radio repeat rules.
+val sharedFromApp =
+    listOf(
+        "resona/autoeq/AutoEq.kt",
+        "resona/WordTimingEstimator.kt",
+        "resona/LyricsTempo.kt",
+        "resona/aisync/CtcAligner.kt",
+        "resona/aisync/LyricsAligner.kt",
+        "resona/aisync/AISyncWindows.kt",
+        "resona/files/ResonaFileLayout.kt",
+        "resona/files/Mp4Tags.kt",
+        "resona/files/M4aWriter.kt",
+        "resona/radio/RadioNoRepeat.kt",
+        "resona/MostReplayed.kt",
+    )
+val syncShared by tasks.registering(Sync::class) {
+    from(rootProject.file("app/src/main/kotlin/moe/rukamori/archivetune")) { sharedFromApp.forEach { include(it) } }
+    into(layout.buildDirectory.dir("generated/shared/moe/rukamori/archivetune"))
+}
+kotlin.sourceSets["main"].kotlin.srcDir(syncShared.map { layout.buildDirectory.dir("generated/shared").get() })
+
 // Selectable app icons: the same SVG set as Android/iPad (ResonaIcons/), served as resources.
 val syncIcons by tasks.registering(Sync::class) {
-    from(rootProject.file("ResonaIcons")) { include("metadata.json", "svg/*.svg") }
-    into(layout.buildDirectory.dir("generated/icons/icons"))
+    from(rootProject.file("ResonaIcons")) {
+        include("metadata.json", "svg/*.svg")
+        into("icons")
+    }
+    // AutoEq bundle of the Android app (same profiles, same matcher).
+    from(rootProject.file("app/src/main/assets/autoeq")) {
+        include("profiles.txt", "LICENSE-AutoEq.txt")
+        into("autoeq")
+    }
+    into(layout.buildDirectory.dir("generated/icons"))
 }
 sourceSets["main"].resources.srcDir(layout.buildDirectory.dir("generated/icons")).also { tasks.named("processResources") { dependsOn(syncIcons) } }
 
