@@ -844,4 +844,16 @@
     <string name="resona_sync_peer_unreachable">nicht erreichbar</string>
     <string name="resona_sync_remove">Entfernen</string>
     <string name="resona_sync_no_peers">Noch kein Gerät gekoppelt.</string>
+    <string name="resona_sync_switch">Heimnetz-Sync</string>
+    <string name="resona_sync_switch_hint">Aus: kein offener Port, kein automatischer Abgleich.</string>
+    <string name="resona_sync_last_any">Zuletzt synchronisiert: %1$s</string>
+    <string name="resona_sync_log">Protokoll</string>
+    <string name="resona_sync_log_clear">Protokoll leeren</string>
+    <string name="resona_sync_log_empty">Noch keine Einträge.</string>
+    <string name="resona_sync_log_sync">Abgeglichen: %1$d gesendet, %2$d empfangen</string>
+    <string name="resona_sync_log_rejected">Abgelehnt (Gerät neu koppeln)</string>
+    <string name="resona_sync_conflict_merged">Konflikt „%1$s“: auf beiden Geräten geändert – zusammengeführt, alle Songs bleiben</string>
+    <string name="resona_sync_conflict_kept">Konflikt „%1$s“: auf einem Gerät gelöscht, auf dem anderen geändert – Playlist bleibt erhalten</string>
+    <string name="resona_sync_conflict_liked">Konflikt bei „%1$s“: Like und Entfernen gleichzeitig – neuere Änderung (Like) gilt</string>
+    <string name="resona_sync_conflict_unliked">Konflikt bei „%1$s“: Like und Entfernen gleichzeitig – neuere Änderung (entfernt) gilt</string>
 </resources>

@@ -63,7 +63,13 @@ object HomeSync {
         val lastReceived: SyncCounts? = null,
         val problem: Problem? = null,
         val unreachable: Set<String> = emptySet(),
-    )
+        /** Switch: off = no server/port even in the foreground. */
+        val enabled: Boolean = false,
+        val log: List<AndroidSyncStore.LogRow> = emptyList(),
+    ) {
+        /** Newest successful round in either direction. */
+        val lastSyncAny: Long? get() = (peers.mapNotNull { it.lastSync } + lastSyncAt).filter { it > 0 }.maxOrNull()
+    }
 
     private val mutable = MutableStateFlow(State())
     val state: StateFlow<State> = mutable.asStateFlow()
@@ -105,11 +111,18 @@ object HomeSync {
         store = s
         val n = SyncNode({ deviceInfo(appContext).copy(port = server?.port?.takeIf { it > 0 }) }, s, peers)
         n.onChange = { what ->
-            mutable.update { st -> st.copy(peers = peers.peers(), pairing = st.pairing?.takeIf { n.pairing != null }) }
+            mutable.update { st -> st.copy(peers = peers.peers(), pairing = st.pairing?.takeIf { n.pairing != null }, log = s.log()) }
             if (what == "synced") forwardLikes()
         }
         node = n
-        mutable.update { it.copy(peers = peers.peers(), lastSyncAt = prefs(appContext).getLong("last_sync", 0)) }
+        mutable.update {
+            it.copy(
+                peers = peers.peers(),
+                lastSyncAt = prefs(appContext).getLong("last_sync", 0),
+                enabled = enabledPref(peers.peers().isNotEmpty()),
+                log = runCatching { s.log() }.getOrDefault(emptyList()),
+            )
+        }
         return n
     }
 
@@ -123,12 +136,42 @@ object HomeSync {
         return DeviceInfo(id = id, name = name, platform = "android")
     }
 
-    /** Answer syncs while the app is visible (MainActivity onStart/onStop); then sync if due. */
+    @Volatile private var foreground = false
+
+    /** New installs start with sync off; installs that already have paired devices keep it on. */
+    private fun enabledPref(hasPeers: Boolean): Boolean =
+        prefs(appContext).let { if (it.contains("enabled")) it.getBoolean("enabled", false) else hasPeers }
+
+    /** Settings switch. Off closes the port right away (also while the app is open). */
+    fun setEnabled(
+        context: Context,
+        database: MusicDatabase,
+        on: Boolean,
+    ) {
+        load(context, database)
+        prefs(appContext).edit().putBoolean("enabled", on).apply()
+        mutable.update { it.copy(enabled = on) }
+        if (on && foreground) onForeground(context, database) else if (!on) stopServer()
+    }
+
+    fun clearLog() {
+        val s = store ?: return
+        scope.launch {
+            s.clearLog()
+            mutable.update { it.copy(log = emptyList()) }
+        }
+    }
+
+    fun songTitle(id: String): String = store?.let { runCatching { it.songTitle(id) }.getOrNull() } ?: id
+
+    /** Answer syncs while the app is visible (MainActivity onStart/onStop) and the switch is on; then sync if due. */
     fun onForeground(
         context: Context,
         database: MusicDatabase,
     ) {
+        foreground = true
         val n = load(context, database)
+        if (!mutable.value.enabled) return
         scope.launch {
             val srv = server ?: SyncSocketServer({ path, body, host -> n.serve(path, body, host) }).also { server = it }
             val port = runCatching { srv.start(SyncProtocol.DEFAULT_PORT) }.getOrDefault(0)
@@ -141,6 +184,11 @@ object HomeSync {
     }
 
     fun onBackground() {
+        foreground = false
+        stopServer()
+    }
+
+    private fun stopServer() {
         server?.close()
         server = null
         node?.cancelPairing()
@@ -250,9 +298,15 @@ object HomeSync {
                 .onSuccess { o ->
                     sent = sent + o.sent
                     received = received + o.received
+                    store?.addLog(
+                        o.peer.name,
+                        "sync",
+                        "${o.sent.events + o.sent.skips}|${o.sent.likes}|${o.sent.playlists}|${o.received.events + o.received.skips}|${o.received.likes}|${o.received.playlists}",
+                    )
                 }.onFailure { e ->
                     failed += peer.id
                     if (problem == null) problem = problemOf(e)
+                    store?.addLog(peer.name, "error", (e as? dev.jackderganove.resona.sync.SyncException)?.kind?.name ?: "OTHER")
                 }
         }
         val ok = failed.size < targets.size
@@ -268,12 +322,13 @@ object HomeSync {
                 lastReceived = received,
                 unreachable = failed,
                 problem = if (ok) null else problem,
+                log = store?.let { s -> runCatching { s.log() }.getOrNull() } ?: it.log,
             )
         }
         return if (ok) null else problem
     }
 
-    private operator fun SyncCounts.plus(o: SyncCounts) = SyncCounts(events + o.events, skips + o.skips, likes + o.likes, playlists + o.playlists)
+    private operator fun SyncCounts.plus(o: SyncCounts) = SyncCounts(events + o.events, skips + o.skips, likes + o.likes, playlists + o.playlists, conflicts + o.conflicts)
 
     fun unpair(id: String) {
         node?.unpair(id)

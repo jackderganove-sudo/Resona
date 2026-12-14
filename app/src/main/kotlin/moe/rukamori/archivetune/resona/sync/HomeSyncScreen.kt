@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -131,6 +132,21 @@ fun HomeSyncScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.resona_sync_intro), style = MaterialTheme.typography.bodyMedium)
+            // switch + last sync (round 19 completion)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.resona_sync_switch), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            state.lastSyncAny?.let { stringResource(R.string.resona_sync_last_any, dateFormat.format(Date(it))) }
+                                ?: stringResource(R.string.resona_sync_never),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(stringResource(R.string.resona_sync_switch_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = state.enabled, onCheckedChange = { HomeSync.setEnabled(context, database, it) })
+                }
+            }
             if (state.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
             // paired devices + sync button
@@ -237,6 +253,7 @@ fun HomeSyncScreen(navController: NavController) {
                         inputError = true
                     } else {
                         scope.launch {
+                            if (!state.enabled) HomeSync.setEnabled(context, database, true)
                             if (HomeSync.pair(context, database, parsed) == null) {
                                 link = ""
                                 code = ""
@@ -245,6 +262,68 @@ fun HomeSyncScreen(navController: NavController) {
                     }
                 },
             ) { Text(stringResource(R.string.resona_sync_pair)) }
+
+            // log: rounds, failures, merged conflicts
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.resona_sync_log), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (state.log.isNotEmpty()) TextButton(onClick = HomeSync::clearLog) { Text(stringResource(R.string.resona_sync_log_clear)) }
+            }
+            if (state.log.isEmpty()) Text(stringResource(R.string.resona_sync_log_empty), style = MaterialTheme.typography.bodySmall)
+            state.log.forEach { row -> SyncLogRow(row, dateFormat) }
         }
+    }
+}
+
+
+@Composable
+private fun SyncLogRow(
+    row: AndroidSyncStore.LogRow,
+    dateFormat: DateFormat,
+) {
+    val parts = row.detail.split('|')
+    val text =
+        when (row.kind) {
+            "sync" ->
+                stringResource(
+                    R.string.resona_sync_log_sync,
+                    parts.take(3).sumOf { it.toIntOrNull() ?: 0 },
+                    parts.drop(3).sumOf { it.toIntOrNull() ?: 0 },
+                )
+            "error" ->
+                stringResource(
+                    when (row.detail) {
+                        "UNREACHABLE" -> R.string.resona_sync_error_unreachable
+                        "BAD_KEY", "REJECTED" -> R.string.resona_sync_log_rejected
+                        else -> R.string.resona_sync_error_other
+                    },
+                )
+            "conflict" -> {
+                val kind = parts.getOrNull(0)
+                val resolution = parts.getOrNull(1)
+                val name = if (kind == "like") remember(row) { HomeSync.songTitle(parts.getOrNull(2).orEmpty()) } else parts.drop(3).joinToString("|")
+                stringResource(
+                    when {
+                        kind == "playlist" && resolution == "kept" -> R.string.resona_sync_conflict_kept
+                        kind == "playlist" -> R.string.resona_sync_conflict_merged
+                        resolution == "liked" -> R.string.resona_sync_conflict_liked
+                        else -> R.string.resona_sync_conflict_unliked
+                    },
+                    name,
+                )
+            }
+            else -> row.detail
+        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(dateFormat.format(Date(row.time)) + " · " + row.peer, style = MaterialTheme.typography.labelSmall)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color =
+                when (row.kind) {
+                    "conflict" -> MaterialTheme.colorScheme.tertiary
+                    "error" -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
+        )
     }
 }

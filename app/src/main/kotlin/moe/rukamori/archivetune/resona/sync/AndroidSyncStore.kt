@@ -49,7 +49,36 @@ class AndroidSyncStore(
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS resona_sync_playlist(id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, song_ids TEXT NOT NULL, changed_at INTEGER NOT NULL, deleted INTEGER NOT NULL)",
         )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS resona_sync_log(id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, peer TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL)",
+        )
     }
+
+    /** One entry of the sync log: kind "sync" / "error" / "conflict", detail as on the desktop. */
+    data class LogRow(val time: Long, val peer: String, val kind: String, val detail: String)
+
+    fun addLog(peer: String, kind: String, detail: String) {
+        db.execSQL("INSERT INTO resona_sync_log(time, peer, kind, detail) VALUES(?,?,?,?)", arrayOf<Any?>(System.currentTimeMillis(), peer, kind, detail))
+        db.execSQL("DELETE FROM resona_sync_log WHERE id NOT IN (SELECT id FROM resona_sync_log ORDER BY id DESC LIMIT 300)")
+    }
+
+    fun log(limit: Int = 50): List<LogRow> {
+        val out = ArrayList<LogRow>()
+        query("SELECT time, peer, kind, detail FROM resona_sync_log ORDER BY id DESC LIMIT $limit") { out += LogRow(it.getLong(0), it.getString(1), it.getString(2), it.getString(3)) }
+        return out
+    }
+
+    fun clearLog() = db.execSQL("DELETE FROM resona_sync_log")
+
+    /** Title of a song for the log (falls back to the id). */
+    fun songTitle(id: String): String {
+        var t: String? = null
+        query("SELECT title FROM song WHERE id = ?", id) { t = it.getString(0) }
+        return t ?: id
+    }
+
+    override fun logConflicts(peer: String, conflicts: List<dev.jackderganove.resona.sync.SyncConflict>) =
+        conflicts.forEach { addLog(peer, "conflict", "${it.kind}|${it.resolution}|${it.id}|${it.name}") }
 
     private fun storedToReal(stored: Long): Long = SyncTime.storedToReal(stored, zone)
 
