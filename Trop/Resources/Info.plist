@@ -16,6 +16,14 @@
 				<string>tropdiscord</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.jackderganove.resona.homesync</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>resona-sync</string>
+			</array>
+		</dict>
 	</array>
 	<key>LASTFM_API_KEY</key>
 	<string>88a116aea6f621f42fd01981c2320404</string>
@@ -23,6 +31,8 @@
 	<string>9d0c8ac8a648a485d2cfa0f552c5615c</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Resona syncs your history, likes and playlists with Resona Desktop in your home network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Resona listens for a few seconds to recognize the music playing near you. Nothing is recorded or saved.</string>
 	<key>UIApplicationSceneManifest</key>

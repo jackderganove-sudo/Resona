@@ -59,6 +59,9 @@ struct ContentSettingsView: View {
                 SettingsNavigationRow("Import history", icon: "square.and.arrow.down.on.square") {
                     HistoryImportView()
                 }
+                SettingsNavigationRow("Home network sync", icon: "arrow.triangle.2.circlepath") {
+                    HomeSyncView()
+                }
             } header: {
                 Text("Privacy")
             } footer: {
