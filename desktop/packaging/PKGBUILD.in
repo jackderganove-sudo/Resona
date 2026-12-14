@@ -1,0 +1,31 @@
+# Maintainer: Resona
+# Arch / CachyOS package for Resona Desktop, built from the release tarball (bundled Java).
+pkgname=resona-desktop-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Resona – YouTube Music, SoundCloud and Mixcloud player (desktop)"
+arch=('x86_64')
+url="https://github.com/jackderganove-sudo/Resona-Android"
+license=('GPL-3.0-or-later')
+depends=('mpv' 'yt-dlp' 'hicolor-icon-theme')
+optdepends=('pipewire-pulse: choose output devices'
+            'ffmpeg: downloads as m4a/mp3'
+            'whisper.cpp: AI lyrics sync'
+            'playerctl: control from scripts and bars')
+provides=('resona-desktop')
+conflicts=('resona-desktop' 'resona')
+options=('!strip' '!debug')
+source=("resona-desktop-$pkgver-linux-x86_64.tar.gz::https://github.com/jackderganove-sudo/Resona-Android/releases/download/desktop-v$pkgver/resona-desktop-$pkgver-linux-x86_64.tar.gz"
+        "resona-icons-$pkgver.tar.gz::https://github.com/jackderganove-sudo/Resona-Android/releases/download/desktop-v$pkgver/resona-icons-$pkgver.tar.gz"
+        "resona.desktop::https://raw.githubusercontent.com/jackderganove-sudo/Resona-Android/desktop-v$pkgver/desktop/packaging/resona.desktop")
+sha256sums=('@SHA_TAR@'
+            '@SHA_ICONS@'
+            '@SHA_DESKTOP@')
+
+package() {
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin" "$pkgdir/usr/share/icons"
+  cp -a "$srcdir/resona" "$pkgdir/opt/resona"
+  ln -s /opt/resona/bin/resona "$pkgdir/usr/bin/resona"
+  install -Dm644 "$srcdir/resona.desktop" "$pkgdir/usr/share/applications/resona.desktop"
+  cp -a "$srcdir/hicolor" "$pkgdir/usr/share/icons/"
+}

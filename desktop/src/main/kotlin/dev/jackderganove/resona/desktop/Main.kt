@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -62,6 +63,7 @@ import dev.jackderganove.resona.desktop.ui.PlayerBar
 import dev.jackderganove.resona.desktop.ui.QueuePanel
 import dev.jackderganove.resona.desktop.ui.ResonaTheme
 import dev.jackderganove.resona.desktop.ui.Screen
+import dev.jackderganove.resona.desktop.ui.UpdateBanner
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.innertube.YouTube
@@ -110,7 +112,23 @@ private class MprisBridge : MprisTarget {
     override fun openUri(uri: String) = ui { m -> UriTracks.fromArgument(uri)?.let { m.player.play(listOf(it)); m.raise() } }
 }
 
+/** X11 WM_CLASS "resona" (default would be the main class name), matches StartupWMClass in resona.desktop. */
+private fun setWmClass() {
+    runCatching {
+        val tk = java.awt.Toolkit.getDefaultToolkit()
+        val f = tk.javaClass.getDeclaredField("awtAppClassName")
+        f.isAccessible = true
+        f.set(tk, "resona")
+    }
+}
+
 fun main(args: Array<String>) {
+    // HiDPI must be decided before AWT starts (see DisplayScale).
+    val earlySettings = Settings()
+    dev.jackderganove.resona.desktop.system.DisplayScale.apply(
+        dev.jackderganove.resona.desktop.system.DisplayScale.detect(earlySettings.scale),
+    )
+    setWmClass()
     val bridge = MprisBridge()
     // Single instance: if another Resona owns the MPRIS name, it was raised; hand over
     // links/files from the command line (MPRIS OpenUri) and stop here.
@@ -125,7 +143,7 @@ fun main(args: Array<String>) {
     val locale = Locale.getDefault()
     YouTube.locale = YouTubeLocale(gl = locale.country.ifBlank { "DE" }, hl = locale.language.ifBlank { "de" })
     val db = Database(Paths.database)
-    val settings = Settings()
+    val settings = earlySettings
     val device = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("desktop")
     application {
         val scope = rememberCoroutineScope()
@@ -161,11 +179,12 @@ fun main(args: Array<String>) {
                 .collect { mpris?.update() }
         }
 
+        val appIcon = rememberAppIcon(model.appIcon)
         val windowState = rememberWindowState(size = DpSize(1180.dp, 780.dp))
         if (tray) {
             val st by player.state.collectAsState()
             Tray(
-                icon = painterResource("resona.png"),
+                icon = appIcon,
                 tooltip = st.queue.current?.let { "${it.title} – ${it.artists}" } ?: "Resona",
                 onAction = { model.raise() },
                 menu = {
@@ -185,7 +204,7 @@ fun main(args: Array<String>) {
             onCloseRequest = { if (model.closeToTray) model.windowVisible = false else quit() },
             visible = model.windowVisible,
             title = "Resona",
-            icon = painterResource("resona.png"),
+            icon = appIcon,
             state = windowState,
             onPreviewKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed) return@Window false
@@ -218,7 +237,7 @@ fun main(args: Array<String>) {
             Window(
                 onCloseRequest = { model.miniPlayer = false },
                 title = "Resona – " + strings.miniPlayer,
-                icon = painterResource("resona.png"),
+                icon = appIcon,
                 state = miniState,
                 alwaysOnTop = model.miniOnTop,
                 resizable = false,
@@ -228,6 +247,18 @@ fun main(args: Array<String>) {
         }
     }
 }
+
+@Composable
+private fun rememberAppIcon(id: String): androidx.compose.ui.graphics.painter.Painter =
+    remember(id) {
+        val svg = dev.jackderganove.resona.desktop.system.AppIcons.svg(id) ?: dev.jackderganove.resona.desktop.system.AppIcons.svg(dev.jackderganove.resona.desktop.system.AppIcons.DEFAULT)
+        val png = svg?.let { dev.jackderganove.resona.desktop.system.AppIcons.renderPng(it, 256) }
+        if (png != null) {
+            androidx.compose.ui.graphics.painter.BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(png).toComposeImageBitmap())
+        } else {
+            androidx.compose.ui.graphics.painter.BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(Thread.currentThread().contextClassLoader.getResourceAsStream("resona.png")!!.readBytes()).toComposeImageBitmap())
+        }
+    }
 
 @Composable
 fun App(model: AppModel) {
@@ -246,7 +277,8 @@ fun App(model: AppModel) {
             if (it != PlayerController.PlayerError.MPV_MISSING) model.player.clearError()
         }
     }
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, bottomBar = { PlayerBar(model) }) { pad ->
+    LaunchedEffect(Unit) { model.checkForUpdate() }
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = { UpdateBanner(model) }, bottomBar = { PlayerBar(model) }) { pad ->
         Surface(Modifier.fillMaxSize().padding(pad), color = MaterialTheme.colorScheme.background) {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxHeight()) {

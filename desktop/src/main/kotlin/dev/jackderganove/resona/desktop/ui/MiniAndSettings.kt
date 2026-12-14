@@ -92,6 +92,7 @@ fun SettingsScreen(model: AppModel, mprisActive: Boolean, hub: dev.jackderganove
                 trailingContent = { Switch(checked = model.miniOnTop, onCheckedChange = model::changeMiniOnTop) },
             )
         }
+        item { AppSection(model) }
         item { SyncSection(model, hub) }
         item { SectionTitle(s.about, Modifier.padding(top = 16.dp)) }
         item {

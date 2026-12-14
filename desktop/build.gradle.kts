@@ -6,6 +6,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.multiplatform)
 }
@@ -48,6 +49,23 @@ val generateVersion by tasks.registering {
     }
 }
 kotlin.sourceSets["main"].kotlin.srcDir(generateVersion)
+
+// Selectable app icons: the same SVG set as Android/iPad (ResonaIcons/), served as resources.
+val syncIcons by tasks.registering(Sync::class) {
+    from(rootProject.file("ResonaIcons")) { include("metadata.json", "svg/*.svg") }
+    into(layout.buildDirectory.dir("generated/icons/icons"))
+}
+sourceSets["main"].resources.srcDir(layout.buildDirectory.dir("generated/icons")).also { tasks.named("processResources") { dependsOn(syncIcons) } }
+
+// hicolor icon tree (16…512 px) + resona.png for the packages (deb/rpm/AppImage/Arch).
+val exportIcons by tasks.registering(JavaExec::class) {
+    dependsOn("classes")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("dev.jackderganove.resona.desktop.system.AppIcons")
+    val out = layout.buildDirectory.dir("packaging/icons")
+    args(out.get().asFile.path, (findProperty("resona.desktop.icon") as String?) ?: "resona-violet")
+    outputs.dir(out)
+}
 
 compose.desktop {
     application {

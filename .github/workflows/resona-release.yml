@@ -339,3 +339,10 @@ jobs:
           git log "$range" --no-merges --pretty='- %s' | grep -v -i 'skip ci' | head -60 > notes.md || true
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
           gh release create "$tag" out/*.apk --target "$GITHUB_SHA" --title "Resona Android $tag" --notes-file notes.md
+          # Resona Desktop packages of the newest desktop-v* release next to the APK (Round 19).
+          desk=$(gh release list --limit 30 --json tagName --jq '[.[] | select(.tagName | startswith("desktop-v"))][0].tagName')
+          if [ -n "$desk" ]; then
+            mkdir -p desk
+            gh release download "$desk" -D desk -p '*.deb' -p '*.rpm' -p '*linux-x86_64.tar.gz' -p '*.AppImage' -p '*.pkg.tar.zst' -p 'PKGBUILD' || true
+            ls desk/* >/dev/null 2>&1 && gh release upload "$tag" desk/* --clobber || true
+          fi

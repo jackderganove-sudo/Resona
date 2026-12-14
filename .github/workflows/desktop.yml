@@ -3,7 +3,8 @@ name: Resona Desktop
 # Round 19: Linux desktop app (module :desktop, Compose Desktop + libmpv).
 # Every push to main/wip that touches the desktop or its shared modules: unit tests (including
 # real libmpv playback of a generated file), a start check in a virtual X screen with a
-# screenshot, and packages (.deb, .rpm, .tar.gz with bundled Java). On main additionally a
+# screenshot, and packages (.deb, .rpm, .tar.gz with bundled Java, AppImage, Arch .pkg.tar.zst +
+# PKGBUILD). On main additionally a
 # GitHub release desktop-v0.<minor>.<n> (never marked "latest", so the Android updater,
 # which only looks at v1.x, is not affected).
 on:
@@ -81,6 +82,10 @@ jobs:
           find desktop/build/compose/binaries -name "*.rpm" -exec cp {} out/resona-desktop-$v-x86_64.rpm \;
           dist=$(find desktop/build/compose/binaries -type d -path "*app/resona" | head -1)
           tar -C "$(dirname "$dist")" -czf out/resona-desktop-$v-linux-x86_64.tar.gz resona
+          ./gradlew --no-daemon :desktop:exportIcons -Presona.desktop.version=$v >> package.log 2>&1
+          tar -C desktop/build/packaging/icons -czf out/resona-icons-$v.tar.gz hicolor
+          desktop/packaging/build-appimage.sh "$PWD/$dist" "$PWD/desktop/build/packaging/icons" "$v" "$PWD/out"
+          desktop/packaging/build-arch.sh "$v" out/resona-desktop-$v-linux-x86_64.tar.gz out/resona-icons-$v.tar.gz out
           ls -la out
 
       - name: Start check (virtual screen, MPRIS, history)
@@ -112,3 +117,13 @@ jobs:
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
           { echo; echo "Requires mpv and yt-dlp (Arch: \`sudo pacman -S mpv yt-dlp\`). Unpack the .tar.gz and start \`resona/bin/resona\`, or install the .deb/.rpm."; } >> notes.md
           gh release create "$tag" out/* --target "$GITHUB_SHA" --title "Resona Desktop $tag" --notes-file notes.md --latest=false
+          # Also next to the APK: attach the desktop packages to the newest Android release
+          # (the Android updater only picks its own .apk by name, extra assets do not disturb it).
+          android=$(gh release list --limit 30 --json tagName,isDraft,isPrerelease --jq '[.[] | select(.tagName | test("^v1\\.")) | select(.isDraft|not) | select(.isPrerelease|not)][0].tagName')
+          if [ -n "$android" ]; then
+            for f in out/*.deb out/*.rpm out/*.tar.gz out/*.AppImage out/*.pkg.tar.zst out/PKGBUILD; do
+              [ -f "$f" ] || continue
+              case "$f" in *resona-icons-*) continue;; esac
+              gh release upload "$android" "$f" --clobber || true
+            done
+          fi

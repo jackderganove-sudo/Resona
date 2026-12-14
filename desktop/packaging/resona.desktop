@@ -1,0 +1,32 @@
+[Desktop Entry]
+Type=Application
+Name=Resona
+GenericName=Music Player
+GenericName[de]=Musikplayer
+Comment=YouTube Music, SoundCloud and Mixcloud player
+Comment[de]=Player für YouTube Music, SoundCloud und Mixcloud
+Exec=resona %U
+Icon=resona
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;youtube;soundcloud;mixcloud;lyrics;
+MimeType=x-scheme-handler/resona-sync;audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/mp4;
+StartupWMClass=resona
+StartupNotify=true
+SingleMainWindow=true
+Actions=PlayPause;Next;Previous;
+
+[Desktop Action PlayPause]
+Name=Play/Pause
+Name[de]=Wiedergabe/Pause
+Exec=dbus-send --session --type=method_call --dest=org.mpris.MediaPlayer2.resona /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
+
+[Desktop Action Next]
+Name=Next
+Name[de]=Nächster Titel
+Exec=dbus-send --session --type=method_call --dest=org.mpris.MediaPlayer2.resona /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Next
+
+[Desktop Action Previous]
+Name=Previous
+Name[de]=Vorheriger Titel
+Exec=dbus-send --session --type=method_call --dest=org.mpris.MediaPlayer2.resona /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Previous

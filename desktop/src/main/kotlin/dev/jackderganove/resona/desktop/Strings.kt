@@ -14,7 +14,7 @@ import java.util.Locale
 class Strings(val locale: Locale = Locale.getDefault()) {
     val de: Boolean = locale.language == "de"
 
-    private fun t(de: String, en: String) = if (this.de) de else en
+    fun t(de: String, en: String) = if (this.de) de else en
 
     val home get() = t("Start", "Home")
     val search get() = t("Suche", "Search")

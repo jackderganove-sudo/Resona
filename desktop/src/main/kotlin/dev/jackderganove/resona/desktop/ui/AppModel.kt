@@ -215,4 +215,47 @@ class AppModel(
     }
 
     var historyEnabled by mutableStateOf(player.historyEnabled)
+
+    // ---- appearance / app ----
+
+    var appIcon by mutableStateOf(settings.appIcon)
+        private set
+
+    fun changeAppIcon(id: String) {
+        appIcon = id
+        settings.appIcon = id
+        scope.launch(Dispatchers.IO) { runCatching { dev.jackderganove.resona.desktop.system.AppIcons.applyUserIcon(id) } }
+    }
+
+    var scaleSetting by mutableStateOf(settings.scale)
+        private set
+
+    fun changeScale(v: String) {
+        scaleSetting = v
+        settings.scale = v
+    }
+
+    var updateCheck by mutableStateOf(settings.updateCheck)
+        private set
+    var update by mutableStateOf<dev.jackderganove.resona.desktop.system.UpdateCheck.Update?>(null)
+
+    fun changeUpdateCheck(v: Boolean) {
+        updateCheck = v
+        settings.updateCheck = v
+        if (v) checkForUpdate() else update = null
+    }
+
+    /** Once per start (and when switched on). Never installs anything. */
+    fun checkForUpdate() {
+        if (!settings.updateCheck || System.getenv("RESONA_NO_UPDATE_CHECK") != null) return
+        scope.launch {
+            val u = withContext(Dispatchers.IO) { runCatching { dev.jackderganove.resona.desktop.system.UpdateCheck.check(dev.jackderganove.resona.desktop.BuildInfo.VERSION) }.getOrNull() }
+            update = u?.takeIf { it.version != settings.dismissedUpdate }
+        }
+    }
+
+    fun dismissUpdate() {
+        update?.let { settings.dismissedUpdate = it.version }
+        update = null
+    }
 }
