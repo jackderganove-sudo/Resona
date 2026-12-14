@@ -260,6 +260,25 @@ class SyncUtils
 
         private fun isSyncStillEnabled(gen: Long): Boolean = syncEnabled.value && syncGeneration.get() == gen
 
+        /**
+         * Resona round 19: a like that came from another device through the home network sync is
+         * already in the database; send it to YouTube too, so the liked-songs sync keeps it.
+         */
+        suspend fun pushLikeFromHomeSync(
+            songId: String,
+            liked: Boolean,
+        ) {
+            val song = database.getSongById(songId)?.song ?: return
+            if (song.isLocal || song.liked != liked || !isLoggedIn() || !isYtmSyncEnabled()) return
+            try {
+                YouTube.likeVideo(songId, liked).getOrThrow()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "pushLikeFromHomeSync failed")
+            }
+        }
+
         suspend fun likeSong(song: SongEntity): Result<SongEntity> {
             val mutationMutex = songLikeMutationMutexes[(song.id.hashCode() and Int.MAX_VALUE) % SONG_LIKE_MUTATION_STRIPE_COUNT]
             return mutationMutex.withLock {

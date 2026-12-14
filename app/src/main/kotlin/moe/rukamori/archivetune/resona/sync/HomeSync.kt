@@ -10,7 +10,16 @@ import dev.jackderganove.resona.sync.SyncCrypto
 import dev.jackderganove.resona.sync.SyncEngine
 import dev.jackderganove.resona.sync.SyncException
 import dev.jackderganove.resona.sync.SyncHttpClient
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import dev.jackderganove.resona.sync.SyncLike
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import moe.rukamori.archivetune.utils.SyncUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -163,12 +172,13 @@ object HomeSync {
         val key = ByteArray(keyHex.length / 2) { keyHex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
         mutable.value = mutable.value.copy(busy = true, problem = null)
         val me = deviceInfo(context)
+        val store = AndroidSyncStore(database, me)
         return runCatching {
-            val store = AndroidSyncStore(database, me)
             val client = SyncHttpClient(hub.host, hub.port, key, me.id)
             SyncEngine.syncWith(store, p.getLong("hub_cursor", 0), p.getLong("local_cursor", 0)) { client.sync(it) }
         }.fold(
             onSuccess = { r ->
+                forwardLikes(context, store.appliedLikes.toList())
                 val now = System.currentTimeMillis()
                 p
                     .edit()
@@ -195,6 +205,24 @@ object HomeSync {
             },
         )
     }
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface Deps {
+        fun syncUtils(): SyncUtils
+    }
+
+    /** Likes from other devices also go to YouTube (when signed in), see SyncUtils.pushLikeFromHomeSync. */
+    private fun forwardLikes(
+        context: Context,
+        likes: List<SyncLike>,
+    ) {
+        if (likes.isEmpty()) return
+        val utils = runCatching { EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java).syncUtils() }.getOrNull() ?: return
+        forwardScope.launch { likes.forEach { utils.pushLikeFromHomeSync(it.songId, it.liked) } }
+    }
+
+    private val forwardScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun unpair(context: Context) {
         prefs(context)

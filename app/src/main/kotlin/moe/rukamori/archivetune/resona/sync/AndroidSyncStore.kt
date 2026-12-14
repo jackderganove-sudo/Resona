@@ -41,6 +41,9 @@ class AndroidSyncStore(
     private val db: SupportSQLiteDatabase get() = database.openHelper.writableDatabase
     private val ids = ListSerializer(String.serializer())
 
+    /** Likes written by the last apply, so the caller can forward them to YouTube. */
+    val appliedLikes = ArrayList<SyncLike>()
+
     init {
         db.execSQL("CREATE TABLE IF NOT EXISTS resona_sync_like(song_id TEXT PRIMARY KEY NOT NULL, liked INTEGER NOT NULL, changed_at INTEGER NOT NULL)")
         db.execSQL(
@@ -246,6 +249,7 @@ class AndroidSyncStore(
         }
 
     override fun applyLikes(likes: List<SyncLike>) {
+        appliedLikes += likes
         for (l in likes) {
             if (l.liked) {
                 val ts = realToStored(l.changedAt)
