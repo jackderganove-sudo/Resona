@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.39",
+          "buildVersion": "107",
+          "date": "2026-12-14T01:13:34Z",
+          "localizedDescription": "- R18 P2: import Combine in HistoryMixesView\n- Runde 18 P2 (iPad): Verlauf-Mixe auch ohne geladene Startseite (offline)\n- Runde 18 P2 (iPad): Startseite „Für dich aus deinem Verlauf“ – sechs Offline-Mixe, als Playlist speicherbar (Texte inkl. Import)",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.39/Resona.ipa",
+          "size": 59647027,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.38",
           "buildVersion": "106",
           "date": "2026-12-14T00:21:37Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.25/Resona.ipa",
           "size": 36814482,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.24",
-          "buildVersion": "82",
-          "date": "2026-11-15T17:30:24Z",
-          "localizedDescription": "- PS5 stick on the iPad released (the PS5 plays format 2; it shows no covers for USB music): no switch, Settings → Downloads → PS5 stick with the cover hint, German texts, only the app's own .m4a downloads are copied\n- Docs: lyrics depth measured on the Pixel",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.24/Resona.ipa",
-          "size": 36802805,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.38",
-      "versionDate": "2026-12-14T00:21:37Z",
-      "versionDescription": "- Tests: CSV- und HTML-Fixtures (Verlauf-Import) ins Test-Bundle\n- Runde 18 P0+P1: Vice-Kommentar ohne Spielbezug; Verlauf vollständig (Quelle, Dauer, übersprungen, Skips unter der Schwelle) + gemeinsame Regeln (Mixe, Import-Parser, Zuordnung) mit Tests",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.38/Resona.ipa",
-      "size": 59579542,
+      "version": "0.8.39",
+      "versionDate": "2026-12-14T01:13:34Z",
+      "versionDescription": "- R18 P2: import Combine in HistoryMixesView\n- Runde 18 P2 (iPad): Verlauf-Mixe auch ohne geladene Startseite (offline)\n- Runde 18 P2 (iPad): Startseite „Für dich aus deinem Verlauf“ – sechs Offline-Mixe, als Playlist speicherbar (Texte inkl. Import)",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.39/Resona.ipa",
+      "size": 59647027,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
