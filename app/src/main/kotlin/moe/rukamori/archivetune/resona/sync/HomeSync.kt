@@ -195,13 +195,16 @@ object HomeSync {
         mutable.update { it.copy(listening = false, pairing = null) }
     }
 
+    /** Mobile data interfaces (carriers often use 10.x addresses there, which look private). */
+    private val cellularPrefixes = listOf("rmnet", "wwan", "ccmni", "pdp", "seth", "clat", "v4-", "tun", "ppp", "ipsec", "dummy")
+
+    /** Wi-Fi/Ethernet address for QR code and display; never the mobile data address. */
     fun lanAddress(): String? =
         runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
-                .filter { it.isUp && !it.isLoopback && !it.isVirtual && !it.name.startsWith("rmnet") && !it.name.startsWith("dummy") }
-                .flatMap { it.inetAddresses.toList() }
-                .filterIsInstance<Inet4Address>()
-                .sortedBy { if (it.isSiteLocalAddress) 0 else 1 }
+                .filter { nif -> nif.isUp && !nif.isLoopback && !nif.isVirtual && cellularPrefixes.none { nif.name.startsWith(it) } }
+                .sortedBy { nif -> if (nif.name.startsWith("wlan") || nif.name.startsWith("eth") || nif.name.startsWith("swlan")) 0 else 1 }
+                .flatMap { nif -> nif.inetAddresses.toList().filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress } }
                 .firstOrNull()?.hostAddress
         }.getOrNull()
 
