@@ -1,9 +1,9 @@
 //
-//  SyncClient.swift
+//  HSClient.swift
 //  Resona
 //
 //  Round 19 point 4: HTTP/1.1 client for the desktop hub over a plain TCP connection
-//  (Network.framework). The body is AES-GCM encrypted and authenticated (SyncCrypto), so no
+//  (Network.framework). The body is AES-GCM encrypted and authenticated (HSCrypto), so no
 //  TLS is needed; a raw connection also avoids App Transport Security for LAN addresses.
 //  Twin of SyncHttpClient / SyncSocketHttp in Kotlin.
 //
@@ -12,53 +12,53 @@
 import Foundation
 import Network
 
-enum SyncClientError: Error, Equatable {
+enum HSClientError: Error, Equatable {
     case unreachable, badKey, rejected(Int), protocolError
 }
 
-struct SyncClient: Sendable {
+struct HSClient: Sendable {
     let host: String
     let port: Int
     let key: Data
     let deviceId: String
     var timeout: TimeInterval = 15
 
-    func hello(_ info: SyncDeviceInfo) async throws -> SyncDeviceInfo {
-        try await post(SyncProtocol.pathHello, info, as: SyncDeviceInfo.self)
+    func hello(_ info: HSDevice) async throws -> HSDevice {
+        try await post(HSProtocol.pathHello, info, as: HSDevice.self)
     }
 
-    func sync(_ request: SyncRequest) async throws -> SyncResponse {
-        try await post(SyncProtocol.pathSync, request, as: SyncResponse.self)
+    func sync(_ request: HSRequest) async throws -> HSResponse {
+        try await post(HSProtocol.pathSync, request, as: HSResponse.self)
     }
 
     /// Public hub info (no key needed), for pairing by typed code.
-    static func info(host: String, port: Int) async throws -> SyncDeviceInfo {
-        let (status, body) = try await SyncSocketHTTP.post(host: host, port: port, path: SyncProtocol.pathInfo, body: Data(), timeout: 10)
-        guard status == 200 else { throw SyncClientError.rejected(status) }
-        do { return try SyncProtocol.decode(SyncDeviceInfo.self, from: body) } catch { throw SyncClientError.protocolError }
+    static func info(host: String, port: Int) async throws -> HSDevice {
+        let (status, body) = try await HSSocketHTTP.post(host: host, port: port, path: HSProtocol.pathInfo, body: Data(), timeout: 10)
+        guard status == 200 else { throw HSClientError.rejected(status) }
+        do { return try HSProtocol.decode(HSDevice.self, from: body) } catch { throw HSClientError.protocolError }
     }
 
     private func post<Req: Encodable, Res: Decodable>(_ path: String, _ value: Req, as: Res.Type) async throws -> Res {
-        let plain = try SyncProtocol.encode(value)
-        let envelope = try SyncCrypto.seal(key: key, device: deviceId, path: path, plaintext: plain)
-        let (status, body) = try await SyncSocketHTTP.post(host: host, port: port, path: path,
-                                                          body: try SyncProtocol.encode(envelope), timeout: timeout)
+        let plain = try HSProtocol.encode(value)
+        let envelope = try HSCrypto.seal(key: key, device: deviceId, path: path, plaintext: plain)
+        let (status, body) = try await HSSocketHTTP.post(host: host, port: port, path: path,
+                                                          body: try HSProtocol.encode(envelope), timeout: timeout)
         switch status {
         case 200: break
-        case 401, 403: throw SyncClientError.badKey
-        default: throw SyncClientError.rejected(status)
+        case 401, 403: throw HSClientError.badKey
+        default: throw HSClientError.rejected(status)
         }
         do {
-            let env = try SyncProtocol.decode(SyncEnvelope.self, from: body)
-            return try SyncProtocol.decode(Res.self, from: try SyncCrypto.open(key: key, path: path, envelope: env))
+            let env = try HSProtocol.decode(HSEnvelope.self, from: body)
+            return try HSProtocol.decode(Res.self, from: try HSCrypto.open(key: key, path: path, envelope: env))
         } catch {
-            throw SyncClientError.protocolError
+            throw HSClientError.protocolError
         }
     }
 }
 
 /// Minimal HTTP/1.1 POST over NWConnection (Connection: close, Content-Length or read to end).
-enum SyncSocketHTTP {
+enum HSSocketHTTP {
     private final class Box: @unchecked Sendable {
         var done = false
         let lock = NSLock()
@@ -72,7 +72,7 @@ enum SyncSocketHTTP {
     }
 
     static func post(host: String, port: Int, path: String, body: Data, timeout: TimeInterval) async throws -> (Int, Data) {
-        guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { throw SyncClientError.unreachable }
+        guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { throw HSClientError.unreachable }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
         let hostHeader = host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)"
         var request = Data("POST \(path) HTTP/1.1\r\nHost: \(hostHeader)\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n".utf8)
@@ -94,7 +94,7 @@ enum SyncSocketHTTP {
                     if isComplete || error != nil {
                         if box.finish() {
                             connection.cancel()
-                            if buffer.isEmpty { cont.resume(throwing: SyncClientError.unreachable) } else { cont.resume(returning: buffer) }
+                            if buffer.isEmpty { cont.resume(throwing: HSClientError.unreachable) } else { cont.resume(returning: buffer) }
                         }
                         return
                     }
@@ -105,27 +105,27 @@ enum SyncSocketHTTP {
                 switch state {
                 case .ready:
                     connection.send(content: request, completion: .contentProcessed { error in
-                        if error != nil { fail(SyncClientError.unreachable) } else { receive() }
+                        if error != nil { fail(HSClientError.unreachable) } else { receive() }
                     })
                 case .failed, .waiting:
-                    fail(SyncClientError.unreachable)
+                    fail(HSClientError.unreachable)
                 default:
                     break
                 }
             }
             connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + timeout * 4) { fail(SyncClientError.unreachable) }
+            queue.asyncAfter(deadline: .now() + timeout * 4) { fail(HSClientError.unreachable) }
         }
         return try parse(raw)
     }
 
     static func parse(_ raw: Data) throws -> (Int, Data) {
-        guard let headerEnd = raw.range(of: Data("\r\n\r\n".utf8)) else { throw SyncClientError.protocolError }
+        guard let headerEnd = raw.range(of: Data("\r\n\r\n".utf8)) else { throw HSClientError.protocolError }
         let head = String(decoding: raw[..<headerEnd.lowerBound], as: UTF8.self)
         var lines = head.components(separatedBy: "\r\n")
-        guard !lines.isEmpty else { throw SyncClientError.protocolError }
+        guard !lines.isEmpty else { throw HSClientError.protocolError }
         let statusParts = lines.removeFirst().split(separator: " ")
-        guard statusParts.count >= 2, let status = Int(statusParts[1]) else { throw SyncClientError.protocolError }
+        guard statusParts.count >= 2, let status = Int(statusParts[1]) else { throw HSClientError.protocolError }
         var length: Int?
         var chunked = false
         for line in lines {
@@ -149,10 +149,10 @@ enum SyncSocketHTTP {
         let crlf = Data("\r\n".utf8)
         while let lineEnd = rest.range(of: crlf) {
             let sizeText = String(decoding: rest[..<lineEnd.lowerBound], as: UTF8.self).split(separator: ";").first ?? ""
-            guard let size = Int(sizeText.trimmingCharacters(in: .whitespaces), radix: 16) else { throw SyncClientError.protocolError }
+            guard let size = Int(sizeText.trimmingCharacters(in: .whitespaces), radix: 16) else { throw HSClientError.protocolError }
             if size == 0 { break }
             let start = lineEnd.upperBound
-            guard rest.distance(from: start, to: rest.endIndex) >= size else { throw SyncClientError.protocolError }
+            guard rest.distance(from: start, to: rest.endIndex) >= size else { throw HSClientError.protocolError }
             let end = rest.index(start, offsetBy: size)
             out.append(rest[start..<end])
             rest = rest[end...].dropFirst(2)

@@ -1,5 +1,5 @@
 //
-//  IPadSyncStore.swift
+//  HSLibraryStore.swift
 //  Resona
 //
 //  Round 19 point 4: the iPad library as a sync client (GRDB). Twin of AndroidSyncStore.kt.
@@ -11,15 +11,15 @@
 import Foundation
 import GRDB
 
-struct IPadSyncStore: SyncStore {
+struct HSLibraryStore: HSStore {
     let db: Database
-    let device: SyncDeviceInfo
+    let device: HSDevice
 
     /// Likes written by the last apply, forwarded to YouTube afterwards (HomeSyncStore).
-    final class Applied { var likes: [SyncLike] = [] }
+    final class Applied { var likes: [HSLike] = [] }
     let applied: Applied
 
-    init(db: Database, device: SyncDeviceInfo, applied: Applied = Applied()) throws {
+    init(db: Database, device: HSDevice, applied: Applied = Applied()) throws {
         self.db = db
         self.device = device
         self.applied = applied
@@ -38,11 +38,11 @@ struct IPadSyncStore: SyncStore {
         var liked: [String: Int64?] = [:]
         for id in try String.fetchAll(db, sql: "SELECT id FROM song WHERE liked = 1") { liked[id] = .some(nil) }
         let oldLikes = try likeStates()
-        let newLikes = SyncMerge.trackLikes(stored: oldLikes, currentLiked: liked, now: now)
+        let newLikes = HSMerge.trackLikes(stored: oldLikes, currentLiked: liked, now: now)
         try saveLikes(newLikes.values.filter { $0 != oldLikes[$0.songId] })
 
         let old = try playlistStates()
-        let newPlaylists = SyncMerge.trackPlaylists(stored: old, current: try localPlaylists(), now: now)
+        let newPlaylists = HSMerge.trackPlaylists(stored: old, current: try localPlaylists(), now: now)
         try savePlaylists(newPlaylists.values.filter { $0 != old[$0.id] })
     }
 
@@ -56,34 +56,34 @@ struct IPadSyncStore: SyncStore {
         }
     }
 
-    func likeStates() throws -> [String: SyncLike] {
-        var out: [String: SyncLike] = [:]
+    func likeStates() throws -> [String: HSLike] {
+        var out: [String: HSLike] = [:]
         for row in try Row.fetchAll(db, sql: "SELECT song_id, liked, changed_at FROM resona_sync_like") {
             let id: String = row["song_id"]
-            out[id] = SyncLike(songId: id, liked: row["liked"], changedAt: row["changed_at"])
+            out[id] = HSLike(songId: id, liked: row["liked"], changedAt: row["changed_at"])
         }
         return out
     }
 
-    private func saveLikes(_ likes: [SyncLike]) throws {
+    private func saveLikes(_ likes: [HSLike]) throws {
         for l in likes {
             try db.execute(sql: "INSERT OR REPLACE INTO resona_sync_like(song_id, liked, changed_at) VALUES(?,?,?)",
                            arguments: [l.songId, l.liked, l.changedAt])
         }
     }
 
-    func playlistStates() throws -> [String: SyncPlaylist] {
-        var out: [String: SyncPlaylist] = [:]
+    func playlistStates() throws -> [String: HSPlaylist] {
+        var out: [String: HSPlaylist] = [:]
         for row in try Row.fetchAll(db, sql: "SELECT id, name, song_ids, changed_at, deleted FROM resona_sync_playlist") {
             let id: String = row["id"]
             let json: String = row["song_ids"]
             let ids = (try? JSONDecoder().decode([String].self, from: Data(json.utf8))) ?? []
-            out[id] = SyncPlaylist(id: id, name: row["name"], songIds: ids, changedAt: row["changed_at"], deleted: row["deleted"])
+            out[id] = HSPlaylist(id: id, name: row["name"], songIds: ids, changedAt: row["changed_at"], deleted: row["deleted"])
         }
         return out
     }
 
-    private func savePlaylists(_ list: [SyncPlaylist]) throws {
+    private func savePlaylists(_ list: [HSPlaylist]) throws {
         for p in list {
             let json = String(decoding: try JSONEncoder().encode(p.songIds), as: UTF8.self)
             try db.execute(sql: "INSERT OR REPLACE INTO resona_sync_playlist(id, name, song_ids, changed_at, deleted) VALUES(?,?,?,?,?)",
@@ -92,12 +92,12 @@ struct IPadSyncStore: SyncStore {
     }
 
     /// Cursor = (last event id << 32) | last skip id, like the other platforms.
-    func changesSince(_ cursor: Int64) throws -> (SyncBundle, Int64) {
+    func changesSince(_ cursor: Int64) throws -> (HSBundle, Int64) {
         let afterEvent = cursor >> 32
         let afterSkip = cursor & 0xFFFF_FFFF
         var maxEvent = afterEvent
         var maxSkip = afterSkip
-        var events: [SyncEvent] = []
+        var events: [HSEvent] = []
         for row in try Row.fetchAll(db, sql: """
             SELECT id, song_id, timestamp, play_time, duration_ms, skipped, source FROM event
             WHERE id > ? AND import_id IS NULL ORDER BY id
@@ -107,12 +107,12 @@ struct IPadSyncStore: SyncStore {
             let song: String = row["song_id"]
             let ts = Self.ms(row["timestamp"])
             let played: Int64 = row["play_time"]
-            events.append(SyncEvent(uid: SyncIds.eventUid(songId: song, timestampMs: ts, playedMs: played), songId: song,
+            events.append(HSEvent(uid: HSIds.eventUid(songId: song, timestampMs: ts, playedMs: played), songId: song,
                                     timestamp: ts, playedMs: played, durationMs: row["duration_ms"],
                                     skipped: row["skipped"] ?? false, source: row["source"] ?? "youtube"))
         }
         maxEvent = max(maxEvent, try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(id), 0) FROM event") ?? 0)
-        var skips: [SyncSkip] = []
+        var skips: [HSSkip] = []
         for row in try Row.fetchAll(db, sql: """
             SELECT id, song_id, timestamp, play_time, duration_ms, source FROM listen_skip
             WHERE id > ? AND import_id IS NULL ORDER BY id
@@ -122,29 +122,29 @@ struct IPadSyncStore: SyncStore {
             let song: String = row["song_id"]
             let ts = Self.ms(row["timestamp"])
             let played: Int64 = row["play_time"]
-            skips.append(SyncSkip(uid: SyncIds.skipUid(songId: song, timestampMs: ts, playedMs: played), songId: song,
+            skips.append(HSSkip(uid: HSIds.skipUid(songId: song, timestampMs: ts, playedMs: played), songId: song,
                                   timestamp: ts, playedMs: played, durationMs: row["duration_ms"], source: row["source"] ?? "youtube"))
         }
         maxSkip = max(maxSkip, try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(id), 0) FROM listen_skip") ?? 0)
-        return (SyncBundle(events: events, skips: skips), (maxEvent << 32) | (maxSkip & 0xFFFF_FFFF))
+        return (HSBundle(events: events, skips: skips), (maxEvent << 32) | (maxSkip & 0xFFFF_FFFF))
     }
 
-    func songs(_ ids: [String]) throws -> [SyncSong] {
-        var out: [SyncSong] = []
+    func songs(_ ids: [String]) throws -> [HSSong] {
+        var out: [HSSong] = []
         for chunk in stride(from: 0, to: ids.count, by: 500).map({ Array(ids[$0..<min($0 + 500, ids.count)]) }) {
             let marks = Array(repeating: "?", count: chunk.count).joined(separator: ",")
             for row in try Row.fetchAll(db, sql: """
                 SELECT id, title, artist_name, album_name, duration, thumbnail_url FROM song WHERE id IN (\(marks))
                 """, arguments: StatementArguments(chunk)) {
                 let seconds: Int = row["duration"] ?? 0
-                out.append(SyncSong(id: row["id"], title: row["title"], artists: row["artist_name"] ?? "", album: row["album_name"],
+                out.append(HSSong(id: row["id"], title: row["title"], artists: row["artist_name"] ?? "", album: row["album_name"],
                                     durationMs: seconds > 0 ? Int64(seconds) * 1000 : nil, thumbnail: row["thumbnail_url"]))
             }
         }
         return out
     }
 
-    func addSongs(_ songs: [SyncSong]) throws {
+    func addSongs(_ songs: [HSSong]) throws {
         let now = Date()
         for s in songs {
             if try Bool.fetchOne(db, sql: "SELECT 1 FROM song WHERE id = ?", arguments: [s.id]) != nil { continue }
@@ -156,7 +156,7 @@ struct IPadSyncStore: SyncStore {
         }
     }
 
-    func addEvents(_ events: [SyncEvent]) throws -> Int {
+    func addEvents(_ events: [HSEvent]) throws -> Int {
         var added = 0
         for e in events {
             let ts = Self.date(e.timestamp)
@@ -170,7 +170,7 @@ struct IPadSyncStore: SyncStore {
         return added
     }
 
-    func addSkips(_ skips: [SyncSkip]) throws -> Int {
+    func addSkips(_ skips: [HSSkip]) throws -> Int {
         var added = 0
         for e in skips {
             let ts = Self.date(e.timestamp)
@@ -184,7 +184,7 @@ struct IPadSyncStore: SyncStore {
         return added
     }
 
-    func applyLikes(_ likes: [SyncLike]) throws {
+    func applyLikes(_ likes: [HSLike]) throws {
         let now = Date()
         for l in likes {
             // modify_date = now keeps the like through the YouTube liked-songs mirror's grace time
@@ -194,7 +194,7 @@ struct IPadSyncStore: SyncStore {
         try saveLikes(likes)
     }
 
-    func applyPlaylists(_ playlists: [SyncPlaylist]) throws {
+    func applyPlaylists(_ playlists: [HSPlaylist]) throws {
         for p in playlists {
             let row = try Row.fetchOne(db, sql: "SELECT browse_id FROM playlist WHERE id = ?", arguments: [p.id])
             let exists = row != nil

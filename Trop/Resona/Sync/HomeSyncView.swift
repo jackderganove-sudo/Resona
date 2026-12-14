@@ -2,65 +2,115 @@
 //  HomeSyncView.swift
 //  Resona
 //
-//  Round 19 point 4: Settings › Content › Home network sync. Pairs with Resona Desktop (QR code
-//  scanned with the camera opens resona-sync://…, or address + code typed here) and syncs plays,
-//  skips, likes and own playlists. Syncs on app start (at most every 15 minutes) and by button.
-//  Twin of HomeSync.kt / HomeSyncScreen.kt. Logs only counts, never titles.
+//  Round 19: Settings › Content › Home network sync, every device with every other (Emil's
+//  choice). The iPad answers syncs while Resona is active (HSServer), shows its own code/QR
+//  ("Pair this device") or pairs with a code shown elsewhere (camera scan of the QR opens
+//  resona-sync://…, or address + code typed here). Syncs when the app becomes active (at most
+//  every 15 minutes) and by button. Twin of HomeSync.kt / HomeSyncScreen.kt. Logs only counts.
 //
 
 import Combine
+import CoreImage.CIFilterBuiltins
 import GRDB
 import SwiftUI
 import UIKit
+
+/// GRDB-backed store provider; collects likes that arrived, to forward them to YouTube.
+final class HSGRDBProvider: HSStoreProvider, @unchecked Sendable {
+    let pool: DatabasePool
+    let device: HSDevice
+    private let lock = NSLock()
+    private var likes: [HSLike] = []
+
+    init(pool: DatabasePool, device: HSDevice) {
+        self.pool = pool
+        self.device = device
+    }
+
+    func write<T>(_ body: (HSStore) throws -> T) throws -> T {
+        let applied = HSLibraryStore.Applied()
+        let result = try pool.write { db in try body(try HSLibraryStore(db: db, device: device, applied: applied)) }
+        lock.lock()
+        likes += applied.likes
+        lock.unlock()
+        return result
+    }
+
+    func takeLikes() -> [HSLike] {
+        lock.lock()
+        defer { lock.unlock() }
+        let out = likes
+        likes = []
+        return out
+    }
+}
 
 @MainActor
 final class HomeSyncStore: ObservableObject {
     static let shared = HomeSyncStore()
 
-    enum Problem: Equatable { case unreachable, badKey, rejected, protocolError, other }
+    enum Problem: Equatable { case unreachable, badKey, rejected, protocolError, input, other }
 
-    struct Hub: Equatable {
-        var id: String
-        var name: String
-        var host: String
-        var port: Int
+    struct ShownPairing: Equatable {
+        var code: String
+        var link: String
+        var address: String
+        var expiresAt: Date
     }
 
-    @Published private(set) var hub: Hub?
+    private final class PortBox: @unchecked Sendable { var port = 0 }
+
+    @Published private(set) var peers: [HSPeer] = []
     @Published private(set) var busy = false
+    @Published private(set) var listening = false
+    @Published private(set) var pairing: ShownPairing?
     @Published private(set) var lastSyncAt: Date?
-    @Published private(set) var lastSent: SyncCounts?
-    @Published private(set) var lastReceived: SyncCounts?
+    @Published private(set) var lastSent: HSCounts?
+    @Published private(set) var lastReceived: HSCounts?
     @Published private(set) var problem: Problem?
+    @Published private(set) var unreachable: Set<String> = []
     /// Pairing link from a scanned QR code (onOpenURL); the view fills it in.
     @Published var pendingLink: String?
     @Published var showSheet = false
 
     private let defaults = UserDefaults.standard
     private let prefix = "resona.homeSync."
+    private let provider: HSGRDBProvider
+    private let portBox: PortBox
+    let node: HSNode
+    private var server: HSServer?
 
     private init() {
-        if let id = defaults.string(forKey: prefix + "hubId") {
-            hub = Hub(id: id, name: defaults.string(forKey: prefix + "hubName") ?? "",
-                      host: defaults.string(forKey: prefix + "host") ?? "", port: defaults.integer(forKey: prefix + "port"))
-        }
-        let last = defaults.double(forKey: prefix + "lastSync")
-        lastSyncAt = last > 0 ? Date(timeIntervalSince1970: last) : nil
-    }
-
-    var device: SyncDeviceInfo {
+        let defaults = UserDefaults.standard
         let id: String
-        if let stored = defaults.string(forKey: prefix + "deviceId") {
+        if let stored = defaults.string(forKey: "resona.homeSync.deviceId") {
             id = stored
         } else {
             id = "ipad-" + UUID().uuidString.prefix(13).lowercased()
-            defaults.set(id, forKey: prefix + "deviceId")
+            defaults.set(id, forKey: "resona.homeSync.deviceId")
         }
-        return SyncDeviceInfo(id: id, name: UIDevice.current.name, platform: "ipad")
+        let base = HSDevice(id: id, name: UIDevice.current.name, platform: "ipad")
+        let provider = HSGRDBProvider(pool: DatabaseService.shared.dbPool, device: base)
+        self.provider = provider
+        let box = PortBox()
+        portBox = box
+        node = HSNode(device: { var d = base; d.port = box.port > 0 ? box.port : nil; return d },
+                      provider: provider, peers: HSPeerStore())
+        let last = defaults.double(forKey: prefix + "lastSync")
+        lastSyncAt = last > 0 ? Date(timeIntervalSince1970: last) : nil
+        peers = node.peers.peers
+        node.onChange = { [weak self] what in
+            Task { @MainActor in
+                guard let self else { return }
+                self.peers = self.node.peers.peers
+                if self.node.pairing == nil { self.pairing = nil }
+                if what == "synced" { await self.forwardLikes() }
+            }
+        }
     }
 
     private static func problem(_ error: Error) -> Problem {
-        switch error as? SyncClientError {
+        switch error as? HSClientError {
         case .unreachable: return .unreachable
         case .badKey: return .badKey
         case .rejected: return .rejected
@@ -69,10 +119,7 @@ final class HomeSyncStore: ObservableObject {
         }
     }
 
-    // Keychain would be nicer; the key only opens the home network hub and lives in the app sandbox.
-    private var key: Data? {
-        defaults.string(forKey: prefix + "key").flatMap { Data(base64Encoded: $0) }
-    }
+    // MARK: lifecycle
 
     func handle(url: URL) {
         guard url.scheme == "resona-sync" else { return }
@@ -80,26 +127,83 @@ final class HomeSyncStore: ObservableObject {
         showSheet = true
     }
 
-    func pair(_ link: SyncPairingLink) async {
+    /// App became active: answer syncs, then sync if due.
+    func onActive() {
+        if server != nil {
+            syncIfDue()
+            return
+        }
+        let node = node
+        let box = portBox
+        Task.detached(priority: .utility) {
+            let srv = HSServer { path, body, host in node.serve(path: path, body: body, remoteHost: host) }
+            let port = srv.start()
+            box.port = port
+            await MainActor.run {
+                HomeSyncStore.shared.serverStarted(srv, port: port)
+            }
+        }
+    }
+
+    private func serverStarted(_ srv: HSServer, port: Int) {
+        server?.stop()
+        server = srv
+        listening = port > 0
+        syncIfDue()
+    }
+
+    func onBackground() {
+        server?.stop()
+        server = nil
+        portBox.port = 0
+        listening = false
+        cancelPairing()
+    }
+
+    static func lanAddress() -> String? {
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return nil }
+        defer { freeifaddrs(ifaddr) }
+        var candidates: [(String, String)] = []
+        for ptr in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let flags = Int32(ptr.pointee.ifa_flags)
+            guard let addr = ptr.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET),
+                  flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0 else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            getnameinfo(addr, socklen_t(addr.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST)
+            candidates.append((String(cString: ptr.pointee.ifa_name), String(cString: host)))
+        }
+        return (candidates.first { $0.0.hasPrefix("en") } ?? candidates.first)?.1
+    }
+
+    // MARK: pairing
+
+    func startPairing() {
+        guard listening, let host = Self.lanAddress(), let p = try? node.startPairing() else {
+            problem = .unreachable
+            return
+        }
+        let me = node.device
+        var comps = URLComponents()
+        comps.scheme = "resona-sync"
+        comps.host = "pair"
+        comps.queryItems = [URLQueryItem(name: "h", value: host), URLQueryItem(name: "p", value: String(portBox.port)),
+                            URLQueryItem(name: "d", value: me.id), URLQueryItem(name: "n", value: me.name),
+                            URLQueryItem(name: "c", value: p.code)]
+        pairing = ShownPairing(code: p.code, link: comps.string ?? "", address: "\(host):\(portBox.port)", expiresAt: p.expiresAt)
+    }
+
+    func cancelPairing() {
+        node.cancelPairing()
+        pairing = nil
+    }
+
+    func pair(_ link: HSPairingLink) async {
         guard !busy else { return }
         busy = true
         problem = nil
-        let me = device
         do {
-            var hubId = link.hubId
-            if hubId.isEmpty { hubId = try await SyncClient.info(host: link.host, port: link.port).id }
-            let code = link.code
-            let id = hubId
-            let key = try await Task.detached { try SyncCrypto.deriveKey(code: code, hubDeviceId: id) }.value
-            let info = try await SyncClient(host: link.host, port: link.port, key: key, deviceId: me.id).hello(me)
-            defaults.set(info.id, forKey: prefix + "hubId")
-            defaults.set(info.name, forKey: prefix + "hubName")
-            defaults.set(link.host, forKey: prefix + "host")
-            defaults.set(link.port, forKey: prefix + "port")
-            defaults.set(key.base64EncodedString(), forKey: prefix + "key")
-            defaults.set(0, forKey: prefix + "hubCursor")
-            defaults.set(0, forKey: prefix + "localCursor")
-            hub = Hub(id: info.id, name: info.name, host: link.host, port: link.port)
+            _ = try await node.pair(link)
             Log.sync.info("home sync paired")
             busy = false
             await syncNow()
@@ -110,53 +214,61 @@ final class HomeSyncStore: ObservableObject {
         }
     }
 
+    func unpair(_ id: String) {
+        node.unpair(id)
+        peers = node.peers.peers
+    }
+
+    // MARK: syncing
+
     func syncIfDue() {
-        guard hub != nil, !busy else { return }
+        guard !peers.isEmpty, !busy else { return }
         if let last = lastSyncAt, Date().timeIntervalSince(last) < 15 * 60 { return }
         Task { await syncNow() }
     }
 
     func syncNow() async {
-        guard let hub, let key, !busy else { return }
+        let targets = node.peers.peers.filter { $0.host != nil }
+        guard !targets.isEmpty, !busy else { return }
         busy = true
         problem = nil
-        let me = device
-        let hubCursor = Int64(defaults.integer(forKey: prefix + "hubCursor"))
-        let localCursor = Int64(defaults.integer(forKey: prefix + "localCursor"))
-        let pool = DatabaseService.shared.dbPool
-        let applied = IPadSyncStore.Applied()
-        do {
-            let now = Int64(Date().timeIntervalSince1970 * 1000)
-            let (bundle, newLocal) = try await pool.write { db -> (SyncBundle, Int64) in
-                let store = try IPadSyncStore(db: db, device: me)
-                try store.refreshTracking(now: now)
-                return try SyncEngine.outgoing(store, cursor: localCursor)
+        var sent = HSCounts()
+        var received = HSCounts()
+        var failed = Set<String>()
+        var firstProblem: Problem?
+        for peer in targets {
+            do {
+                let o = try await node.syncWith(peer)
+                sent.events += o.sent.events
+                sent.skips += o.sent.skips
+                received.events += o.received.events
+                received.skips += o.received.skips
+                received.likes += o.received.likes
+                received.playlists += o.received.playlists
+            } catch {
+                failed.insert(peer.id)
+                firstProblem = firstProblem ?? Self.problem(error)
             }
-            let client = SyncClient(host: hub.host, port: hub.port, key: key, deviceId: me.id)
-            let response = try await client.sync(SyncRequest(device: me, since: hubCursor, bundle: bundle))
-            let received = try await pool.write { db -> SyncCounts in
-                try SyncEngine.apply(try IPadSyncStore(db: db, device: me, applied: applied), bundle: response.bundle)
-            }
-            defaults.set(Int(response.cursor), forKey: prefix + "hubCursor")
-            defaults.set(Int(newLocal), forKey: prefix + "localCursor")
+        }
+        let ok = failed.count < targets.count
+        if ok {
             let date = Date()
             defaults.set(date.timeIntervalSince1970, forKey: prefix + "lastSync")
-            defaults.set(response.device.name, forKey: prefix + "hubName")
-            self.hub?.name = response.device.name
             lastSyncAt = date
-            lastSent = response.applied
-            lastReceived = received
-            Log.sync.info("home sync: sent \(response.applied.events)/\(response.applied.skips), received \(received.events)/\(received.skips)")
-            await forwardLikes(applied.likes)
-        } catch {
-            Log.sync.error("home sync failed: \(String(describing: Self.problem(error)))")
-            problem = Self.problem(error)
         }
+        lastSent = sent
+        lastReceived = received
+        unreachable = failed
+        problem = ok ? nil : firstProblem
+        peers = node.peers.peers
         busy = false
+        Log.sync.info("home sync with \(targets.count - failed.count)/\(targets.count): sent \(sent.events)/\(sent.skips), received \(received.events)/\(received.skips)")
+        await forwardLikes()
     }
 
     /// Likes from other devices also go to YouTube, so the liked-songs mirror keeps them.
-    private func forwardLikes(_ likes: [SyncLike]) async {
+    private func forwardLikes() async {
+        let likes = provider.takeLikes()
         guard !likes.isEmpty else { return }
         for like in likes {
             if like.liked {
@@ -167,17 +279,6 @@ final class HomeSyncStore: ObservableObject {
         }
         await LikeStore.shared.refresh()
     }
-
-    func unpair() {
-        for k in ["hubId", "hubName", "host", "port", "key", "hubCursor", "localCursor", "lastSync"] {
-            defaults.removeObject(forKey: prefix + k)
-        }
-        hub = nil
-        lastSyncAt = nil
-        lastSent = nil
-        lastReceived = nil
-        problem = nil
-    }
 }
 
 struct HomeSyncView: View {
@@ -185,79 +286,116 @@ struct HomeSyncView: View {
     @State private var link = ""
     @State private var code = ""
     @State private var inputError = false
-    @State private var confirmUnpair = false
 
     var body: some View {
         List {
             Section {
-                Text(String(localized: "Resona Desktop is the hub: plays, likes and your own playlists are synced through it with all paired devices. Everything stays in your home network and is encrypted."))
+                Text(String(localized: "Every device syncs with every other: plays, likes and your own playlists between this iPad, your phone and Resona Desktop. Everything stays in your home network and is encrypted. The iPad answers while Resona is open."))
                     .font(.subheadline)
             }
-            if let hub = store.hub {
-                Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(String(localized: "Paired with \(hub.name.isEmpty ? hub.host : hub.name)")).font(.headline)
-                        Text(String(localized: "Address: \(hub.host):\(String(hub.port))")).font(.caption).foregroundStyle(.secondary)
-                        if let last = store.lastSyncAt {
-                            Text(String(localized: "Last sync: \(last.formatted(date: .abbreviated, time: .shortened))"))
-                                .font(.caption).foregroundStyle(.secondary)
-                        } else {
-                            Text(String(localized: "Not synced yet")).font(.caption).foregroundStyle(.secondary)
+            Section(String(localized: "Paired devices")) {
+                if store.peers.isEmpty {
+                    Text(String(localized: "No device paired yet.")).font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(store.peers) { peer in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(peer.name).font(.subheadline)
+                            Text(subtitle(peer)).font(.caption).foregroundStyle(.secondary)
                         }
-                        if let sent = store.lastSent, let received = store.lastReceived {
-                            Text(String(localized: "Sent \(sent.events) plays, received \(received.events) plays, \(received.likes) likes, \(received.playlists) playlists"))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                        Spacer()
+                        Button(String(localized: "Remove"), role: .destructive) { store.unpair(peer.id) }
+                            .buttonStyle(.borderless)
+                            .disabled(store.busy)
                     }
-                    problemRow
+                }
+                if !store.peers.isEmpty {
                     Button(store.busy ? String(localized: "Syncing…") : String(localized: "Sync now")) {
                         Task { await store.syncNow() }
                     }
                     .disabled(store.busy)
                     .accessibilityIdentifier("homeSync.now")
-                    Button(String(localized: "Unpair"), role: .destructive) { confirmUnpair = true }
-                        .disabled(store.busy)
+                    if let sent = store.lastSent, let received = store.lastReceived {
+                        Text(String(localized: "Sent \(sent.events) plays, received \(received.events) plays, \(received.likes) likes, \(received.playlists) playlists"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
-            } else {
-                Section {
-                    Text(String(localized: "On the computer open Resona › Settings › Devices on your home network › Pair a device. Scan the QR code with the camera (opens Resona) or enter the address and the code here."))
-                        .font(.footnote).foregroundStyle(.secondary)
-                    TextField(String(localized: "Link or address (e.g. 192.168.1.20:47321)"), text: $link)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                        .accessibilityIdentifier("homeSync.link")
-                    if !link.trimmingCharacters(in: .whitespaces).hasPrefix("resona-sync:") {
-                        TextField(String(localized: "Pairing code"), text: $code)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("homeSync.code")
-                    }
-                    if inputError {
-                        Text(String(localized: "Enter the link, or the address and the 12-character code.")).foregroundStyle(.red).font(.footnote)
-                    }
-                    problemRow
-                    Button(String(localized: "Pair")) {
-                        guard let parsed = SyncPairingLink.parseInput(link, code: code) else {
-                            inputError = true
-                            return
+                problemRow
+            }
+            Section(String(localized: "Pair this device")) {
+                if let pairing = store.pairing {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let left = max(0, Int(pairing.expiresAt.timeIntervalSince(context.date)))
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let image = Self.qr(pairing.link) {
+                                Image(uiImage: image).interpolation(.none).resizable().frame(width: 220, height: 220)
+                            }
+                            Text(String(localized: "On the other device scan the QR code with the camera or enter address and code under Home network sync › Pair with a device."))
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Text(Self.chunked(pairing.code)).font(.system(size: 26, weight: .semibold, design: .monospaced)).textSelection(.enabled)
+                            Text(String(localized: "Address: \(pairing.address)")).font(.caption).foregroundStyle(.secondary)
+                            Text(String(localized: "Valid for \(left / 60):\(String(format: "%02d", left % 60)) min")).font(.caption).foregroundStyle(.secondary)
                         }
-                        inputError = false
-                        Task { await store.pair(parsed) }
                     }
-                    .disabled(store.busy)
-                    if store.busy { ProgressView() }
+                    Button(String(localized: "Cancel")) { store.cancelPairing() }
+                } else {
+                    Button(String(localized: "Show code")) { store.startPairing() }
+                        .accessibilityIdentifier("homeSync.showCode")
+                    if !store.listening {
+                        Text(String(localized: "Pairing needs Wi-Fi in your home network.")).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
+            }
+            Section(String(localized: "Pair with a device")) {
+                Text(String(localized: "On the other device choose “Pair this device” (Resona Desktop: Settings › Devices on your home network › Pair a device). Scan the QR code with the camera (opens Resona) or enter the address and the code here."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                TextField(String(localized: "Link or address (e.g. 192.168.1.20:47321)"), text: $link)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .accessibilityIdentifier("homeSync.link")
+                if !link.trimmingCharacters(in: .whitespaces).hasPrefix("resona-sync:") {
+                    TextField(String(localized: "Pairing code"), text: $code)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("homeSync.code")
+                }
+                if inputError {
+                    Text(String(localized: "Enter the link, or the address and the 12-character code.")).foregroundStyle(.red).font(.footnote)
+                }
+                Button(String(localized: "Pair")) {
+                    guard let parsed = HSPairingLink.parseInput(link, code: code) else {
+                        inputError = true
+                        return
+                    }
+                    inputError = false
+                    Task {
+                        await store.pair(parsed)
+                        if store.problem == nil {
+                            link = ""
+                            code = ""
+                        }
+                    }
+                }
+                .disabled(store.busy)
+                if store.busy { ProgressView() }
             }
         }
         .navigationTitle(String(localized: "Home network sync"))
         .onAppear(perform: takePending)
         .onChange(of: store.pendingLink) { _, _ in takePending() }
-        .confirmationDialog(String(localized: "This device will no longer sync. Nothing is deleted."), isPresented: $confirmUnpair,
-                            titleVisibility: .visible) {
-            Button(String(localized: "Unpair"), role: .destructive) { store.unpair() }
-            Button(String(localized: "Cancel"), role: .cancel) {}
+    }
+
+    private func subtitle(_ peer: HSPeer) -> String {
+        var parts: [String] = []
+        if let last = peer.lastSync {
+            let date = Date(timeIntervalSince1970: TimeInterval(last) / 1000)
+            parts.append(String(localized: "Last sync: \(date.formatted(date: .abbreviated, time: .shortened))"))
+        } else {
+            parts.append(String(localized: "Not synced yet"))
         }
+        if store.unreachable.contains(peer.id) { parts.append(String(localized: "not reachable")) }
+        return parts.joined(separator: " · ")
     }
 
     private func takePending() {
@@ -273,18 +411,35 @@ struct HomeSyncView: View {
         }
     }
 
+    static func chunked(_ code: String) -> String {
+        stride(from: 0, to: code.count, by: 4).map { i -> String in
+            let start = code.index(code.startIndex, offsetBy: i)
+            return String(code[start..<(code.index(start, offsetBy: 4, limitedBy: code.endIndex) ?? code.endIndex)])
+        }.joined(separator: "-")
+    }
+
+    static func qr(_ text: String) -> UIImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
+              let cg = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+
     static func text(_ problem: HomeSyncStore.Problem) -> String {
         switch problem {
-        case .unreachable: return String(localized: "The computer is not reachable. Is Resona running there and are both devices in the same network?")
-        case .badKey: return String(localized: "The code is wrong or expired. Start pairing again on the computer.")
-        case .rejected: return String(localized: "The computer rejected the request.")
+        case .unreachable: return String(localized: "The device is not reachable. Is Resona open there and are both devices in the same network?")
+        case .badKey: return String(localized: "The code is wrong or expired. Show a new code on the other device.")
+        case .rejected: return String(localized: "The device rejected the request.")
         case .protocolError: return String(localized: "The answer could not be read. Update Resona on both devices.")
+        case .input: return String(localized: "Enter the link, or the address and the 12-character code.")
         case .other: return String(localized: "Sync failed.")
         }
     }
 }
 
-/// Opens the sync screen for a scanned pairing link and syncs when the app becomes active.
+/// Opens the sync screen for a scanned pairing link; starts/stops answering with the app.
 struct HomeSyncLinkHandler: ViewModifier {
     @ObservedObject private var store = HomeSyncStore.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -292,8 +447,13 @@ struct HomeSyncLinkHandler: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onOpenURL { store.handle(url: $0) }
+            .onAppear { store.onActive() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { store.syncIfDue() }
+                switch phase {
+                case .active: store.onActive()
+                case .background: store.onBackground()
+                default: break
+                }
             }
             .sheet(isPresented: $store.showSheet) {
                 NavigationStack {
