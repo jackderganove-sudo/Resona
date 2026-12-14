@@ -68,7 +68,7 @@ fun MiniPlayer(model: AppModel) {
 }
 
 @Composable
-fun SettingsScreen(model: AppModel, mprisActive: Boolean) {
+fun SettingsScreen(model: AppModel, mprisActive: Boolean, hub: dev.jackderganove.resona.desktop.sync.SyncHub?) {
     val s = model.strings
     LazyColumn(contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp), modifier = Modifier.fillMaxSize()) {
         item { SectionTitle(s.settings) }
@@ -92,6 +92,7 @@ fun SettingsScreen(model: AppModel, mprisActive: Boolean) {
                 trailingContent = { Switch(checked = model.miniOnTop, onCheckedChange = model::changeMiniOnTop) },
             )
         }
+        item { SyncSection(model, hub) }
         item { SectionTitle(s.about, Modifier.padding(top = 16.dp)) }
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

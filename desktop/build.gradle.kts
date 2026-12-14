@@ -19,6 +19,9 @@ val desktopVersion: String = (findProperty("resona.desktop.version") as String?)
 dependencies {
     implementation(project(":core"))
     implementation(project(":history"))
+    implementation(project(":sync"))
+    implementation(libs.jmdns)
+    implementation(libs.zxing.core)
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
@@ -56,7 +59,7 @@ compose.desktop {
             packageVersion = desktopVersion
             description = "Resona – YouTube Music, SoundCloud and Mixcloud player"
             vendor = "Resona"
-            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.dynalink", "jdk.security.auth", "jdk.unsupported")
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.dynalink", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported")
             linux {
                 shortcut = true
                 menuGroup = "AudioVideo"

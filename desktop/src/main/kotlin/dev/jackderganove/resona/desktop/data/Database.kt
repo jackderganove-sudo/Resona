@@ -8,6 +8,7 @@ import java.sql.ResultSet
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import dev.jackderganove.resona.sync.SyncIds
 import java.util.UUID
 
 /**
@@ -78,6 +79,66 @@ class Database(file: File) : AutoCloseable {
                 conn.autoCommit = true
             }
         }
+        if (userVersion() < 2) {
+            // Round 19 point 3: home network sync (paired devices, like/playlist sync state).
+            conn.autoCommit = false
+            try {
+                exec(
+                    """CREATE TABLE IF NOT EXISTS sync_peer (
+                        device_id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, platform TEXT NOT NULL,
+                        key BLOB NOT NULL, paired_at INTEGER NOT NULL, last_sync INTEGER)""",
+                )
+                exec("CREATE TABLE IF NOT EXISTS sync_like (song_id TEXT PRIMARY KEY NOT NULL, liked INTEGER NOT NULL, changed_at INTEGER NOT NULL)")
+                exec(
+                    """CREATE TABLE IF NOT EXISTS sync_playlist (
+                        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, song_ids TEXT NOT NULL,
+                        changed_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)""",
+                )
+                exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
+                exec("PRAGMA user_version = 2")
+                conn.commit()
+            } catch (t: Throwable) {
+                conn.rollback()
+                throw t
+            } finally {
+                conn.autoCommit = true
+            }
+        }
+    }
+
+    /** Runs [block] in one transaction (nested calls join the outer one). */
+    @Synchronized
+    fun <T> transaction(block: () -> T): T {
+        if (!conn.autoCommit) return block()
+        conn.autoCommit = false
+        try {
+            val r = block()
+            conn.commit()
+            return r
+        } catch (t: Throwable) {
+            conn.rollback()
+            throw t
+        } finally {
+            conn.autoCommit = true
+        }
+    }
+
+    internal val connection: Connection get() = conn
+
+    @Synchronized
+    fun meta(key: String): String? =
+        conn.prepareStatement("SELECT value FROM meta WHERE key = ?").use { st ->
+            st.setString(1, key)
+            st.executeQuery().use { if (it.next()) it.getString(1) else null }
+        }
+
+    @Synchronized
+    fun setMeta(key: String, value: String) {
+        conn.prepareStatement("INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").use { st ->
+            st.setString(1, key)
+            st.setString(2, value)
+            st.executeUpdate()
+        }
     }
 
     @Synchronized
@@ -104,9 +165,9 @@ class Database(file: File) : AutoCloseable {
     @Synchronized
     fun insertEvent(t: Track, timestampMs: Long, playedMs: Long, durationMs: Long?, skipped: Boolean, device: String? = null): String {
         upsertSong(t)
-        val uid = UUID.randomUUID().toString()
+        val uid = SyncIds.eventUid(t.id, timestampMs, playedMs)
         conn.prepareStatement(
-            "INSERT INTO event(uid, song_id, timestamp, play_time, duration_ms, source, skipped, device) VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO event(uid, song_id, timestamp, play_time, duration_ms, source, skipped, device) VALUES(?,?,?,?,?,?,?,?)",
         ).use { st ->
             st.setString(1, uid)
             st.setString(2, t.id)
@@ -124,9 +185,9 @@ class Database(file: File) : AutoCloseable {
     @Synchronized
     fun insertSkip(t: Track, timestampMs: Long, playedMs: Long, durationMs: Long?, device: String? = null): String {
         upsertSong(t)
-        val uid = UUID.randomUUID().toString()
+        val uid = SyncIds.skipUid(t.id, timestampMs, playedMs)
         conn.prepareStatement(
-            "INSERT INTO listen_skip(uid, song_id, timestamp, play_time, duration_ms, source, device) VALUES(?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO listen_skip(uid, song_id, timestamp, play_time, duration_ms, source, device) VALUES(?,?,?,?,?,?,?)",
         ).use { st ->
             st.setString(1, uid)
             st.setString(2, t.id)
@@ -235,8 +296,7 @@ class Database(file: File) : AutoCloseable {
     @Synchronized
     fun createPlaylist(name: String, tracks: List<Track>, now: Long = System.currentTimeMillis()): String {
         val id = UUID.randomUUID().toString()
-        conn.autoCommit = false
-        try {
+        transaction {
             tracks.forEach { upsertSong(it, now) }
             conn.prepareStatement("INSERT INTO playlist(id, name, created_at, updated_at) VALUES(?,?,?,?)").use { st ->
                 st.setString(1, id)
@@ -254,12 +314,6 @@ class Database(file: File) : AutoCloseable {
                 }
                 st.executeBatch()
             }
-            conn.commit()
-        } catch (t: Throwable) {
-            conn.rollback()
-            throw t
-        } finally {
-            conn.autoCommit = true
         }
         return id
     }

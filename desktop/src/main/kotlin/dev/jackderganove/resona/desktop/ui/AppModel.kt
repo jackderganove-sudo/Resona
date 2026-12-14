@@ -52,6 +52,7 @@ class AppModel(
 ) {
     var windowVisible by mutableStateOf(true)
     var mprisActive by mutableStateOf(false)
+    var syncHub: dev.jackderganove.resona.desktop.sync.SyncHub? = null
     var miniPlayer by mutableStateOf(false)
     var closeToTray by mutableStateOf(settings.closeToTray && traySupported)
         private set

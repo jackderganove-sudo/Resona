@@ -19,6 +19,8 @@ composeMultiplatform = "1.13.0"
 jna = "5.19.1"
 sqliteJdbc = "3.55.0.0"
 dbusJava = "5.2.2"
+jmdns = "3.6.5"
+zxing = "3.5.4"
 guava = "33.7.2-jre"
 coroutines = "1.11.0"
 materialiconsextended = "1.7.8"
@@ -90,6 +92,8 @@ coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
+jmdns = { module = "org.jmdns:jmdns", version.ref = "jmdns" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 dbus-java-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "dbusJava" }
 dbus-java-transport-native-unixsocket = { module = "com.github.hypfvieh:dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }

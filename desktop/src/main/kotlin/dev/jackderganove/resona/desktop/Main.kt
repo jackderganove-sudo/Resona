@@ -52,6 +52,7 @@ import dev.jackderganove.resona.desktop.data.Paths
 import dev.jackderganove.resona.desktop.data.Settings
 import dev.jackderganove.resona.desktop.player.PlayerController
 import dev.jackderganove.resona.desktop.player.UriTracks
+import dev.jackderganove.resona.desktop.sync.SyncHub
 import dev.jackderganove.resona.desktop.system.Mpris
 import dev.jackderganove.resona.desktop.system.MprisTarget
 import dev.jackderganove.resona.desktop.ui.AppModel
@@ -132,7 +133,15 @@ fun main(args: Array<String>) {
         val tray = remember { isTraySupported }
         val player = remember { PlayerController(db, scope, "desktop:$device", settings) }
         val model = remember { AppModel(db, player, strings, scope, settings, tray).also { it.mprisActive = mpris != null } }
+        val hub =
+            remember {
+                SyncHub(db) { SwingUtilities.invokeLater { model.refreshHome(); model.refreshLibrary() } }.also {
+                    it.start()
+                    model.syncHub = it
+                }
+            }
         val quit = {
+            hub.close()
             player.shutdown()
             mpris?.close()
             db.close()
