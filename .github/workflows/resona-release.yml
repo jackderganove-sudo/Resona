@@ -11,6 +11,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+      # Resona Desktop has its own workflow and releases (desktop-v*)
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
 concurrency:
