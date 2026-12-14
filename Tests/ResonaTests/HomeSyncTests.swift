@@ -69,6 +69,58 @@ final class HomeSyncTests: XCTestCase {
         XCTAssertNil(HSPairingLink.parseInput("192.168.1.20", code: ""))
     }
 
+    /// Same vectors as SyncConflictVectorTest.kt: concurrent edits are merged identically.
+    func testConcurrentPlaylistMergeVectors() {
+        let l = HSPlaylist(id: "P", name: "Abendrunde", songIds: ["S1", "S2", "S3"], changedAt: 200)
+        let r = HSPlaylist(id: "P", name: "Abendrunde", songIds: ["S4", "S1", "S2"], changedAt: 210)
+        let res = HSMerge.resolvePlaylists(local: ["P": l], remote: [r], since: 100)
+        XCTAssertEqual(res.apply, [HSPlaylist(id: "P", name: "Abendrunde", songIds: ["S4", "S1", "S2", "S3"], changedAt: 211)])
+        XCTAssertEqual(res.conflicts, [HSConflict(kind: "playlist", id: "P", name: "Abendrunde", resolution: "merged")])
+        // symmetric: the other device ends up with the same playlist
+        XCTAssertEqual(HSMerge.resolvePlaylists(local: ["P": r], remote: [l], since: 100).apply, res.apply)
+        // not concurrent (local unchanged since the last sync): plain last-writer-wins
+        XCTAssertEqual(HSMerge.resolvePlaylists(local: ["P": l], remote: [r], since: 205).apply, [r])
+        // delete against edit: the playlist stays with the edit
+        let deleted = HSPlaylist(id: "P", name: "Abendrunde", songIds: ["S1"], changedAt: 220, deleted: true)
+        let kept = HSMerge.resolvePlaylists(local: ["P": deleted], remote: [r], since: 100)
+        XCTAssertEqual(kept.apply, [HSPlaylist(id: "P", name: "Abendrunde", songIds: ["S4", "S1", "S2"], changedAt: 221)])
+        XCTAssertEqual(kept.conflicts.map(\.resolution), ["kept"])
+        // delete without a concurrent edit is transferred
+        XCTAssertEqual(HSMerge.resolvePlaylists(local: ["P": l], remote: [deleted], since: 205).apply, [deleted])
+        // like conflict is logged where the own change lost
+        let likes = HSMerge.resolveLikes(local: ["S": HSLike(songId: "S", liked: false, changedAt: 150)],
+                                         remote: [HSLike(songId: "S", liked: true, changedAt: 160)], since: 100)
+        XCTAssertEqual(likes.apply.count, 1)
+        XCTAssertEqual(likes.conflicts.map(\.resolution), ["liked"])
+        XCTAssertTrue(HSMerge.resolveLikes(local: ["S": HSLike(songId: "S", liked: true, changedAt: 160)],
+                                           remote: [HSLike(songId: "S", liked: false, changedAt: 150)], since: 100).conflicts.isEmpty)
+    }
+
+    func testHomeNetworkOnly() throws {
+        for h in ["10.0.0.2", "172.16.5.1", "192.168.178.20", "169.254.1.1", "127.0.0.1", "fd12::1", "fe80::1%en0", "::1", "::ffff:192.168.1.4", "[fd00::5]"] {
+            XCTAssertTrue(HSNet.isLocal(h), h)
+        }
+        for h in ["100.100.1.1", "1.1.1.1", "8.8.8.8", "2001:4860::8888", "::ffff:8.8.8.8", "example.org", "300.1.1.1"] {
+            XCTAssertFalse(HSNet.isLocal(h), h)
+        }
+        XCTAssertTrue(HSNet.isLocalTarget("esprimo.local"))
+        XCTAssertFalse(HSNet.isLocalTarget("example.org"))
+        // older devices send counts without "conflicts"
+        let counts = try HSProtocol.decode(HSCounts.self, from: Data(#"{"events":1,"skips":0,"likes":2,"playlists":0}"#.utf8))
+        XCTAssertEqual(counts, HSCounts(events: 1, likes: 2))
+    }
+
+    func testLogKeepsNewestFirst() {
+        let defaults = UserDefaults(suiteName: "hs-log-test-\(UUID().uuidString)")!
+        let log = HSLog(defaults: defaults, key: "log")
+        log.add(peer: "Pixel", kind: "sync", detail: "1|0|0|2|0|0", time: 1)
+        log.addConflicts(peer: "Pixel", [HSConflict(kind: "playlist", id: "P", name: "Abendrunde", resolution: "merged")])
+        XCTAssertEqual(log.rows.map(\.kind), ["conflict", "sync"])
+        XCTAssertEqual(log.rows.first?.detail, "playlist|merged|P|Abendrunde")
+        log.clear()
+        XCTAssertTrue(log.rows.isEmpty)
+    }
+
     func testMergeRules() {
         let local = ["S": HSLike(songId: "S", liked: true, changedAt: 10)]
         XCTAssertTrue(HSMerge.winningLikes(local: local, remote: [HSLike(songId: "S", liked: false, changedAt: 9)]).isEmpty)

@@ -69,6 +69,9 @@ final class HomeSyncStore: ObservableObject {
     @Published private(set) var lastReceived: HSCounts?
     @Published private(set) var problem: Problem?
     @Published private(set) var unreachable: Set<String> = []
+    /// Switch: off = no listener (no open port), no automatic sync.
+    @Published private(set) var enabled = false
+    @Published private(set) var log: [HSLogRow] = []
     /// Pairing link from a scanned QR code (onOpenURL); the view fills it in.
     @Published var pendingLink: String?
     @Published var showSheet = false
@@ -99,10 +102,13 @@ final class HomeSyncStore: ObservableObject {
         let last = defaults.double(forKey: prefix + "lastSync")
         lastSyncAt = last > 0 ? Date(timeIntervalSince1970: last) : nil
         peers = node.peers.peers
+        enabled = defaults.object(forKey: prefix + "enabled") as? Bool ?? !node.peers.peers.isEmpty
+        log = HSLog.shared.rows
         node.onChange = { [weak self] what in
             Task { @MainActor in
                 guard let self else { return }
                 self.peers = self.node.peers.peers
+                self.log = HSLog.shared.rows
                 if self.node.pairing == nil { self.pairing = nil }
                 if what == "synced" { await self.forwardLikes() }
             }
@@ -127,8 +133,33 @@ final class HomeSyncStore: ObservableObject {
         showSheet = true
     }
 
-    /// App became active: answer syncs, then sync if due.
+    private var active = false
+
+    /// Newest successful round in either direction.
+    var lastSyncAny: Date? {
+        let peerMax = peers.compactMap(\.lastSync).max().map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
+        return [peerMax, lastSyncAt].compactMap { $0 }.max()
+    }
+
+    func setEnabled(_ on: Bool) {
+        defaults.set(on, forKey: prefix + "enabled")
+        enabled = on
+        if on {
+            if active { onActive() }
+        } else {
+            stopServer()
+        }
+    }
+
+    func clearLog() {
+        HSLog.shared.clear()
+        log = []
+    }
+
+    /// App became active: answer syncs (when the switch is on), then sync if due.
     func onActive() {
+        active = true
+        guard enabled else { return }
         if server != nil {
             syncIfDue()
             return
@@ -153,6 +184,11 @@ final class HomeSyncStore: ObservableObject {
     }
 
     func onBackground() {
+        active = false
+        stopServer()
+    }
+
+    private func stopServer() {
         server?.stop()
         server = nil
         portBox.port = 0
@@ -200,6 +236,7 @@ final class HomeSyncStore: ObservableObject {
 
     func pair(_ link: HSPairingLink) async {
         guard !busy else { return }
+        if !enabled { setEnabled(true) }
         busy = true
         problem = nil
         do {
@@ -239,6 +276,8 @@ final class HomeSyncStore: ObservableObject {
         for peer in targets {
             do {
                 let o = try await node.syncWith(peer)
+                HSLog.shared.add(peer: o.peer.name, kind: "sync",
+                                 detail: "\(o.sent.events + o.sent.skips)|\(o.sent.likes)|\(o.sent.playlists)|\(o.received.events + o.received.skips)|\(o.received.likes)|\(o.received.playlists)")
                 sent.events += o.sent.events
                 sent.skips += o.sent.skips
                 received.events += o.received.events
@@ -248,6 +287,15 @@ final class HomeSyncStore: ObservableObject {
             } catch {
                 failed.insert(peer.id)
                 firstProblem = firstProblem ?? Self.problem(error)
+                let kind: String
+                switch error as? HSClientError {
+                case .unreachable: kind = "UNREACHABLE"
+                case .badKey: kind = "BAD_KEY"
+                case .rejected: kind = "REJECTED"
+                case .protocolError: kind = "PROTOCOL"
+                case nil: kind = "OTHER"
+                }
+                HSLog.shared.add(peer: peer.name, kind: "error", detail: kind)
             }
         }
         let ok = failed.count < targets.count
@@ -261,6 +309,7 @@ final class HomeSyncStore: ObservableObject {
         unreachable = failed
         problem = ok ? nil : firstProblem
         peers = node.peers.peers
+        log = HSLog.shared.rows
         busy = false
         Log.sync.info("home sync with \(targets.count - failed.count)/\(targets.count): sent \(sent.events)/\(sent.skips), received \(received.events)/\(received.skips)")
         await forwardLikes()
@@ -292,6 +341,21 @@ struct HomeSyncView: View {
             Section {
                 Text(String(localized: "Every device syncs with every other: plays, likes and your own playlists between this iPad, your phone and Resona Desktop. Everything stays in your home network and is encrypted. The iPad answers while Resona is open."))
                     .font(.subheadline)
+            }
+            Section {
+                Toggle(isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Home network sync"))
+                        if let last = store.lastSyncAny {
+                            Text(String(localized: "Last synced: \(last.formatted(date: .abbreviated, time: .shortened))"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text(String(localized: "Not synced yet")).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(String(localized: "Off: no open port, no automatic sync.")).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("homeSync.enabled")
             }
             Section(String(localized: "Paired devices")) {
                 if store.peers.isEmpty {
@@ -380,10 +444,62 @@ struct HomeSyncView: View {
                 .disabled(store.busy)
                 if store.busy { ProgressView() }
             }
+            Section {
+                if store.log.isEmpty {
+                    Text(String(localized: "No entries yet.")).font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(store.log.prefix(50)) { row in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Date(timeIntervalSince1970: TimeInterval(row.time) / 1000).formatted(date: .abbreviated, time: .shortened) + " · " + row.peer)
+                            .font(.caption2).foregroundStyle(.secondary)
+                        Text(Self.logText(row)).font(.caption)
+                            .foregroundStyle(row.kind == "conflict" ? Color.orange : row.kind == "error" ? Color.red : Color.primary)
+                    }
+                }
+                if !store.log.isEmpty {
+                    Button(String(localized: "Clear log"), role: .destructive) { store.clearLog() }
+                }
+            } header: {
+                Text(String(localized: "Log"))
+            }
         }
         .navigationTitle(String(localized: "Home network sync"))
         .onAppear(perform: takePending)
         .onChange(of: store.pendingLink) { _, _ in takePending() }
+    }
+
+    static func logText(_ row: HSLogRow) -> String {
+        let parts = row.detail.components(separatedBy: "|")
+        switch row.kind {
+        case "sync":
+            let sent = parts.prefix(3).compactMap { Int($0) }.reduce(0, +)
+            let received = parts.dropFirst(3).compactMap { Int($0) }.reduce(0, +)
+            return String(localized: "Synced: \(sent) sent, \(received) received")
+        case "error":
+            switch row.detail {
+            case "UNREACHABLE": return String(localized: "Not reachable")
+            case "BAD_KEY", "REJECTED": return String(localized: "Rejected (pair the device again)")
+            default: return String(localized: "Failed")
+            }
+        case "conflict":
+            let kind = parts.first ?? ""
+            let resolution = parts.count > 1 ? parts[1] : ""
+            let name = kind == "like" ? songTitle(parts.count > 2 ? parts[2] : "") : parts.dropFirst(3).joined(separator: "|")
+            if kind == "playlist" && resolution == "kept" {
+                return String(localized: "Conflict “\(name)”: deleted on one device, changed on the other – playlist kept")
+            }
+            if kind == "playlist" { return String(localized: "Conflict “\(name)”: changed on both devices – merged, all songs kept") }
+            if resolution == "liked" { return String(localized: "Conflict for “\(name)”: liked and unliked at once – newer change (like) wins") }
+            return String(localized: "Conflict for “\(name)”: liked and unliked at once – newer change (unlike) wins")
+        default:
+            return row.detail
+        }
+    }
+
+    private static func songTitle(_ id: String) -> String {
+        (try? DatabaseService.shared.dbPool.read { db in
+            try String.fetchOne(db, sql: "SELECT title FROM song WHERE id = ?", arguments: [id])
+        }) ?? id
     }
 
     private func subtitle(_ peer: HSPeer) -> String {

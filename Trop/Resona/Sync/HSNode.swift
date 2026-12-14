@@ -144,6 +144,8 @@ final class HSNode: @unchecked Sendable {
 
     /// Answers one request; returns HTTP status and body.
     func serve(path: String, body: Data, remoteHost: String?) -> (Int, Data) {
+        // Home network only: requests from public addresses are refused before anything else.
+        if let remoteHost, !HSNet.isLocal(remoteHost) { return (403, Data("not local".utf8)) }
         if path == HSProtocol.pathInfo { return (200, (try? HSProtocol.encode(device)) ?? Data()) }
         guard path == HSProtocol.pathHello || path == HSProtocol.pathSync else { return (404, Data()) }
         guard let env = try? HSProtocol.decode(HSEnvelope.self, from: body) else { return (400, Data("bad envelope".utf8)) }
@@ -179,11 +181,12 @@ final class HSNode: @unchecked Sendable {
             guard request.device.id == env.device, var peer = peers.peer(env.device) else { return (401, Data("not paired".utf8)) }
             storeLock.lock()
             defer { storeLock.unlock() }
-            let response = try provider.write { store in try HSEngine.handle(store, request: request, device: me, now: now) }
+            let since = peer.lastSync ?? 0
+            let response = try provider.write { store in try HSEngine.handle(store, request: request, device: me, now: now, since: since) }
             peer.name = request.device.name
             peer.host = remoteHost ?? peer.host
             peer.port = request.device.port ?? peer.port
-            peer.lastSync = now
+            peer.lastSync = Self.nowMs()
             peers.save(peer)
             onChange?("synced")
             return (200, try seal(key: key, path: path, value: response))
@@ -199,6 +202,7 @@ final class HSNode: @unchecked Sendable {
     // MARK: client side
 
     func pair(_ link: HSPairingLink) async throws -> HSPeer {
+        guard HSNet.isLocalTarget(link.host) else { throw HSClientError.rejected(403) }
         var hubId = link.hubId
         if hubId.isEmpty { hubId = try await HSClient.info(host: link.host, port: link.port).id }
         let code = link.code
@@ -215,6 +219,7 @@ final class HSNode: @unchecked Sendable {
 
     func syncWith(_ peer: HSPeer) async throws -> Outcome {
         guard let host = peer.host else { throw HSClientError.unreachable }
+        guard HSNet.isLocalTarget(host) else { throw HSClientError.rejected(403) }
         let me = device
         let now = Self.nowMs()
         let (bundle, newLocal) = try locked {
@@ -225,11 +230,15 @@ final class HSNode: @unchecked Sendable {
         }
         let client = HSClient(host: host, port: peer.port ?? HSProtocol.defaultPort, key: peer.key, deviceId: me.id)
         let response = try await client.sync(HSRequest(device: me, since: peer.theirCursor, bundle: bundle))
-        let received = try locked { try provider.write { store in try HSEngine.apply(store, bundle: response.bundle) } }
+        let since = peer.lastSync ?? 0
+        let received = try locked {
+            try provider.write { store in try HSEngine.apply(store, bundle: response.bundle, since: since, peer: response.device.name) }
+        }
         var updated = peers.peer(peer.id) ?? peer
         updated.name = response.device.name
         updated.platform = response.device.platform
-        updated.lastSync = now
+        // end of the round: what the peer stamped during it is not "newer"
+        updated.lastSync = max(now, Self.nowMs())
         updated.theirCursor = response.cursor
         updated.myCursor = newLocal
         peers.save(updated)

@@ -201,6 +201,34 @@ struct HSCounts: Codable, Equatable, Sendable {
     var skips = 0
     var likes = 0
     var playlists = 0
+    /// Concurrent changes that were merged (round 19 completion; missing from older versions).
+    var conflicts = 0
+
+    init(events: Int = 0, skips: Int = 0, likes: Int = 0, playlists: Int = 0, conflicts: Int = 0) {
+        self.events = events
+        self.skips = skips
+        self.likes = likes
+        self.playlists = playlists
+        self.conflicts = conflicts
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        events = try c.decodeIfPresent(Int.self, forKey: .events) ?? 0
+        skips = try c.decodeIfPresent(Int.self, forKey: .skips) ?? 0
+        likes = try c.decodeIfPresent(Int.self, forKey: .likes) ?? 0
+        playlists = try c.decodeIfPresent(Int.self, forKey: .playlists) ?? 0
+        conflicts = try c.decodeIfPresent(Int.self, forKey: .conflicts) ?? 0
+    }
+}
+
+/// One concurrent change for the conflict log (twin of SyncConflict in Kotlin). kind "playlist"
+/// or "like"; resolution "merged", "kept", "liked" or "unliked".
+struct HSConflict: Codable, Equatable, Sendable {
+    var kind: String
+    var id: String
+    var name: String
+    var resolution: String
 }
 
 struct HSResponse: Codable, Equatable, Sendable {
@@ -387,6 +415,83 @@ enum HSMerge {
         remote.filter { playlistWins(remote: $0, local: local[$0.id]) }
     }
 
+    // MARK: concurrent changes (round 19 completion, identical to SyncMerge.kt)
+    //
+    // `since` = when this device last synced with the peer. A playlist both sides changed after
+    // that is merged instead of last-writer-wins: songs of both kept, deleted only if both
+    // deleted; symmetric and stamped max+1, so both sides converge.
+
+    private static func content(_ p: HSPlaylist) -> HSPlaylist {
+        HSPlaylist(id: p.id, name: p.deleted ? "" : p.name, songIds: p.deleted ? [] : p.songIds, changedAt: 0, deleted: p.deleted)
+    }
+
+    private static func newerFirst(_ a: HSPlaylist, _ b: HSPlaylist) -> (HSPlaylist, HSPlaylist) {
+        if a.changedAt > b.changedAt { return (a, b) }
+        if a.changedAt < b.changedAt { return (b, a) }
+        // tie: larger key first (UTF-16 like Kotlin); equal keys keep a
+        return Array(tieKey(a).utf16).lexicographicallyPrecedes(Array(tieKey(b).utf16)) ? (b, a) : (a, b)
+    }
+
+    static func mergePlaylist(_ a: HSPlaylist, _ b: HSPlaylist) -> HSPlaylist {
+        let (newer, older) = newerFirst(a, b)
+        let stamp = max(a.changedAt, b.changedAt) + 1
+        if newer.deleted && older.deleted {
+            var t = newer
+            t.changedAt = stamp
+            return t
+        }
+        let base = newer.deleted ? older : newer
+        let other = newer.deleted ? newer : older
+        var songs = base.songIds
+        var seen = Set(songs)
+        if !other.deleted {
+            for id in other.songIds where seen.insert(id).inserted { songs.append(id) }
+        }
+        return HSPlaylist(id: base.id, name: base.name, songIds: songs, changedAt: stamp, deleted: false)
+    }
+
+    static func resolvePlaylists(local: [String: HSPlaylist], remote: [HSPlaylist], since: Int64) -> (apply: [HSPlaylist], conflicts: [HSConflict]) {
+        var apply: [HSPlaylist] = []
+        var conflicts: [HSConflict] = []
+        for r in remote {
+            guard let l = local[r.id], content(l) != content(r), l.changedAt > since, r.changedAt > since else {
+                if playlistWins(remote: r, local: local[r.id]) { apply.append(r) }
+                continue
+            }
+            let m = mergePlaylist(l, r)
+            let remoteWins = playlistWins(remote: r, local: l)
+            let lww = remoteWins ? r : l
+            if content(m) == content(lww) {
+                if remoteWins { apply.append(r) }
+            } else {
+                apply.append(m)
+                conflicts.append(HSConflict(kind: "playlist", id: m.id, name: m.name, resolution: (l.deleted || r.deleted) ? "kept" : "merged"))
+            }
+        }
+        return (apply, conflicts)
+    }
+
+    /// Likes stay last-writer-wins; a like/unlike on both sides since `since` is logged where it lost.
+    static func resolveLikes(local: [String: HSLike], remote: [HSLike], since: Int64) -> (apply: [HSLike], conflicts: [HSConflict]) {
+        let apply = winningLikes(local: local, remote: remote)
+        var best: [String: HSLike] = [:]
+        var order: [String] = []
+        for like in remote {
+            if let b = best[like.songId] {
+                if (like.changedAt, like.liked ? 1 : 0) > (b.changedAt, b.liked ? 1 : 0) { best[like.songId] = like }
+            } else {
+                best[like.songId] = like
+                order.append(like.songId)
+            }
+        }
+        let conflicts: [HSConflict] = order.compactMap { id in
+            guard let r = best[id], let l = local[id], l.liked != r.liked, l.changedAt > since, r.changedAt > since,
+                  likeWins(remote: r, local: l) else { return nil }
+            return HSConflict(kind: "like", id: id, name: id, resolution: r.liked ? "liked" : "unliked")
+        }
+        return (apply, conflicts)
+    }
+
     /// Newly liked songs get their like time (or now); songs no longer liked get an "unliked" entry.
     static func trackLikes(stored: [String: HSLike], currentLiked: [String: Int64?], now: Int64) -> [String: HSLike] {
         var out = stored
@@ -439,6 +544,78 @@ protocol HSStore {
     func addSkips(_ skips: [HSSkip]) throws -> Int
     func applyLikes(_ likes: [HSLike]) throws
     func applyPlaylists(_ playlists: [HSPlaylist]) throws
+    /// Concurrent changes merged in a round with `peer` (device name), for the conflict log.
+    func logConflicts(peer: String, conflicts: [HSConflict]) throws
+}
+
+extension HSStore {
+    func logConflicts(peer: String, conflicts: [HSConflict]) throws {}
+}
+
+/// Home network only (twin of SyncNet.kt): loopback, private, link-local, IPv6 ULA; literals only.
+enum HSNet {
+    static func isLocal(_ host: String) -> Bool {
+        var h = host.trimmingCharacters(in: .whitespaces)
+        if h.hasPrefix("[") { h.removeFirst() }
+        if h.hasSuffix("]") { h.removeLast() }
+        h = h.components(separatedBy: "%").first ?? h
+        if let v4 = ipv4(h) { return isLocalV4(v4) }
+        guard let v6 = ipv6(h) else { return false }
+        if v6 == [UInt8](repeating: 0, count: 15) + [1] { return true } // ::1
+        if v6[0] & 0xfe == 0xfc { return true } // fc00::/7
+        if v6[0] == 0xfe && v6[1] & 0xc0 == 0x80 { return true } // fe80::/10
+        if v6[0] == 0xfe && v6[1] & 0xc0 == 0xc0 { return true } // fec0::/10 (site-local, like Java)
+        if v6[0..<10].allSatisfy({ $0 == 0 }) && v6[10] == 0xff && v6[11] == 0xff { return isLocalV4(Array(v6[12..<16])) }
+        return false
+    }
+
+    /// Client side: literal addresses must be local; names only as mDNS (.local) or single labels.
+    static func isLocalTarget(_ host: String) -> Bool {
+        let h = host.trimmingCharacters(in: .whitespaces).lowercased()
+        if ipv4(h) != nil || h.contains(":") { return isLocal(h) }
+        return h.hasSuffix(".local") || !h.contains(".")
+    }
+
+    private static func isLocalV4(_ a: [UInt8]) -> Bool {
+        a[0] == 127 || a[0] == 10 || (a[0] == 172 && a[1] & 0xf0 == 16) || (a[0] == 192 && a[1] == 168) || (a[0] == 169 && a[1] == 254)
+    }
+
+    private static func ipv4(_ s: String) -> [UInt8]? {
+        let parts = s.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else { return nil }
+        let bytes = parts.compactMap { p -> UInt8? in p.allSatisfy(\.isNumber) ? UInt8(p) : nil }
+        return bytes.count == 4 ? bytes : nil
+    }
+
+    private static func ipv6(_ s: String) -> [UInt8]? {
+        guard s.contains(":") else { return nil }
+        var text = s
+        // embedded IPv4 at the end (::ffff:192.168.1.4) → two hex groups
+        if let lastColon = text.lastIndex(of: ":") {
+            let last = String(text[text.index(after: lastColon)...])
+            if last.contains(".") {
+                guard let v4 = ipv4(last) else { return nil }
+                text = String(text[...lastColon]) + String(format: "%x:%x", Int(v4[0]) << 8 | Int(v4[1]), Int(v4[2]) << 8 | Int(v4[3]))
+            }
+        }
+        let halves = text.components(separatedBy: "::")
+        guard halves.count <= 2 else { return nil }
+        func groups(_ part: String) -> [UInt16]? {
+            if part.isEmpty { return [] }
+            let g = part.split(separator: ":", omittingEmptySubsequences: false).map { $0.count <= 4 ? UInt16($0, radix: 16) : nil }
+            return g.contains(where: { $0 == nil }) ? nil : g.map { $0! }
+        }
+        guard let head = groups(halves[0]), let back = halves.count == 2 ? groups(halves[1]) : [] else { return nil }
+        let all: [UInt16]
+        if halves.count == 2 {
+            guard head.count + back.count <= 7 else { return nil }
+            all = head + [UInt16](repeating: 0, count: 8 - head.count - back.count) + back
+        } else {
+            guard head.count == 8 else { return nil }
+            all = head
+        }
+        return all.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xff)] }
+    }
 }
 
 enum HSEngine {
@@ -461,21 +638,73 @@ enum HSEngine {
     }
 
     /// Server side of one round: apply what the caller sent, answer with our changes since `request.since`.
-    static func handle(_ store: HSStore, request: HSRequest, device: HSDevice, now: Int64) throws -> HSResponse {
+    static func handle(_ store: HSStore, request: HSRequest, device: HSDevice, now: Int64, since: Int64 = .max) throws -> HSResponse {
         try store.refreshTracking(now: now)
-        let applied = try apply(store, bundle: request.bundle)
+        let applied = try apply(store, bundle: request.bundle, since: since, peer: request.device.name)
         let (out, cursor) = try outgoing(store, cursor: request.since)
         return HSResponse(device: device, cursor: cursor, bundle: out, applied: applied)
     }
 
-    static func apply(_ store: HSStore, bundle: HSBundle) throws -> HSCounts {
+    /// `since` = last sync with the sender; changes on both sides after it are merged and logged
+    /// (.max = plain last-writer-wins).
+    static func apply(_ store: HSStore, bundle: HSBundle, since: Int64 = .max, peer: String = "") throws -> HSCounts {
         try store.addSongs(bundle.songs)
         let events = try store.addEvents(bundle.events)
         let skips = try store.addSkips(bundle.skips)
-        let likes = HSMerge.winningLikes(local: try store.likeStates(), remote: bundle.likes)
-        try store.applyLikes(likes)
-        let playlists = HSMerge.winningPlaylists(local: try store.playlistStates(), remote: bundle.playlists)
-        try store.applyPlaylists(playlists)
-        return HSCounts(events: events, skips: skips, likes: likes.count, playlists: playlists.count)
+        let likes = HSMerge.resolveLikes(local: try store.likeStates(), remote: bundle.likes, since: since)
+        try store.applyLikes(likes.apply)
+        let playlists = HSMerge.resolvePlaylists(local: try store.playlistStates(), remote: bundle.playlists, since: since)
+        try store.applyPlaylists(playlists.apply)
+        let conflicts = likes.conflicts + playlists.conflicts
+        if !conflicts.isEmpty { try store.logConflicts(peer: peer, conflicts: conflicts) }
+        return HSCounts(events: events, skips: skips, likes: likes.apply.count, playlists: playlists.apply.count, conflicts: conflicts.count)
+    }
+}
+
+// MARK: - Log (rounds, failures, merged conflicts), like resona_sync_log on Android
+
+struct HSLogRow: Codable, Equatable, Identifiable, Sendable {
+    var time: Int64
+    var peer: String
+    /// "sync", "error" or "conflict"; detail as on Android/desktop ("a|b|c…").
+    var kind: String
+    var detail: String
+    var id: String { "\(time)-\(kind)-\(peer)-\(detail)" }
+}
+
+final class HSLog: @unchecked Sendable {
+    static let shared = HSLog()
+    private let lock = NSLock()
+    private let defaults: UserDefaults
+    private let key: String
+
+    init(defaults: UserDefaults = .standard, key: String = "resona.homeSync.log") {
+        self.defaults = defaults
+        self.key = key
+    }
+
+    var rows: [HSLogRow] {
+        lock.lock()
+        defer { lock.unlock() }
+        return defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([HSLogRow].self, from: $0) } ?? []
+    }
+
+    func add(peer: String, kind: String, detail: String, time: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {
+        lock.lock()
+        defer { lock.unlock() }
+        var all = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([HSLogRow].self, from: $0) } ?? []
+        all.insert(HSLogRow(time: time, peer: peer, kind: kind, detail: detail), at: 0)
+        if all.count > 300 { all = Array(all.prefix(300)) }
+        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: key) }
+    }
+
+    func addConflicts(peer: String, _ conflicts: [HSConflict]) {
+        for c in conflicts { add(peer: peer, kind: "conflict", detail: "\(c.kind)|\(c.resolution)|\(c.id)|\(c.name)") }
+    }
+
+    func clear() {
+        lock.lock()
+        defaults.removeObject(forKey: key)
+        lock.unlock()
     }
 }

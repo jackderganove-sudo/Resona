@@ -1199,3 +1199,18 @@
 "The code is wrong or expired. Show a new code on the other device." = "Der Code ist falsch oder abgelaufen. Lass dir auf dem anderen Gerät einen neuen Code zeigen.";
 "The device rejected the request." = "Das Gerät hat die Anfrage abgelehnt.";
 "not reachable" = "nicht erreichbar";
+
+/* Runde 19 Abschluss: Heimnetz-Sync-Schalter und Protokoll */
+"Last synced: %@" = "Zuletzt synchronisiert: %@";
+"Off: no open port, no automatic sync." = "Aus: kein offener Port, kein automatischer Abgleich.";
+"No entries yet." = "Noch keine Einträge.";
+"Clear log" = "Protokoll leeren";
+"Log" = "Protokoll";
+"Synced: %lld sent, %lld received" = "Abgeglichen: %1$lld gesendet, %2$lld empfangen";
+"Not reachable" = "Nicht erreichbar";
+"Rejected (pair the device again)" = "Abgelehnt (Gerät neu koppeln)";
+"Failed" = "Fehlgeschlagen";
+"Conflict “%@”: deleted on one device, changed on the other – playlist kept" = "Konflikt „%@“: auf einem Gerät gelöscht, auf dem anderen geändert – Playlist bleibt erhalten";
+"Conflict “%@”: changed on both devices – merged, all songs kept" = "Konflikt „%@“: auf beiden Geräten geändert – zusammengeführt, alle Songs bleiben";
+"Conflict for “%@”: liked and unliked at once – newer change (like) wins" = "Konflikt bei „%@“: Like und Entfernen gleichzeitig – neuere Änderung (Like) gilt";
+"Conflict for “%@”: liked and unliked at once – newer change (unlike) wins" = "Konflikt bei „%@“: Like und Entfernen gleichzeitig – neuere Änderung (entfernt) gilt";

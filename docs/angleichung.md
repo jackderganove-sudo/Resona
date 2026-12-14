@@ -85,3 +85,36 @@ bleiben bewusst.
 | Verlauf-Import (Runde 18) | gleich, Technik je Plattform | Last.fm (Name/Export), Spotify, Google Takeout; gleiche Parser, Zuordnung und Tests; Vorschau, „Nicht zugeordnet“, Rückgängig. Android Vordergrunddienst, iPad solange die App offen ist | Branch |
 | Resona Desktop für Linux (Runde 19) | nur Desktop | Compose Multiplatform im Android-Repo (`:desktop`), libmpv + yt-dlp, Suche, Warteschlange, Radio, Verlauf, Verlauf-Mixe, Bibliothek, MPRIS, Tray, Mini-Player; Releases `desktop-v0.x.y` | ja (Desktop v0.1.0–v0.1.2) |
 | Heimnetz-Sync (Runde 19) | gleich, Technik je Plattform | jedes Gerät mit jedem: Wiedergaben, Skips, Likes, eigene Playlists; Kopplung per QR/Code, AES-GCM; gleiche Testvektoren (`:sync` / `Trop/Resona/Sync`); Handy/iPad antworten solange die App offen ist | ja (Android v1.0.32, iPad v0.8.41, Desktop v0.1.2) |
+
+## Desktop-Spalte (Runde 19, Abschluss)
+
+Stand Desktop-Branch nach `desktop-v0.1.2`. Gemeinsamer Code: die reinen JVM-Module
+(`:core`, `:history`, `:sync`, `:sources`, alle `:lyrics:*`) und einzelne reine Dateien aus
+`app/` (AutoEq, Wort-Schätzung, Lyrics-Tempo, CTC-Aligner, Dateiplan, MP4-Tags, Most Replayed),
+die der Desktop-Build per `syncShared` mitkompiliert.
+
+| Bereich | Android/iPad | Desktop | Lücke / Grund |
+|---|---|---|---|
+| Lyrics-Anbieter | 14 Anbieter | dieselben 14 (gemeinsame Module), parallel, bester Sync-Grad gewinnt | – |
+| Wort-Sync + Animationen | Füllen/Glow/Bounce/Wave | alle vier, Tiefen-Blur, Schriftgröße | – |
+| Übersetzung | ja | ja (Zeilenweise unter dem Original) | – |
+| Lyrics-Editor + Selbst-Sync | ja | ja (Tippen im Takt, ±0,2 s, eigene Version speichern) | – |
+| KI-Sync | CTC (Android NNAPI) / iPad CoreML | CTC über ONNX Runtime (x86_64), Fallback whisper.cpp (`whisper-cli`) | NNAPI gibt es am PC nicht, deshalb eigener ONNX-Pfad |
+| Player-Hintergrund | Farbverlauf + Canvas-Video | animierter Farbverlauf aus dem Cover | Spotify-Canvas-Videos nicht am Desktop (kein Video-Pfad im Compose-Player) |
+| Cover-Puls | Bass-Puls | Puls aus dem Pegel des ganzen Signals (mpv `astats`) | mpv liefert im Filterpfad nur den Gesamtpegel zuverlässig, kein reines Bassband |
+| Crossfade | ja | ja (zwei mpv-Instanzen, gleichmäßige Lautstärke-Kurve) | – |
+| Tempo/Tonhöhe | ja | ja (rubberband, sonst Tonhöhe über Tempo) | – |
+| Schlaf-Timer | ja | Minuten oder Ende des Songs, sanftes Ausblenden | – |
+| Zum Drop springen | ja | ja (YouTube „Most Replayed“) | – |
+| Warteschlange | Einfügen an Position, Restzeit | Einfügen an Position, Restzeit/Endzeit, Leeren | – |
+| Glas-Look | ja | transparenter Fensterhintergrund (Einstellung), Blur macht Hyprland | ohne Compositor-Blur nur halbtransparent |
+| Systemfarben | Material You / – | Caelestia (`~/.local/state/caelestia/scheme.json`) oder Matugen (`~/.cache/matugen/colors.json`), optional | Caelestia-Pfad auf Emils PC noch zu prüfen |
+| Mixcloud/SoundCloud | Badge, Tracklisten, „Alle“-Suche | gleich (gemeinsames `:sources`) | Mixcloud-Mixe nicht herunterladbar (wie Android) |
+| Lautsprecher-Auswahl | Systemausgabe | PipeWire-Sinks über mpv `audio-device` | – |
+| EQ pro Gerät + AutoEq | ja | 10 Bänder, Presets, Vorverstärkung, AutoEq-Vorschlag beim neuen Kopfhörer | – |
+| Downloads | App-Speicher | `~/Music/Resona` (XDG-Musikordner), wird offline abgespielt | – |
+| PS5-Stick | ja | Stick unter `/run/media/$USER/…`, gleicher Dateiplan | – |
+| Verlauf-Import | Google Takeout / Spotify | gleich (gemeinsames `:history`) | – |
+| Schwebende Lyrics | schwebende Leiste | Mini-Lyrics-Fenster, immer im Vordergrund, verschiebbar | – |
+| Tastenkürzel | – | Leertaste, ←/→ (5 s), Strg+←/→ (Song), ↑/↓ Lautstärke, Strg+F, Strg+L, Strg+D, Strg+M, Medientasten über MPRIS | – |
+| Wayland | – | läuft über XWayland | Compose Desktop (Skiko) hat noch kein natives Wayland-Backend; HiDPI über `GDK_SCALE`/Hyprland-Skalierung |

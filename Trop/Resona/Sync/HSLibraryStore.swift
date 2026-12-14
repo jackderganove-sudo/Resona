@@ -194,6 +194,10 @@ struct HSLibraryStore: HSStore {
         try saveLikes(likes)
     }
 
+    func logConflicts(peer: String, conflicts: [HSConflict]) throws {
+        HSLog.shared.addConflicts(peer: peer, conflicts)
+    }
+
     func applyPlaylists(_ playlists: [HSPlaylist]) throws {
         for p in playlists {
             let row = try Row.fetchOne(db, sql: "SELECT browse_id FROM playlist WHERE id = ?", arguments: [p.id])
