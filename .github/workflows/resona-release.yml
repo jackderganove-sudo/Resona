@@ -1,9 +1,12 @@
 name: Resona release
 
-# Every push to main: build signed APKs (arm64 + universal), run the update
-# policy unit tests, start a freshly installed APK on an emulator and check
+# Every push to main: build signed APKs (arm64 + universal), run the unit tests
+# (own job, in parallel), start a freshly installed APK on an emulator and check
 # that it is not locked (no "Update required" screen), then publish a GitHub
 # release v1.0.<n> with notes from the commits since the previous release.
+# wip (faster, Emil's OK 14.12.): only the arm64 APK for the Pixel plus the unit
+# tests; universal APK and emulator jobs run on main only. Device tests on wip
+# happen on the Pixel.
 # The keystore only exists during the build (secret).
 on:
   push:
@@ -114,6 +117,8 @@ jobs:
           retention-days: 3
 
       - name: Build universal APK
+        # wip: the Pixel only needs arm64; the universal APK is for releases and the emulator.
+        if: github.ref_name != 'wip'
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -134,11 +139,76 @@ jobs:
             exit 1
           }
 
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          abis="arm64 universal"
+          [ "${{ github.ref_name }}" = wip ] && abis="arm64"
+          for abi in $abis; do
+            apk=$(find app/build/outputs/apk -path "*gmsMobile*${abi^}*release*" -name "*.apk" | head -1)
+            [ -z "$apk" ] && apk=$(find app/build/outputs/apk -iname "*${abi}*release*.apk" | head -1)
+            test -n "$apk"
+            # Names the in-app updater looks for.
+            cp "$apk" "out/app-gms-mobile-${abi}-release.apk"
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: out/*.apk
+          retention-days: 7
+
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build.log
+          if-no-files-found: ignore
+
+  # Unit tests in their own job, in parallel to the APK builds.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          # Upstream ArchiveTune tags (v12…, v14…) live in the fork too: only v1.x.y counts.
+          last=$(git tag -l --sort=-v:refname | grep -E '^v1\.[0-9]+\.[0-9]+$' | head -1 || true)
+          if [ -z "$last" ]; then next="1.0.0"; else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="$major.$minor.$((patch + 1))"
+          fi
+          echo "name=$next" >> "$GITHUB_OUTPUT"
+          echo "code=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "Resona Android $next"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '27'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-cleanup: on-success
+
       - name: Update policy unit tests
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          # Same version as the build job (an older version could hit the update lock).
           RESONA_VERSION_NAME: ${{ steps.version.outputs.name }}
           RESONA_VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
@@ -153,8 +223,55 @@ jobs:
             exit 1
           }
 
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            test.log
+            test-modules.log
+          if-no-files-found: ignore
+
+  # Debug + androidTest APKs for the emulator onboarding test, in parallel to the release build.
+  test-apks:
+    if: github.ref_name != 'wip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          # Upstream ArchiveTune tags (v12…, v14…) live in the fork too: only v1.x.y counts.
+          last=$(git tag -l --sort=-v:refname | grep -E '^v1\.[0-9]+\.[0-9]+$' | head -1 || true)
+          if [ -z "$last" ]; then next="1.0.0"; else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="$major.$minor.$((patch + 1))"
+          fi
+          echo "name=$next" >> "$GITHUB_OUTPUT"
+          echo "code=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "Resona Android $next"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '27'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-cleanup: on-success
+
       - name: Onboarding test APKs
         env:
+          # Same version as the build job (an older version could hit the update lock).
           RESONA_VERSION_NAME: ${{ steps.version.outputs.name }}
           RESONA_VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
@@ -177,38 +294,11 @@ jobs:
           path: instrumented/*.apk
           retention-days: 3
 
-      - name: Collect APKs
-        run: |
-          mkdir -p out
-          for abi in arm64 universal; do
-            apk=$(find app/build/outputs/apk -path "*gmsMobile*${abi^}*release*" -name "*.apk" | head -1)
-            [ -z "$apk" ] && apk=$(find app/build/outputs/apk -iname "*${abi}*release*.apk" | head -1)
-            test -n "$apk"
-            # Names the in-app updater looks for.
-            cp "$apk" "out/app-gms-mobile-${abi}-release.apk"
-          done
-          ls -la out
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apks
-          path: out/*.apk
-          retention-days: 7
-
-      - name: Logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-logs
-          path: |
-            build.log
-            test.log
-          if-no-files-found: ignore
-
   # A freshly installed APK must start into the app (onboarding / home),
   # never into ArchiveTune's blocking "Update required" screen.
   smoke:
-    needs: build
+    if: github.ref_name != 'wip'
+    needs: [build, test-apks]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -258,10 +348,10 @@ jobs:
           if-no-files-found: ignore
 
   # Round 12, point 6: the glass fallback below Android 12 (no RenderEffect:
-  # tint at 0.94 instead of blur). wip only, never blocks a release.
+  # tint at 0.94 instead of blur). On main since 14.12. (wip has no emulator jobs), never blocks a release.
   glass-fallback:
-    if: github.ref == 'refs/heads/wip'
-    needs: build
+    if: github.ref_name != 'wip'
+    needs: [build, test-apks]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     continue-on-error: true
@@ -313,9 +403,9 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    # wip: build, tests and start check only (APKs as artifact for the Pixel).
+    # wip: arm64 APK and unit tests only (APK as artifact for the Pixel).
     if: github.ref == 'refs/heads/main'
-    needs: [build, smoke]
+    needs: [build, smoke, tests]
     runs-on: ubuntu-latest
     permissions:
       contents: write
