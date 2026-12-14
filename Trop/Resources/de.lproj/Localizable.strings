@@ -1162,3 +1162,25 @@
 "via %@" = "via %@";
 "via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "„%@“ wurde auf YouTube Music nicht gefunden.";
+
+/* Runde 19 Punkt 4: Heimnetz-Sync */
+"Home network sync" = "Heimnetz-Sync";
+"Resona Desktop is the hub: plays, likes and your own playlists are synced through it with all paired devices. Everything stays in your home network and is encrypted." = "Resona Desktop ist die Zentrale: Wiedergaben, Likes und eigene Playlists werden darüber mit allen gekoppelten Geräten abgeglichen. Alles bleibt im Heimnetz und ist verschlüsselt.";
+"Paired with %@" = "Gekoppelt mit %@";
+"Address: %@:%@" = "Adresse: %@:%@";
+"Last sync: %@" = "Letzter Abgleich: %@";
+"Not synced yet" = "Noch nicht abgeglichen";
+"Sent %lld plays, received %lld plays, %lld likes, %lld playlists" = "%1$lld Wiedergaben gesendet, %2$lld Wiedergaben, %3$lld Likes, %4$lld Playlists empfangen";
+"Syncing…" = "Gleiche ab…";
+"Unpair" = "Entkoppeln";
+"On the computer open Resona › Settings › Devices on your home network › Pair a device. Scan the QR code with the camera (opens Resona) or enter the address and the code here." = "Am Computer Resona › Einstellungen › Geräte im Heimnetz › Gerät koppeln öffnen. Den QR-Code mit der Kamera scannen (öffnet Resona) oder hier Adresse und Code eingeben.";
+"Link or address (e.g. 192.168.1.20:47321)" = "Link oder Adresse (z. B. 192.168.1.20:47321)";
+"Pairing code" = "Kopplungscode";
+"Enter the link, or the address and the 12-character code." = "Gib den Link ein oder Adresse und den 12-stelligen Code.";
+"Pair" = "Koppeln";
+"This device will no longer sync. Nothing is deleted." = "Dieses Gerät wird nicht mehr abgeglichen. Es wird nichts gelöscht.";
+"The computer is not reachable. Is Resona running there and are both devices in the same network?" = "Der Computer ist nicht erreichbar. Läuft Resona dort und sind beide Geräte im selben Netz?";
+"The code is wrong or expired. Start pairing again on the computer." = "Der Code ist falsch oder abgelaufen. Starte die Kopplung am Computer neu.";
+"The computer rejected the request." = "Der Computer hat die Anfrage abgelehnt.";
+"The answer could not be read. Update Resona on both devices." = "Die Antwort war nicht lesbar. Aktualisiere Resona auf beiden Geräten.";
+"Sync failed." = "Abgleich fehlgeschlagen.";
