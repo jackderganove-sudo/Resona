@@ -100,6 +100,10 @@ class MusicDatabase(
             }
         }
 
+    /** Round 19 sync: blocking transaction on the calling thread (raw SQL via openHelper inside). */
+    fun <R> runInTransactionBlocking(block: () -> R): R =
+        delegate.runInTransaction(java.util.concurrent.Callable { block() })
+
     suspend fun <R> withTransaction(block: suspend MusicDatabase.() -> R): R =
         delegate.withTransaction {
             block(this@MusicDatabase)

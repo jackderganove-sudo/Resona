@@ -2,8 +2,12 @@ package dev.jackderganove.resona.sync
 
 import kotlinx.serialization.encodeToString
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URI
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 
 /** Encrypt/decrypt helpers shared by client and server. */
@@ -23,7 +27,11 @@ class SyncException(val kind: Kind, message: String, cause: Throwable? = null) :
     enum class Kind { UNREACHABLE, REJECTED, BAD_KEY, PROTOCOL }
 }
 
-/** Client transport over plain HTTP (the body is AES-GCM encrypted and authenticated). */
+/**
+ * Client transport over plain HTTP/1.1 on a socket (the body is AES-GCM encrypted and
+ * authenticated). A raw socket instead of HttpURLConnection, because Android blocks cleartext
+ * HttpURLConnection to LAN addresses app-wide and IP ranges cannot be allowed one by one.
+ */
 class SyncHttpClient(
     private val host: String,
     private val port: Int,
@@ -35,47 +43,125 @@ class SyncHttpClient(
 
     fun hello(info: DeviceInfo): DeviceInfo = post(SyncProtocol.PATH_HELLO, info)
 
+    companion object {
+        /** Public hub info (no key needed), for pairing by typed code. */
+        fun info(host: String, port: Int, timeoutMs: Int = 10_000): DeviceInfo {
+            val (code, text) = SyncSocketHttp.post(host, port, SyncProtocol.PATH_INFO, ByteArray(0), timeoutMs)
+            if (code != 200) throw SyncException(SyncException.Kind.REJECTED, "hub answered $code")
+            return try {
+                SyncProtocol.json.decodeFromString(DeviceInfo.serializer(), text)
+            } catch (e: Exception) {
+                throw SyncException(SyncException.Kind.PROTOCOL, "info not readable", e)
+            }
+        }
+    }
+
     private inline fun <reified Req, reified Res> post(path: String, body: Req): Res {
-        val url = URI("http", null, host, port, path, null, null).toURL()
-        val conn =
+        val (code, text) = SyncSocketHttp.post(host, port, path, SyncWire.seal(key, deviceId, path, body).toByteArray(), timeoutMs)
+        when (code) {
+            200 -> Unit
+            401, 403 -> throw SyncException(SyncException.Kind.BAD_KEY, "hub rejected the key ($code)")
+            else -> throw SyncException(SyncException.Kind.REJECTED, "hub answered $code")
+        }
+        return try {
+            SyncWire.open(key, path, SyncWire.envelope(text))
+        } catch (e: Exception) {
+            throw SyncException(SyncException.Kind.PROTOCOL, "response not readable", e)
+        }
+    }
+}
+
+/** Minimal HTTP/1.1 POST (Connection: close, Content-Length or read to end). */
+object SyncSocketHttp {
+    fun post(host: String, port: Int, path: String, body: ByteArray, timeoutMs: Int): Pair<Int, String> {
+        val socket = Socket()
+        try {
             try {
-                (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = timeoutMs
-                    readTimeout = timeoutMs * 4
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json")
-                }
+                socket.connect(InetSocketAddress(host, port), timeoutMs)
+                socket.soTimeout = timeoutMs * 4
             } catch (e: IOException) {
                 throw SyncException(SyncException.Kind.UNREACHABLE, "connect", e)
             }
-        try {
             try {
-                conn.outputStream.use { it.write(SyncWire.seal(key, deviceId, path, body).toByteArray()) }
+                val hostHeader = if (host.contains(':')) "[$host]:$port" else "$host:$port"
+                val head =
+                    "POST $path HTTP/1.1\r\nHost: $hostHeader\r\nContent-Type: application/json\r\n" +
+                        "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+                val out = BufferedOutputStream(socket.getOutputStream())
+                out.write(head.toByteArray(Charsets.US_ASCII))
+                out.write(body)
+                out.flush()
             } catch (e: IOException) {
                 throw SyncException(SyncException.Kind.UNREACHABLE, "send", e)
             }
-            val code =
-                try {
-                    conn.responseCode
-                } catch (e: IOException) {
-                    throw SyncException(SyncException.Kind.UNREACHABLE, "response", e)
+            try {
+                val input = BufferedInputStream(socket.getInputStream())
+                val status = readLine(input) ?: throw SyncException(SyncException.Kind.PROTOCOL, "no status line")
+                val code =
+                    status.split(' ').getOrNull(1)?.toIntOrNull()
+                        ?: throw SyncException(SyncException.Kind.PROTOCOL, "bad status line")
+                var length = -1
+                var chunked = false
+                while (true) {
+                    val line = readLine(input) ?: break
+                    if (line.isEmpty()) break
+                    val name = line.substringBefore(':').trim().lowercase()
+                    val value = line.substringAfter(':', "").trim()
+                    if (name == "content-length") length = value.toIntOrNull() ?: -1
+                    if (name == "transfer-encoding" && value.lowercase().contains("chunked")) chunked = true
                 }
-            when (code) {
-                200 -> Unit
-                401, 403 -> throw SyncException(SyncException.Kind.BAD_KEY, "hub rejected the key ($code)")
-                else -> throw SyncException(SyncException.Kind.REJECTED, "hub answered $code")
-            }
-            val text = conn.inputStream.use { String(it.readBytes()) }
-            val env = SyncWire.envelope(text)
-            return try {
-                SyncWire.open(key, path, env)
-            } catch (e: Exception) {
-                throw SyncException(SyncException.Kind.PROTOCOL, "response not readable", e)
+                val bytes =
+                    when {
+                        chunked -> readChunked(input)
+                        length >= 0 -> readExactly(input, length)
+                        else -> input.readBytes()
+                    }
+                return code to String(bytes, Charsets.UTF_8)
+            } catch (e: SyncException) {
+                throw e
+            } catch (e: IOException) {
+                throw SyncException(SyncException.Kind.UNREACHABLE, "response", e)
             }
         } finally {
-            conn.disconnect()
+            runCatching { socket.close() }
         }
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val buf = ByteArrayOutputStream()
+        while (true) {
+            val b = input.read()
+            if (b == -1) return if (buf.size() == 0) null else buf.toString(Charsets.US_ASCII.name())
+            if (b == '\n'.code) break
+            if (b != '\r'.code) buf.write(b)
+            if (buf.size() > 16_384) throw SyncException(SyncException.Kind.PROTOCOL, "header too long")
+        }
+        return buf.toString(Charsets.US_ASCII.name())
+    }
+
+    private fun readExactly(input: InputStream, n: Int): ByteArray {
+        val out = ByteArray(n)
+        var off = 0
+        while (off < n) {
+            val r = input.read(out, off, n - off)
+            if (r == -1) throw IOException("short body")
+            off += r
+        }
+        return out
+    }
+
+    private fun readChunked(input: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        while (true) {
+            val size = readLine(input)?.substringBefore(';')?.trim()?.toIntOrNull(16) ?: throw IOException("bad chunk")
+            if (size == 0) {
+                while (readLine(input)?.isNotEmpty() == true) Unit
+                break
+            }
+            out.write(readExactly(input, size))
+            readLine(input)
+        }
+        return out.toByteArray()
     }
 }
 

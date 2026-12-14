@@ -139,6 +139,10 @@ fun NavGraphBuilder.navigationBuilder(
     composable(moe.rukamori.archivetune.resona.history.HistoryImportRoutes.IMPORT) {
         moe.rukamori.archivetune.resona.history.HistoryImportScreen(navController)
     }
+    // Resona round 19: home network sync with the desktop hub.
+    composable(moe.rukamori.archivetune.resona.sync.HomeSyncRoutes.SYNC) {
+        moe.rukamori.archivetune.resona.sync.HomeSyncScreen(navController)
+    }
     // Resona round 18: one mix from the listening history.
     composable(
         route = moe.rukamori.archivetune.resona.history.HistoryMixRoutes.MIX,

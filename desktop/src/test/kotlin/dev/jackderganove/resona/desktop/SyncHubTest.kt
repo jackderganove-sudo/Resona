@@ -41,7 +41,9 @@ class SyncHubTest {
             hubDb.insertEvent(b, 2_000_000, 180_000, 180_000, false)
 
             val phone = DeviceInfo("pixel-test", "Pixel", "android")
-            val key = SyncCrypto.deriveKey(pairing.code, hub.device.id)
+            // typed code without the QR link: the hub id comes from the public info endpoint
+            assertEquals(hub.device.id, SyncHttpClient.info("127.0.0.1", port).id)
+            val key = SyncCrypto.deriveKey(pairing.code, SyncHttpClient.info("127.0.0.1", port).id)
             val client = SyncHttpClient("127.0.0.1", port, key, phone.id)
 
             // wrong code is rejected

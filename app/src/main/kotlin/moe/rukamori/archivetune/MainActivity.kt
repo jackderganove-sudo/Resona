@@ -550,6 +550,12 @@ class MainActivity : ComponentActivity() {
             )
         playPendingDeepLinkQueueIfReady()
         openPendingAodModeIfReady()
+        // Resona round 19: quiet home network sync when paired (at most every 15 minutes).
+        moe.rukamori.archivetune.resona.sync.HomeSync.load(this)
+        val homeSync = moe.rukamori.archivetune.resona.sync.HomeSync.state.value
+        if (homeSync.hub != null && !homeSync.busy && System.currentTimeMillis() - homeSync.lastSyncAt > 15 * 60_000L) {
+            lifecycleScope.launch { moe.rukamori.archivetune.resona.sync.HomeSync.syncNow(applicationContext, database) }
+        }
     }
 
     private fun safeUnbindMusicService() {
@@ -2981,6 +2987,12 @@ class MainActivity : ComponentActivity() {
         intent: Intent,
         navController: NavHostController,
     ) {
+        intent.data?.takeIf { it.scheme.equals("resona-sync", ignoreCase = true) }?.let { link ->
+            // Resona round 19: pairing link from the desktop QR code (camera scan).
+            moe.rukamori.archivetune.resona.sync.HomeSync.pendingLink.value = link.toString()
+            navController.navigate(moe.rukamori.archivetune.resona.sync.HomeSyncRoutes.SYNC)
+            return
+        }
         val rawUri = intent.data ?: intent.extras?.getString(Intent.EXTRA_TEXT)?.firstWebLink()?.toUri() ?: return
         val uri = rawUri.normalizeYouTubeAppUri() ?: return
         if (!uri.isHierarchical) return

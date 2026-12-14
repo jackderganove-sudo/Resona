@@ -208,6 +208,15 @@ fun PrivacySettings(
 
                 item {
                     PreferenceEntry(
+                        title = { Text(stringResource(R.string.resona_sync_title)) },
+                        description = stringResource(R.string.resona_sync_summary),
+                        icon = { Icon(painterResource(R.drawable.sync), null) },
+                        onClick = { navController.navigate(moe.rukamori.archivetune.resona.sync.HomeSyncRoutes.SYNC) },
+                    )
+                }
+
+                item {
+                    PreferenceEntry(
                         title = { Text(stringResource(R.string.clear_listen_history)) },
                         icon = { Icon(painterResource(R.drawable.delete_history), null) },
                         onClick = { showClearListenHistoryDialog = true },

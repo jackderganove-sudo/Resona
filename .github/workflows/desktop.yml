@@ -13,6 +13,7 @@ on:
       - 'desktop/**'
       - 'core/**'
       - 'history/**'
+      - 'sync/**'
       - 'gradle/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -63,10 +64,10 @@ jobs:
         with:
           cache-cleanup: on-success
 
-      - name: Unit tests (:desktop, :history)
+      - name: Unit tests (:desktop, :history, :sync)
         run: |
           chmod +x gradlew
-          dbus-run-session -- ./gradlew --no-daemon :desktop:test :history:test -Presona.desktop.version=${{ steps.version.outputs.name }} > test.log 2>&1 || {
+          dbus-run-session -- ./gradlew --no-daemon :desktop:test :history:test :sync:test -Presona.desktop.version=${{ steps.version.outputs.name }} > test.log 2>&1 || {
             grep -E "FAILED|Exception|error:|e: " test.log | head -60; tail -40 test.log; exit 1; }
           grep -h "<testsuite" desktop/build/test-results/test/*.xml | sed -E 's/.*name="([^"]+)" tests="([0-9]+)" skipped="([0-9]+)" failures="([0-9]+)" errors="([0-9]+)".*/\1: \2 tests, \3 skipped, \4 failures, \5 errors/'
 
@@ -107,7 +108,7 @@ jobs:
           tag="desktop-v${{ steps.version.outputs.name }}"
           last="${{ steps.version.outputs.last }}"
           if [ -n "$last" ]; then range="$last..HEAD"; else range="HEAD~15..HEAD"; fi
-          git log "$range" --no-merges --pretty='- %s' -- desktop core history | head -40 > notes.md || true
+          git log "$range" --no-merges --pretty='- %s' -- desktop core history sync | head -40 > notes.md || true
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
           { echo; echo "Requires mpv and yt-dlp (Arch: \`sudo pacman -S mpv yt-dlp\`). Unpack the .tar.gz and start \`resona/bin/resona\`, or install the .deb/.rpm."; } >> notes.md
           gh release create "$tag" out/* --target "$GITHUB_SHA" --title "Resona Desktop $tag" --notes-file notes.md --latest=false

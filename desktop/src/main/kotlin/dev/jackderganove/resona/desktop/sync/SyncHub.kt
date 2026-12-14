@@ -70,6 +70,10 @@ class SyncHub(
             s.executor = Executors.newFixedThreadPool(2) { r -> Thread(r, "sync-hub").apply { isDaemon = true } }
             s.createContext(SyncProtocol.PATH_HELLO) { ex -> handle(ex, SyncProtocol.PATH_HELLO) }
             s.createContext(SyncProtocol.PATH_SYNC) { ex -> handle(ex, SyncProtocol.PATH_SYNC) }
+            s.createContext(SyncProtocol.PATH_INFO) { ex ->
+                runCatching { ex.requestBody.use { it.readBytes() } }
+                reply(ex, 200, SyncProtocol.json.encodeToString(DeviceInfo.serializer(), device))
+            }
             s.start()
             server = s
             val host = lanAddress()

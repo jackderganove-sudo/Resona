@@ -111,6 +111,18 @@
                     android:scheme="resona" />
             </intent-filter>
 
+            <!-- Resona round 19: pairing link from the desktop QR code -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="pair"
+                    android:scheme="resona-sync" />
+            </intent-filter>
+
             <!-- Youtube filter -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

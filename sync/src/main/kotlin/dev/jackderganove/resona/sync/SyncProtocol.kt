@@ -20,6 +20,9 @@ object SyncProtocol {
     const val PATH_SYNC = "/v1/sync"
     const val PATH_HELLO = "/v1/hello"
 
+    /** Unencrypted, public: the hub's DeviceInfo (needed for manual code entry without the QR link). */
+    const val PATH_INFO = "/v1/info"
+
     /** Requests older/newer than this are rejected (replay protection, clock skew). */
     const val MAX_SKEW_MS = 10 * 60 * 1000L
 

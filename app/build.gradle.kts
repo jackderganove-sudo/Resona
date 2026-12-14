@@ -414,6 +414,7 @@ dependencies {
     implementation(project(":lastfm"))
     implementation(project(":sources"))
     implementation(project(":history"))
+    implementation(project(":sync"))
     implementation(project(":canvas"))
     implementation(project(":shazamkit"))
     implementation(project(":spotifycore"))
