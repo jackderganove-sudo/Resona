@@ -168,7 +168,8 @@ fun main(args: Array<String>) {
             hub.close()
             player.shutdown()
             mpris?.close()
-            db.close()
+            // The database stays open until the process ends: background work (home refresh,
+            // lyrics, downloads) may still read it while the windows close. Commits are durable.
             exitApplication()
         }
         remember {

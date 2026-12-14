@@ -458,8 +458,9 @@ class PlayerController(
         _state.update { it.copy(playing = false, positionS = 0.0) }
     }
 
+    /** Quit: the last play is written right here (not in the background), then mpv stops. */
     fun shutdown() {
-        finishCurrent()
+        finishCurrent(blocking = true)
         decks.forEach { it?.close() }
     }
 
@@ -518,7 +519,7 @@ class PlayerController(
     }
 
     /** Writes the play of the current track to the history (event or skip), once. */
-    private fun finishCurrent() {
+    private fun finishCurrent(blocking: Boolean = false) {
         val t = _state.value.queue.current ?: return
         if (startedAtMs == 0L) return
         val started = startedAtMs
@@ -527,12 +528,19 @@ class PlayerController(
         val result = accounting.finish(durationMs)
         accounting.reset()
         if (!historyEnabled) return
-        scope.launch(Dispatchers.IO) {
+        val write = {
             when (result) {
                 is PlayAccounting.Result.Event -> db.insertEvent(t, started, result.playedMs, durationMs, result.skipped, device)
                 is PlayAccounting.Result.Skip -> db.insertSkip(t, started, result.playedMs, durationMs, device)
-                PlayAccounting.Result.Nothing -> return@launch
+                PlayAccounting.Result.Nothing -> null
             }
+        }
+        if (blocking) {
+            runCatching { write() }
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            write() ?: return@launch
             withContext(scope.coroutineContext) { onHistoryChanged() }
         }
     }
