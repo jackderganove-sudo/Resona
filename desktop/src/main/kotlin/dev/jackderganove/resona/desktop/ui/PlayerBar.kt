@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
@@ -90,6 +91,9 @@ fun PlayerBar(model: AppModel) {
                     }
                 }
                 IconButton(onClick = model.player::next, enabled = st.queue.hasNext) { Icon(Icons.Filled.SkipNext, null) }
+                IconButton(onClick = { model.miniPlayer = !model.miniPlayer }) {
+                    Icon(Icons.Filled.PictureInPictureAlt, s.miniPlayer, tint = if (model.miniPlayer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                }
                 IconButton(onClick = { model.showQueue = !model.showQueue }) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, s.queue, tint = if (model.showQueue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                 }

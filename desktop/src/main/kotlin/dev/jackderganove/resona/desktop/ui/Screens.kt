@@ -63,6 +63,7 @@ fun CurrentScreen(model: AppModel) {
         Screen.Library -> LibraryScreen(model)
         Screen.History -> HistoryScreen(model)
         Screen.Liked -> TrackListScreen(model, model.strings.liked, model.liked)
+        Screen.Settings -> SettingsScreen(model, model.mprisActive)
         is Screen.Mix -> {
             val mix = model.mixes.firstOrNull { it.mix.kind == s.kind }
             if (mix == null) {

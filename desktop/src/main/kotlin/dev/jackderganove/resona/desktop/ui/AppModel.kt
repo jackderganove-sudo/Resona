@@ -34,6 +34,8 @@ sealed interface Screen {
     data class PlaylistScreen(val id: String) : Screen
 
     data object Liked : Screen
+
+    data object Settings : Screen
 }
 
 data class MixUi(val mix: HistoryMixes.Mix, val tracks: List<Track>)
@@ -44,7 +46,36 @@ class AppModel(
     val player: PlayerController,
     val strings: Strings,
     private val scope: CoroutineScope,
+    val settings: dev.jackderganove.resona.desktop.data.Settings,
+    /** Whether the desktop offers a system tray (AWT SystemTray). */
+    val traySupported: Boolean = false,
 ) {
+    var windowVisible by mutableStateOf(true)
+    var mprisActive by mutableStateOf(false)
+    var miniPlayer by mutableStateOf(false)
+    var closeToTray by mutableStateOf(settings.closeToTray && traySupported)
+        private set
+    var miniOnTop by mutableStateOf(settings.miniPlayerOnTop)
+        private set
+
+    fun changeCloseToTray(v: Boolean) {
+        closeToTray = v && traySupported
+        settings.closeToTray = v
+    }
+
+    fun changeMiniOnTop(v: Boolean) {
+        miniOnTop = v
+        settings.miniPlayerOnTop = v
+    }
+
+    /** Brings the main window back (tray, MPRIS Raise, second start). */
+    var raiseRequest by mutableStateOf(0)
+
+    fun raise() {
+        windowVisible = true
+        raiseRequest++
+    }
+
     var screen: Screen by mutableStateOf(Screen.Home)
     private val backStack = ArrayDeque<Screen>()
 
@@ -182,5 +213,5 @@ class AppModel(
         historyEnabled = player.historyEnabled
     }
 
-    var historyEnabled by mutableStateOf(true)
+    var historyEnabled by mutableStateOf(player.historyEnabled)
 }

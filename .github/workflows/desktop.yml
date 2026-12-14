@@ -50,7 +50,7 @@ jobs:
       - name: System packages (libmpv, Xvfb, rpm)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libmpv2 xvfb imagemagick rpm fakeroot
+          sudo apt-get install -y -q --no-install-recommends libmpv2 xvfb imagemagick rpm fakeroot dbus dbus-x11 libglib2.0-bin
 
       - name: Set up JDK
         uses: actions/setup-java@v6
@@ -66,7 +66,7 @@ jobs:
       - name: Unit tests (:desktop, :history)
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :desktop:test :history:test -Presona.desktop.version=${{ steps.version.outputs.name }} > test.log 2>&1 || {
+          dbus-run-session -- ./gradlew --no-daemon :desktop:test :history:test -Presona.desktop.version=${{ steps.version.outputs.name }} > test.log 2>&1 || {
             grep -E "FAILED|Exception|error:|e: " test.log | head -60; tail -40 test.log; exit 1; }
           grep -h "<testsuite" desktop/build/test-results/test/*.xml | sed -E 's/.*name="([^"]+)" tests="([0-9]+)" skipped="([0-9]+)" failures="([0-9]+)" errors="([0-9]+)".*/\1: \2 tests, \3 skipped, \4 failures, \5 errors/'
 
@@ -82,18 +82,12 @@ jobs:
           tar -C "$(dirname "$dist")" -czf out/resona-desktop-$v-linux-x86_64.tar.gz resona
           ls -la out
 
-      - name: Start check (virtual screen)
+      - name: Start check (virtual screen, MPRIS, history)
         run: |
-          mkdir -p shot/data shot/cfg
           Xvfb :99 -screen 0 1280x860x24 &
           sleep 2
-          DISPLAY=:99 XDG_DATA_HOME=$PWD/shot/data XDG_CONFIG_HOME=$PWD/shot/cfg \
-            timeout 60 "$(find desktop/build/compose/binaries -type f -path "*app/resona/bin/resona" | head -1)" > shot/app.log 2>&1 &
-          sleep 35
-          DISPLAY=:99 import -window root shot/start.png
-          if grep -E "Exception in thread|FATAL|UnsatisfiedLinkError" shot/app.log; then cat shot/app.log; exit 1; fi
-          test -s shot/data/resona/resona.db || { echo "database not created"; cat shot/app.log; exit 1; }
-          echo "start ok"
+          bin=$(find desktop/build/compose/binaries -type f -path "*app/resona/bin/resona" | head -1)
+          DISPLAY=:99 dbus-run-session -- desktop/scripts/start-check.sh "$PWD/$bin" "$PWD/shot"
 
       - uses: actions/upload-artifact@v4
         if: always()

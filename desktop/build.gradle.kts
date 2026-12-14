@@ -56,7 +56,7 @@ compose.desktop {
             packageVersion = desktopVersion
             description = "Resona – YouTube Music, SoundCloud and Mixcloud player"
             vendor = "Resona"
-            modules("java.sql", "java.naming", "jdk.unsupported", "java.net.http")
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.dynalink", "jdk.security.auth", "jdk.unsupported")
             linux {
                 shortcut = true
                 menuGroup = "AudioVideo"

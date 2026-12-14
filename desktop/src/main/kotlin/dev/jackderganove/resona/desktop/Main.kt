@@ -1,7 +1,6 @@
 package dev.jackderganove.resona.desktop
 
 import androidx.compose.foundation.layout.Box
-
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +11,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +28,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -38,40 +40,141 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberWindowState
 import dev.jackderganove.resona.desktop.data.Database
 import dev.jackderganove.resona.desktop.data.Paths
+import dev.jackderganove.resona.desktop.data.Settings
 import dev.jackderganove.resona.desktop.player.PlayerController
+import dev.jackderganove.resona.desktop.player.UriTracks
+import dev.jackderganove.resona.desktop.system.Mpris
+import dev.jackderganove.resona.desktop.system.MprisTarget
 import dev.jackderganove.resona.desktop.ui.AppModel
 import dev.jackderganove.resona.desktop.ui.CurrentScreen
+import dev.jackderganove.resona.desktop.ui.MiniPlayer
 import dev.jackderganove.resona.desktop.ui.PlayerBar
 import dev.jackderganove.resona.desktop.ui.QueuePanel
 import dev.jackderganove.resona.desktop.ui.ResonaTheme
 import dev.jackderganove.resona.desktop.ui.Screen
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeLocale
 import java.net.InetAddress
 import java.util.Locale
+import javax.swing.SwingUtilities
+import kotlin.system.exitProcess
 
-fun main() {
+/** Bridges MPRIS (D-Bus threads) to the UI thread. Filled once the window exists. */
+private class MprisBridge : MprisTarget {
+    @Volatile var model: AppModel? = null
+
+    @Volatile var quitApp: () -> Unit = {}
+
+    private fun ui(f: (AppModel) -> Unit) {
+        val m = model ?: return
+        SwingUtilities.invokeLater { f(m) }
+    }
+
+    override fun snapshot(): MprisTarget.Snapshot {
+        val st = model?.player?.state?.value ?: return MprisTarget.Snapshot(null, false, 0.0, 0.0, 70, false, false)
+        return MprisTarget.Snapshot(st.queue.current, st.playing, st.positionS, st.durationS, st.volume, st.queue.hasNext, st.queue.hasPrevious)
+    }
+
+    override fun play() = ui { it.player.setPlaying(true) }
+
+    override fun pause() = ui { it.player.setPlaying(false) }
+
+    override fun playPause() = ui { it.player.togglePlay() }
+
+    override fun stop() = ui { it.player.stop() }
+
+    override fun next() = ui { it.player.next() }
+
+    override fun previous() = ui { it.player.previous() }
+
+    override fun seekTo(seconds: Double) = ui { it.player.seek(seconds) }
+
+    override fun setVolume(volume: Int) = ui { it.player.setVolume(volume) }
+
+    override fun raise() = ui { it.raise() }
+
+    override fun quit() = SwingUtilities.invokeLater { quitApp() }
+
+    override fun openUri(uri: String) = ui { m -> UriTracks.fromArgument(uri)?.let { m.player.play(listOf(it)); m.raise() } }
+}
+
+fun main(args: Array<String>) {
+    val bridge = MprisBridge()
+    // Single instance: if another Resona owns the MPRIS name, it was raised; hand over
+    // links/files from the command line (MPRIS OpenUri) and stop here.
+    val mprisStart = Mpris.start(bridge)
+    if (mprisStart is Mpris.Companion.StartResult.AlreadyRunning) {
+        args.firstOrNull()?.let { Mpris.openUriInRunning(it) }
+        exitProcess(0)
+    }
+    val mpris = (mprisStart as? Mpris.Companion.StartResult.Started)?.mpris
+    if (mprisStart is Mpris.Companion.StartResult.Unavailable) System.err.println("Resona: MPRIS unavailable: ${mprisStart.error}")
+
     val locale = Locale.getDefault()
     YouTube.locale = YouTubeLocale(gl = locale.country.ifBlank { "DE" }, hl = locale.language.ifBlank { "de" })
     val db = Database(Paths.database)
+    val settings = Settings()
     val device = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("desktop")
     application {
         val scope = rememberCoroutineScope()
         val strings = remember { Strings(locale) }
-        val player = remember { PlayerController(db, scope, "desktop:$device") }
-        val model = remember { AppModel(db, player, strings, scope) }
+        val tray = remember { isTraySupported }
+        val player = remember { PlayerController(db, scope, "desktop:$device", settings) }
+        val model = remember { AppModel(db, player, strings, scope, settings, tray).also { it.mprisActive = mpris != null } }
+        val quit = {
+            player.shutdown()
+            mpris?.close()
+            db.close()
+            exitApplication()
+        }
+        remember {
+            bridge.model = model
+            bridge.quitApp = quit
+            player.onSeeked = { mpris?.seeked(it) }
+            args.mapNotNull(UriTracks::fromArgument).takeIf { it.isNotEmpty() }?.let { player.play(it) }
+        }
+        // MPRIS PropertiesChanged on every relevant change (not on each position tick).
+        LaunchedEffect(Unit) {
+            player.state
+                .map { listOf(it.queue.current?.id, it.playing, it.volume, it.queue.hasNext, it.durationS > 0) }
+                .distinctUntilChanged()
+                .collect { mpris?.update() }
+        }
+
         val windowState = rememberWindowState(size = DpSize(1180.dp, 780.dp))
+        if (tray) {
+            val st by player.state.collectAsState()
+            Tray(
+                icon = painterResource("resona.png"),
+                tooltip = st.queue.current?.let { "${it.title} – ${it.artists}" } ?: "Resona",
+                onAction = { model.raise() },
+                menu = {
+                    Item(strings.playPause, onClick = player::togglePlay)
+                    Item(strings.next, onClick = player::next)
+                    Item(strings.previous, onClick = player::previous)
+                    Separator()
+                    Item(strings.miniPlayer, onClick = { model.miniPlayer = !model.miniPlayer })
+                    Item(strings.showWindow, onClick = { model.raise() })
+                    Separator()
+                    Item(strings.quit, onClick = quit)
+                },
+            )
+        }
+
         Window(
-            onCloseRequest = {
-                player.shutdown()
-                db.close()
-                exitApplication()
-            },
+            onCloseRequest = { if (model.closeToTray) model.windowVisible = false else quit() },
+            visible = model.windowVisible,
             title = "Resona",
             icon = painterResource("resona.png"),
             state = windowState,
@@ -88,7 +191,31 @@ fun main() {
             },
         ) {
             window.minimumSize = java.awt.Dimension(820, 560)
+            LaunchedEffect(Unit) {
+                snapshotFlow { model.raiseRequest }.collect {
+                    if (it > 0) {
+                        if (windowState.isMinimized) windowState.isMinimized = false
+                        if (windowState.placement == WindowPlacement.Fullscreen) windowState.placement = WindowPlacement.Floating
+                        window.toFront()
+                        window.requestFocus()
+                    }
+                }
+            }
             ResonaTheme { App(model) }
+        }
+
+        if (model.miniPlayer) {
+            val miniState = rememberWindowState(size = DpSize(380.dp, 120.dp), position = WindowPosition(Alignment.BottomEnd))
+            Window(
+                onCloseRequest = { model.miniPlayer = false },
+                title = "Resona – " + strings.miniPlayer,
+                icon = painterResource("resona.png"),
+                state = miniState,
+                alwaysOnTop = model.miniOnTop,
+                resizable = false,
+            ) {
+                ResonaTheme { MiniPlayer(model) }
+            }
         }
     }
 }
@@ -122,6 +249,7 @@ fun App(model: AppModel) {
                     RailItem(s.search, Icons.Filled.Search, top == Screen.Search) { model.select(Screen.Search) }
                     RailItem(s.library, Icons.Filled.LibraryMusic, top == Screen.Library) { model.select(Screen.Library) }
                     RailItem(s.history, Icons.Filled.History, top == Screen.History) { model.select(Screen.History) }
+                    RailItem(s.settings, Icons.Filled.Settings, top == Screen.Settings) { model.select(Screen.Settings) }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopStart) { CurrentScreen(model) }
                 if (model.showQueue) QueuePanel(model)
@@ -131,7 +259,6 @@ fun App(model: AppModel) {
 }
 
 @Composable
-private fun RailItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit) {
+private fun RailItem(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     NavigationRailItem(selected = selected, onClick = onClick, icon = { Icon(icon, label) }, label = { Text(label) })
 }
-

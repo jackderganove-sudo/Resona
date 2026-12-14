@@ -23,6 +23,7 @@ class PlayerController(
     private val db: Database,
     private val scope: CoroutineScope,
     private val device: String,
+    private val settings: dev.jackderganove.resona.desktop.data.Settings? = null,
 ) : MpvPlayer.Listener {
     data class State(
         val queue: PlayQueue = PlayQueue(),
@@ -38,23 +39,37 @@ class PlayerController(
 
     enum class PlayerError { MPV_MISSING, LOAD_FAILED, RADIO_FAILED }
 
-    private val _state = MutableStateFlow(State())
+    private val _state = MutableStateFlow(State(volume = settings?.volume ?: 70))
     val state: StateFlow<State> = _state.asStateFlow()
 
     /** Notified whenever a play was written to the history (the home mixes refresh). */
     var onHistoryChanged: () -> Unit = {}
 
-    @Volatile var historyEnabled: Boolean = true
+    /** Notified after a seek (MPRIS "Seeked" signal). */
+    var onSeeked: (Double) -> Unit = {}
+
+    @Volatile var historyEnabled: Boolean = settings?.historyEnabled ?: true
+        set(value) {
+            field = value
+            settings?.historyEnabled = value
+        }
 
     private val mpv: MpvPlayer? =
         try {
-            MpvPlayer(this)
+            MpvPlayer(this, envOptions())
         } catch (t: Throwable) {
             _state.update { it.copy(error = PlayerError.MPV_MISSING) }
             null
         }
 
     val available: Boolean get() = mpv != null
+
+    /** Extra mpv options for tests/debugging, e.g. RESONA_MPV_OPTIONS="ao=null,volume-max=100". */
+    private fun envOptions(): List<Pair<String, String>> =
+        System.getenv("RESONA_MPV_OPTIONS").orEmpty().split(',').mapNotNull { kv ->
+            val k = kv.substringBefore('=').trim()
+            if (k.isEmpty() || !kv.contains('=')) null else k to kv.substringAfter('=').trim()
+        }
 
     private val accounting = PlayAccounting()
     private var startedAtMs = 0L
@@ -149,12 +164,14 @@ class PlayerController(
         accounting.onSeek(target)
         mpv?.seek(target)
         _state.update { it.copy(positionS = target) }
+        onSeeked(target)
     }
 
     fun setVolume(v: Int) {
         val vol = v.coerceIn(0, 100)
         mpv?.setVolume(vol)
         _state.update { it.copy(volume = vol) }
+        settings?.volume = vol
     }
 
     fun toggleLike() {
@@ -165,6 +182,12 @@ class PlayerController(
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
+
+    fun stop() {
+        finishCurrent()
+        mpv?.stop()
+        _state.update { it.copy(playing = false, positionS = 0.0) }
+    }
 
     fun shutdown() {
         finishCurrent()
