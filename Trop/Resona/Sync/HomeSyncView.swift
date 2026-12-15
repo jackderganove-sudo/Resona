@@ -352,7 +352,9 @@ struct HomeSyncView: View {
                         } else {
                             Text(String(localized: "Not synced yet")).font(.caption).foregroundStyle(.secondary)
                         }
-                        Text(String(localized: "Off: no open port, no automatic sync.")).font(.caption).foregroundStyle(.secondary)
+                        if !store.enabled {
+                            Text(String(localized: "Off: no open port, no automatic sync.")).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .accessibilityIdentifier("homeSync.enabled")
