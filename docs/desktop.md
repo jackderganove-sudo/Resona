@@ -60,6 +60,8 @@ Ohne FUSE: `APPIMAGE_EXTRACT_AND_RUN=1 ./Resona-…AppImage`.
   `~/.local/state/caelestia/scheme.json`, `~/.cache/matugen/colors.json` oder eine eigene
   `~/.config/resona/colors.json`.
 
+Screenshots unter Hyprland: [Caelestia-Farben](screens-desktop/desktop-02-caelestia-farben-an.png), [Glas-Look](screens-desktop/desktop-03-glas-look-blur.png), [Heimnetz-Sync](screens-desktop/desktop-05-sync-gekoppelt-protokoll.png).
+
 ## Tastenkürzel
 
 Leertaste Play/Pause · ←/→ 5 s spulen · Strg+←/→ voriger/nächster Song · ↑/↓ Lautstärke ·

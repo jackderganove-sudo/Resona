@@ -158,6 +158,29 @@ Resona auf Pixel/iPad im Vordergrund.
 11. [ ] „Zuletzt synchronisiert“ und Protokoll in allen drei Apps sichtbar.
 12. [ ] Desktop unter Hyprland: Glas-Look, Caelestia-Farben, HiDPI, Mini-Lyrics-Fenster, Medientasten; Screenshots per grim nach `docs/screens-desktop/`.
 
+### Geräteergebnisse (14./15.12., Pixel + Desktop auf Emils PC)
+
+| # | Ergebnis | Anmerkung |
+|---|---|---|
+| 1 | OK | Fehler gefunden und behoben: QR zeigte die Mobilfunk-IP (jetzt nur WLAN/LAN), Firewall (ufw) ließ Port 47321 nicht durch (Regel nur fürs Heimnetz ergänzt). |
+| 2 | offen | iPad war nicht erreichbar. |
+| 3 | OK | Like Pixel → Desktop. |
+| 4 | behoben | Gesyncte Playlists fehlten in der Pixel-Mediathek (bookmarkedAt fehlte), behoben in v1.0.34. |
+| 5 | OK | Desktop → Pixel. Der Desktop schreibt den Verlauf beim Songwechsel. |
+| 6 | halb | Zwei Songs je Gerät eingetragen, Zusammenführen noch nicht geprüft. |
+| 7 | offen | |
+| 8 | OK | |
+| 9 | offen | |
+| 10 | Desktop OK | Port zu, wenn Sync aus. Pixel-Seite offen. |
+| 11 | OK | Desktop-Protokoll zeigte nur selbst gestartete Abgleiche, jetzt auch eingehende (auch Android). |
+| 12 | teils | Glas-Look und Caelestia OK. Behoben: Fensterklasse jetzt `resona`, Skalierung 1,5 (Java nur ganzzahlig, Rest über Compose), Mini-Lyrics und Mini-Player als schwebende Dialoge, Strg+F setzt den Cursor ins Suchfeld. Hyprland 0.57 nutzt Lua-Konfiguration (Doku angepasst). |
+
+Weitere Funde: YouTube-Suche/-Wiedergabe am Desktop gesperrt (Upstream-Netzsperre, am Desktop
+jetzt wie bei Android abgeschaltet); Tippen auf dem Pixel ging ohne Warteschlange nicht
+(verborgener Player schluckte Taps, behoben in v1.0.34); Hinweis „Aus: kein offener Port…“
+erschien auch bei eingeschaltetem Sync (jetzt nur bei Aus, alle drei Apps).
+Screenshots: `docs/screens-desktop/` (Bild 04 und 06 zeigen noch den alten Stand vor den Fixes).
+
 ### Ideen für Runde 20
 
 - mDNS-Suche auf Handy/iPad, damit geänderte Adressen ohne Neu-Koppeln gefunden werden.
@@ -173,4 +196,4 @@ Resona auf Pixel/iPad im Vordergrund.
 - Handy/iPad finden eine geänderte Adresse der Gegenstelle erst, wenn diese sich meldet
   (mDNS-Suche auf Handy/iPad noch nicht eingebaut; der Desktop meldet sich per mDNS an).
 - Desktop nur x86_64; Flatpak später (AppImage und Arch-Paket gibt es jetzt).
-- Echte Gerätetests (Checkliste oben) und Hyprland-Screenshots stehen noch aus.
+- Gerätetests 2, 6, 7, 9, 10 (Pixel) sowie alles mit dem iPad stehen noch aus; Testplaylists „R19 Konflikt“ und „Heat Waves“ danach löschen.
