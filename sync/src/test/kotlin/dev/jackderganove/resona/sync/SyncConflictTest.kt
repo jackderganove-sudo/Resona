@@ -178,8 +178,11 @@ class SyncConflictTest {
             // sync off = server closed: the port no longer accepts connections
             val port = desk.port
             desk.goOffline()
-            // (polled briefly: on a busy CI runner the closed listener can take a moment to vanish)
-            val refused = (1..20).any { runCatching { java.net.Socket("127.0.0.1", port).close() }.isFailure || run { Thread.sleep(100); false } }
+            // A free port in the ephemeral range can "connect" to itself (Linux TCP self-connect when
+            // the client gets the same port as source port): that is not a listener, so it counts as refused.
+            fun accepted(): Boolean =
+                runCatching { java.net.Socket("127.0.0.1", port).use { it.localPort != port } }.getOrDefault(false)
+            val refused = (1..20).any { !accepted() || run { Thread.sleep(100); false } }
             assertTrue("port $port still accepts connections after sync off", refused)
             ServerSocket(port).close() // and is free again
         }
