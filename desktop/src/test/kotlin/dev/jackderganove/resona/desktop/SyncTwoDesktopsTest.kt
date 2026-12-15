@@ -91,9 +91,12 @@ class SyncTwoDesktopsTest {
 
             // remove device: the removed one is rejected
             one.unpair(two.device.id)
+            assertEquals("removed", db1.syncLog().first().kind)
             two.syncAllBlocking()
-            assertTrue(two.state.value.unreachable.isNotEmpty())
+            // a refusal is not "not reachable", it is logged as rejected
+            assertTrue(two.state.value.unreachable.isEmpty())
             assertEquals("error", db2.syncLog().first().kind)
+            assertTrue(db2.syncLog().first().detail in setOf("BAD_KEY", "REJECTED"))
 
             // sync off: the port is closed
             one.setEnabled(false)

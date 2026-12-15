@@ -101,6 +101,11 @@ class Strings(val locale: Locale = Locale.getDefault()) {
     val syncLogEmpty get() = t("Noch keine Einträge.", "No entries yet.")
     val syncLogClear get() = t("Protokoll leeren", "Clear log")
     fun syncLogSync(sent: Int, received: Int) = t("Abgeglichen: $sent gesendet, $received empfangen", "Synced: $sent sent, $received received")
+    fun syncLogServed(received: Int) = t("Von dort abgeglichen: $received empfangen", "Synced from there: $received received")
+    val syncLogPaired get() = t("Gekoppelt", "Paired")
+    val syncLogRemoved get() = t("Gerät entfernt", "Device removed")
+    fun confirmDeletePlaylist(name: String) = t("Playlist „$name“ löschen? Sie verschwindet auch auf den gekoppelten Geräten.", "Delete playlist “$name”? It also disappears on paired devices.")
+    fun confirmRemoveDevice(name: String) = t("„$name“ entfernen? Danach muss das Gerät neu gekoppelt werden.", "Remove “$name”? The device has to be paired again afterwards.")
     fun syncLogError(kind: String) =
         when (kind) {
             "UNREACHABLE" -> t("Nicht erreichbar", "Not reachable")

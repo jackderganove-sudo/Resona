@@ -2987,7 +2987,9 @@ class MainActivity : ComponentActivity() {
         intent.data?.takeIf { it.scheme.equals("resona-sync", ignoreCase = true) }?.let { link ->
             // Resona round 19: pairing link from the desktop QR code (camera scan).
             moe.rukamori.archivetune.resona.sync.HomeSync.pendingLink.value = link.toString()
-            navController.navigate(moe.rukamori.archivetune.resona.sync.HomeSyncRoutes.SYNC)
+            // singleTop: if the sync page is already open, that page takes the link (it read the
+            // pending link at once, a second copy on top would stay empty).
+            navController.navigate(moe.rukamori.archivetune.resona.sync.HomeSyncRoutes.SYNC) { launchSingleTop = true }
             return
         }
         val rawUri = intent.data ?: intent.extras?.getString(Intent.EXTRA_TEXT)?.firstWebLink()?.toUri() ?: return

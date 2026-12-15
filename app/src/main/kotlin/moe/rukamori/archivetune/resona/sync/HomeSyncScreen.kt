@@ -78,6 +78,7 @@ private fun problemText(problem: HomeSync.Problem): String =
             HomeSync.Problem.PROTOCOL -> R.string.resona_sync_error_protocol
             HomeSync.Problem.INPUT -> R.string.resona_sync_error_input
             HomeSync.Problem.OTHER -> R.string.resona_sync_error_other
+            HomeSync.Problem.UNPAIRED -> R.string.resona_sync_log_rejected
         },
     )
 
@@ -289,6 +290,7 @@ private fun SyncLogRow(
                     parts.take(3).sumOf { it.toIntOrNull() ?: 0 },
                     parts.drop(3).sumOf { it.toIntOrNull() ?: 0 },
                 )
+            "served" -> stringResource(R.string.resona_sync_log_served, parts.sumOf { it.toIntOrNull() ?: 0 })
             "error" ->
                 stringResource(
                     when (row.detail) {
