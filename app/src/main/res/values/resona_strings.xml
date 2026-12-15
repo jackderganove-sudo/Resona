@@ -378,6 +378,7 @@
     <string name="resona_sync_log_clear">Clear log</string>
     <string name="resona_sync_log_empty">No entries yet.</string>
     <string name="resona_sync_log_sync">Synced: %1$d sent, %2$d received</string>
+    <string name="resona_sync_log_served">Synced from there: %1$d received</string>
     <string name="resona_sync_log_rejected">Rejected (pair the device again)</string>
     <string name="resona_sync_conflict_merged">Conflict “%1$s”: changed on both devices – merged, all songs kept</string>
     <string name="resona_sync_conflict_kept">Conflict “%1$s”: deleted on one device, changed on the other – playlist kept</string>

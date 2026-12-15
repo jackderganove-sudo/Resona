@@ -160,26 +160,30 @@ Resona auf Pixel/iPad im Vordergrund.
 
 ### Geräteergebnisse (14./15.12., Pixel + Desktop auf Emils PC)
 
+Zweiter Durchgang 15.12. mit Android v1.0.36 und Desktop v0.1.5 (AppImage).
+
 | # | Ergebnis | Anmerkung |
 |---|---|---|
-| 1 | OK | Fehler gefunden und behoben: QR zeigte die Mobilfunk-IP (jetzt nur WLAN/LAN), Firewall (ufw) ließ Port 47321 nicht durch (Regel nur fürs Heimnetz ergänzt). |
-| 2 | offen | iPad war nicht erreichbar. |
+| 1 | OK | Behoben: QR zeigte die Mobilfunk-IP (jetzt nur WLAN/LAN), Firewall (ufw) ließ Port 47321 nicht durch (Regel nur fürs Heimnetz ergänzt). |
+| 2 | offen | iPad, später. |
 | 3 | OK | Like Pixel → Desktop. |
-| 4 | behoben | Gesyncte Playlists fehlten in der Pixel-Mediathek (bookmarkedAt fehlte), behoben in v1.0.34. |
+| 4 | OK | Gesyncte Playlists fehlten erst in der Pixel-Mediathek (bookmarkedAt), seit v1.0.34 sichtbar. |
 | 5 | OK | Desktop → Pixel. Der Desktop schreibt den Verlauf beim Songwechsel. |
-| 6 | halb | Zwei Songs je Gerät eingetragen, Zusammenführen noch nicht geprüft. |
-| 7 | offen | |
+| 6 | OK | „R19 Konflikt“: auf beiden Geräten alle 3 Songs, Pixel-Protokoll zeigt „zusammengeführt“ (das zusammenführende Gerät protokolliert den Konflikt). |
+| 7 | OK | Playlist am Pixel gelöscht → am Desktop weg. |
 | 8 | OK | |
-| 9 | offen | |
-| 10 | Desktop OK | Port zu, wenn Sync aus. Pixel-Seite offen. |
-| 11 | OK | Desktop-Protokoll zeigte nur selbst gestartete Abgleiche, jetzt auch eingehende (auch Android). |
-| 12 | teils | Glas-Look und Caelestia OK. Behoben: Fensterklasse jetzt `resona`, Skalierung 1,5 (Java nur ganzzahlig, Rest über Compose), Mini-Lyrics und Mini-Player als schwebende Dialoge, Strg+F setzt den Cursor ins Suchfeld. Hyprland 0.57 nutzt Lua-Konfiguration (Doku angepasst). |
+| 9 | OK | Am Desktop entfernt → Pixel abgelehnt, neu koppeln klappt. Behoben: Pixel zeigte „Code falsch“ und „nicht erreichbar“, jetzt „Abgelehnt (Gerät neu koppeln)“. |
+| 10 | OK | Sync am Pixel aus → Port zu (`nc` scheitert), an → offen; Code nach 10 Min. abgelehnt. |
+| 11 | OK | Desktop protokolliert auch vom Pixel gestartete Abgleiche. |
+| 12 | OK | Glas, Caelestia, Klasse `resona`, Skalierung 1,5, schwebende Mini-Lyrics, Strg+F, YouTube-Suche/-Wiedergabe. |
 
-Weitere Funde: YouTube-Suche/-Wiedergabe am Desktop gesperrt (Upstream-Netzsperre, am Desktop
-jetzt wie bei Android abgeschaltet); Tippen auf dem Pixel ging ohne Warteschlange nicht
-(verborgener Player schluckte Taps, behoben in v1.0.34); Hinweis „Aus: kein offener Port…“
-erschien auch bei eingeschaltetem Sync (jetzt nur bei Aus, alle drei Apps).
-Screenshots: `docs/screens-desktop/` (Bild 04 und 06 zeigen noch den alten Stand vor den Fixes).
+Nach dem zweiten Durchgang behoben: Zähler bei vom anderen Gerät gestarteten Abgleichen
+(zeigte die ganze Like-/Playlist-Liste als „gesendet“, jetzt nur „empfangen“), Protokolleinträge
+„Gekoppelt“/„Gerät entfernt“ am Desktop, Rückfrage vor „Playlist löschen“ und „Gerät entfernen“
+am Desktop, Kopplungslink füllt die Felder auch bei schon offener Sync-Seite (Android).
+Vorher behoben: YouTube am Desktop gesperrt (Upstream-Netzsperre), Taps am Pixel ohne
+Warteschlange, Hinweis „Aus: kein offener Port…“ auch bei An.
+Screenshots: `docs/screens-desktop/` (04 und 06 alter Stand, 08–12 und pixel-01–03 vom 15.12.).
 
 ### Ideen für Runde 20
 
@@ -196,4 +200,4 @@ Screenshots: `docs/screens-desktop/` (Bild 04 und 06 zeigen noch den alten Stand
 - Handy/iPad finden eine geänderte Adresse der Gegenstelle erst, wenn diese sich meldet
   (mDNS-Suche auf Handy/iPad noch nicht eingebaut; der Desktop meldet sich per mDNS an).
 - Desktop nur x86_64; Flatpak später (AppImage und Arch-Paket gibt es jetzt).
-- Gerätetests 2, 6, 7, 9, 10 (Pixel) sowie alles mit dem iPad stehen noch aus; Testplaylists „R19 Konflikt“ und „Heat Waves“ danach löschen.
+- Gerätetests mit dem iPad (2 und iPad-Seite von 3–11) stehen noch aus.

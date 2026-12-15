@@ -47,7 +47,8 @@ object HomeSync {
     private const val TAG = "ResonaSync"
     private const val PREFS = "resona_home_sync"
 
-    enum class Problem { UNREACHABLE, BAD_KEY, REJECTED, PROTOCOL, INPUT, OTHER }
+    /** [UNPAIRED]: a paired device no longer accepts us (it removed this device). */
+    enum class Problem { UNREACHABLE, BAD_KEY, REJECTED, PROTOCOL, INPUT, OTHER, UNPAIRED }
 
     data class Pairing(val code: String, val link: PairingLink, val expiresAt: Long)
 
@@ -110,10 +111,8 @@ object HomeSync {
         val s = AndroidSyncStore(database, deviceInfo(appContext))
         store = s
         val n = SyncNode({ deviceInfo(appContext).copy(port = server?.port?.takeIf { it > 0 }) }, s, peers)
-        // Rounds another device started are logged too (not only our own).
-        n.onServed = { peer, snt, r ->
-            s.addLog(peer.name, "sync", "${snt.events + snt.skips}|${snt.likes}|${snt.playlists}|${r.events + r.skips}|${r.likes}|${r.playlists}")
-        }
+        // Rounds another device started are logged too (only what arrived here is known).
+        n.onServed = { peer, _, r -> s.addLog(peer.name, "served", "${r.events + r.skips}|${r.likes}|${r.playlists}") }
         n.onChange = { what ->
             mutable.update { st -> st.copy(peers = peers.peers(), pairing = st.pairing?.takeIf { n.pairing != null }, log = s.log()) }
             if (what == "synced") forwardLikes()
@@ -299,6 +298,7 @@ object HomeSync {
         var sent = SyncCounts()
         var received = SyncCounts()
         val failed = HashSet<String>()
+        val unreachable = HashSet<String>()
         var problem: Problem? = null
         for (peer in targets) {
             runCatching { n.syncWith(peer) }
@@ -312,7 +312,10 @@ object HomeSync {
                     )
                 }.onFailure { e ->
                     failed += peer.id
-                    if (problem == null) problem = problemOf(e)
+                    // During a sync a wrong key means "removed on the other device", not a wrong code.
+                    val p = problemOf(e).let { if (it == Problem.BAD_KEY || it == Problem.REJECTED) Problem.UNPAIRED else it }
+                    if (p == Problem.UNREACHABLE) unreachable += peer.id
+                    if (problem == null) problem = p
                     store?.addLog(peer.name, "error", (e as? dev.jackderganove.resona.sync.SyncException)?.kind?.name ?: "OTHER")
                 }
         }
@@ -327,7 +330,7 @@ object HomeSync {
                 lastSyncAt = if (ok) now else it.lastSyncAt,
                 lastSent = sent,
                 lastReceived = received,
-                unreachable = failed,
+                unreachable = unreachable,
                 problem = if (ok) null else problem,
                 log = store?.let { s -> runCatching { s.log() }.getOrNull() } ?: it.log,
             )

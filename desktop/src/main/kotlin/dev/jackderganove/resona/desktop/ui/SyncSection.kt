@@ -174,7 +174,11 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
                     val last = p.lastSync?.let { s.syncLast(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(fmt)) } ?: s.syncNever
                     Text(listOfNotNull(last, p.address, s.syncUnreachable.takeIf { p.id in st.unreachable }).joinToString(" · "))
                 },
-                trailingContent = { TextButton(onClick = { hub.unpair(p.id) }) { Text(s.remove) } },
+                trailingContent = {
+                    var ask by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    TextButton(onClick = { ask = true }) { Text(s.remove) }
+                    if (ask) ConfirmDialog(s.confirmRemoveDevice(p.name), s.remove, s.cancel, onDismiss = { ask = false }) { ask = false; hub.unpair(p.id) }
+                },
             )
         }
     }
@@ -195,6 +199,9 @@ private fun SyncLog(model: AppModel, hub: SyncHub, st: SyncHub.State, time: (Lon
             val text =
                 when (row.kind) {
                     "sync" -> s.syncLogSync(parts.take(3).sumOf { it.toIntOrNull() ?: 0 }, parts.drop(3).sumOf { it.toIntOrNull() ?: 0 })
+                    "served" -> s.syncLogServed(parts.sumOf { it.toIntOrNull() ?: 0 })
+                    "paired" -> s.syncLogPaired
+                    "removed" -> s.syncLogRemoved
                     "error" -> s.syncLogError(row.detail)
                     "conflict" -> {
                         val name = if (parts.getOrNull(0) == "like") model.songTitle(parts.getOrNull(2).orEmpty()) else parts.drop(3).joinToString("|")
@@ -208,4 +215,21 @@ private fun SyncLog(model: AppModel, hub: SyncHub, st: SyncHub.State, time: (Lon
             }
         }
     }
+}
+
+/** Yes/no question before something that cannot be undone (delete playlist, remove device). */
+@Composable
+fun ConfirmDialog(
+    text: String,
+    confirm: String,
+    cancel: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(cancel) } },
+    )
 }

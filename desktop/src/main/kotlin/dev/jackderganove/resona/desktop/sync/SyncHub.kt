@@ -85,13 +85,16 @@ class SyncHub(
         SyncNode({ device }, store, peerStore).also { n ->
             n.onChange = { what -> changed(what) }
             // Rounds another device started (Pixel/iPad syncing with this desktop) are logged too.
-            n.onServed = { peer, sent, r -> db.addSyncLog(peer.name, "sync", logCounts(sent, r)) }
+            // Only what arrived here is known (the full like/playlist state always goes back, so its
+            // size says nothing about what the other device took over).
+            n.onServed = { peer, _, r -> db.addSyncLog(peer.name, "served", "${r.events + r.skips}|${r.likes}|${r.playlists}") }
         }
     private var server: HttpServer? = null
     private var mdns: JmDNS? = null
     private var timer: ScheduledExecutorService? = null
 
     private fun changed(what: String) {
+        if (what == "paired") peerStore.peers().maxByOrNull { it.pairedAt }?.let { db.addSyncLog(it.name, "paired", "") }
         _state.update { st -> st.copy(peers = peers(), pairing = st.pairing?.takeIf { node.pairing != null }, lastSync = lastSync(), log = db.syncLog(50)) }
         if (what == "synced") onSynced()
     }
@@ -164,7 +167,12 @@ class SyncHub(
         _state.update { it.copy(pairing = null) }
     }
 
-    fun unpair(id: String) = node.unpair(id)
+    fun unpair(id: String) {
+        val name = peerStore.peers().firstOrNull { it.id == id }?.name
+        node.unpair(id)
+        if (name != null) db.addSyncLog(name, "removed", "")
+        _state.update { it.copy(log = db.syncLog(50)) }
+    }
 
     private fun problemOf(t: Throwable): Problem =
         when ((t as? SyncException)?.kind) {
@@ -184,6 +192,7 @@ class SyncHub(
         _state.update { it.copy(busy = true, problem = null) }
         val result = runCatching { node.pair(link) }
         _state.update { it.copy(busy = false, problem = result.exceptionOrNull()?.let(::problemOf)) }
+        result.getOrNull()?.let { db.addSyncLog(it.name, "paired", "") }
         if (result.isSuccess) syncAllBlocking()
         return result.exceptionOrNull()?.let(::problemOf)
     }
@@ -200,7 +209,8 @@ class SyncHub(
                     db.addSyncLog(o.peer.name, "sync", logCounts(sent, r))
                 }
                 .onFailure { e ->
-                    failed += p.id
+                    // "not reachable" only for network errors; a refusal is logged as such
+                    if ((e as? SyncException)?.kind == SyncException.Kind.UNREACHABLE || e !is SyncException) failed += p.id
                     db.addSyncLog(p.name, "error", (e as? SyncException)?.kind?.name ?: "OTHER")
                 }
         }

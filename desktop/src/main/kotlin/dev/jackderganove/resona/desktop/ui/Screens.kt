@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -294,7 +295,11 @@ fun TrackListScreen(
                             Text(s.saveAsPlaylist)
                         }
                     }
-                    if (onDelete != null) OutlinedButton(onClick = onDelete) { Text(s.deletePlaylist) }
+                    if (onDelete != null) {
+                        var ask by remember { androidx.compose.runtime.mutableStateOf(false) }
+                        OutlinedButton(onClick = { ask = true }) { Text(s.deletePlaylist) }
+                        if (ask) ConfirmDialog(s.confirmDeletePlaylist(title), s.deletePlaylist, s.cancel, onDismiss = { ask = false }) { ask = false; onDelete() }
+                    }
                 }
             }
         }
