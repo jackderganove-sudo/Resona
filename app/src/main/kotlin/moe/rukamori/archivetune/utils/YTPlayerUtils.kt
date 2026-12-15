@@ -23,7 +23,6 @@ import moe.rukamori.archivetune.innertube.models.YouTubeClient
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.ANDROID_VR_1_65_10
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.IOS
-import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.MOBILE
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.MWEB
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.TVHTML5
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.VISIONOS
@@ -130,17 +129,14 @@ object YTPlayerUtils {
     /**
      * Clients used for fallback streams in case the streams of the main client do not work.
      */
-    // Resona (15.12.2026): some label tracks (Universal, e.g. Rolf Zuckowski) are "not
-    // available" to VISIONOS/ANDROID_VR and the web clients, but the YouTube Android app
-    // (MOBILE = client ANDROID, ciphered URLs, deciphered via NewPipe like OpenTune does) and
-    // iOS still get formats (checked from a German home connection). TV needs a login.
+    // Resona (15.12.2026): label tracks like Rolf Zuckowski (Universal) are "not available"
+    // to VISIONOS/ANDROID_VR anonymously; ANDROID and IOS answer only with SABR (no URL, no
+    // cipher, no HLS), so adding them would not help. These tracks need the web clients with
+    // a working token engine – see the session reset in MusicService.
     private val STREAM_FALLBACK_CLIENTS: Array<YouTubeClient> =
         arrayOf(
             VISIONOS,
             ANDROID_VR_1_65_10,
-            MOBILE,
-            IOS,
-            TVHTML5,
             WEB_REMIX,
             WEB,
             MWEB,
