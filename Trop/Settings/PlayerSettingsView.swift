@@ -59,6 +59,25 @@ struct PlayerSettingsView: View {
                 Text("Preloading resolves the next song's stream ahead of time for faster song changes. “Prevent audio interruptions” plays alongside other apps, so their sounds no longer pause Resona — the lock-screen controls may then be missing. Crossfade blends the end of a song into the next one: Smooth fades evenly, Rise closes the old song with a low-pass sweep, Filter thins out the bass of both, Tape slows the old song down like a stopping tape deck. It is skipped when you skip manually, with repeat one, with the sleep timer set to the end of the song, and between songs of the same album while gapless playback is on.")
             }
 
+            M3Section {
+                M3SliderRow(
+                    value: Binding(
+                        get: { settings.volumeBoostDb },
+                        set: { settings.volumeBoostDb = VolumeBoost.clamp($0) }
+                    ),
+                    range: 0...VolumeBoost.maxDb,
+                    step: 1,
+                    format: VolumeBoost.label
+                ) {
+                    Label("Volume booster", systemImage: "speaker.wave.3.fill")
+                }
+                .accessibilityIdentifier("settings.volumeBoost")
+            } header: {
+                Text("Volume booster")
+            } footer: {
+                Text("Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu.")
+            }
+
             // Round 13 (ArchiveTune 16.1's configurable media actions, as far as iOS allows).
             M3Section {
                 SettingsPickerRow("Lock screen buttons", icon: "lock.iphone", selection: $settings.lockScreenButtons)

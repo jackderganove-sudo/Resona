@@ -1162,3 +1162,5 @@
 "via %@" = "via %@";
 "via Mixcloud" = "via Mixcloud";
 "“%@” wasn't found on YouTube Music." = "“%@” wasn't found on YouTube Music.";
+"Volume booster" = "音量增强";
+"Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu." = "让 Resona 的音量超过系统最大音量。较高档位下响亮的歌曲可能失真，请逐步调高。播放器菜单中也可调节。";
