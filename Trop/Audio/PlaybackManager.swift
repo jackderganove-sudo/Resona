@@ -135,30 +135,19 @@ actor PlaybackManager {
         let signedIn = await CookieStore().isLoggedIn()
         let chain = ResonaStreamChain.playback.filter { signedIn || $0.client.clientName != "TVHTML5" }
         do {
-            let result = try await StreamClientFallback.run(
-                videoId: videoId,
-                chain: chain,
-                isBlocked: { await StreamClientBlocklist.shared.isBlocked(videoId: videoId, client: $0) },
-                resolve: { entry in
-                    let request = StreamResolveRequest(
-                        videoId: videoId,
-                        chain: [FallbackClient(client: entry.client, skipValidation: true)],
-                        options: options,
-                        policy: FallbackPolicy(useCache: false, storeInCache: false, validateStreams: false,
-                                               expiredCacheFallback: false, preferAAC: false)
-                    )
-                    return try await StreamFallback.resolveFirstValid(
-                        request, using: InnerTubeClient.tropShared, providers: .tropLive
-                    )
-                },
-                probe: { url in
-                    let status = await StreamClientFallback.probeStatus(url)
-                    if status == 403 { await StreamResolveProviders.tropLive.onStreamRejection?() }
-                    return status
-                },
-                log: { await PlaybackErrorLog.shared.record($0) },
-                block: { await StreamClientBlocklist.shared.block(videoId: videoId, client: $0) }
-            )
+            let result: PlaybackResult
+            do {
+                result = try await runStreamChain(videoId: videoId, chain: chain, options: options)
+            } catch is StreamClientFallback.Failure {
+                // Resona (15.12.2026): what used to need a force quit – fresh BotGuard
+                // minter, every client again – now happens once by itself.
+                await PlaybackErrorLog.shared.record(PlaybackLogEntry(
+                    time: Date(), videoId: videoId, client: "-", stage: .resolve,
+                    httpStatus: nil, message: "all clients failed: fresh token engine, trying once more"))
+                await FreshPoTokens.shared.reset()
+                await StreamClientBlocklist.shared.reset(videoId: videoId)
+                result = try await runStreamChain(videoId: videoId, chain: chain, options: options)
+            }
             await StreamCache.shared.set(videoId: videoId, result: result)
             streamClient[videoId] = (ResonaStreamChain.key(for: result.clientName), Date())
             return result
@@ -172,6 +161,34 @@ actor PlaybackManager {
             }
             throw failure.lastError ?? failure
         }
+    }
+
+    private func runStreamChain(videoId: String, chain: [FallbackClient],
+                                options: StreamResolveOptions) async throws -> PlaybackResult {
+        try await StreamClientFallback.run(
+            videoId: videoId,
+            chain: chain,
+            isBlocked: { await StreamClientBlocklist.shared.isBlocked(videoId: videoId, client: $0) },
+            resolve: { entry in
+                let request = StreamResolveRequest(
+                    videoId: videoId,
+                    chain: [FallbackClient(client: entry.client, skipValidation: true)],
+                    options: options,
+                    policy: FallbackPolicy(useCache: false, storeInCache: false, validateStreams: false,
+                                           expiredCacheFallback: false, preferAAC: false)
+                )
+                return try await StreamFallback.resolveFirstValid(
+                    request, using: InnerTubeClient.tropShared, providers: .tropLive
+                )
+            },
+            probe: { url in
+                let status = await StreamClientFallback.probeStatus(url)
+                if status == 403 { await StreamResolveProviders.tropLive.onStreamRejection?() }
+                return status
+            },
+            log: { await PlaybackErrorLog.shared.record($0) },
+            block: { await StreamClientBlocklist.shared.block(videoId: videoId, client: $0) }
+        )
     }
 
     /// The player could not load or lost the stream. Early (≤ 15 s) or with an
