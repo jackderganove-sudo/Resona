@@ -38,10 +38,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -146,6 +149,8 @@ private fun Collage(urls: List<String?>, sizeDp: Int) {
 fun SearchScreen(model: AppModel) {
     val st by model.player.state.collectAsState()
     val s = model.strings
+    val fieldFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(model.searchFocusRequest) { if (model.searchFocusRequest > 0) runCatching { fieldFocus.requestFocus() } }
     Column(Modifier.fillMaxSize().padding(ContentPadding)) {
         OutlinedTextField(
             value = model.query,
@@ -155,7 +160,7 @@ fun SearchScreen(model: AppModel) {
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { model.search() }),
-            modifier = Modifier.fillMaxWidth().onEnter { model.search() }.trackTextFocus(model),
+            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).onEnter { model.search() }.trackTextFocus(model),
         )
         if (model.suggestions.isNotEmpty()) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

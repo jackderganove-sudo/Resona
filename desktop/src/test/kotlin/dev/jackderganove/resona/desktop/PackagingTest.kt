@@ -64,4 +64,12 @@ class PackagingTest {
         }
         dir.deleteRecursively()
     }
+
+    @Test
+    fun fractionalScaleIsSplitIntoWholeToolkitAndComposeDensity() {
+        assertEquals(1 to 1.5f, DisplayScale.split(1.5))
+        assertEquals(2 to 1.25f, DisplayScale.split(2.5))
+        assertEquals(2 to 1f, DisplayScale.split(2.0))
+        assertEquals(1 to 0.75f, DisplayScale.split(0.75))
+    }
 }

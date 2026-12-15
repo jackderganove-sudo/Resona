@@ -114,7 +114,8 @@ val exportIcons by tasks.registering(JavaExec::class) {
 compose.desktop {
     application {
         mainClass = "dev.jackderganove.resona.desktop.MainKt"
-        jvmArgs += listOf("-Dsun.java2d.uiScale.enabled=true", "-Xmx512m")
+        // add-opens: lets Main.setWmClass() set WM_CLASS "resona" (Hyprland window rules, StartupWMClass).
+        jvmArgs += listOf("-Dsun.java2d.uiScale.enabled=true", "-Xmx512m", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "resona"

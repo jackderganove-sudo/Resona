@@ -81,7 +81,12 @@ class SyncHub(
 
     private val peerStore = DesktopPeerStore(db)
     private val store = DesktopSyncStore(db, DeviceInfo(deviceId, deviceName, "desktop"))
-    val node = SyncNode({ device }, store, peerStore).also { n -> n.onChange = { what -> changed(what) } }
+    val node =
+        SyncNode({ device }, store, peerStore).also { n ->
+            n.onChange = { what -> changed(what) }
+            // Rounds another device started (Pixel/iPad syncing with this desktop) are logged too.
+            n.onServed = { peer, sent, r -> db.addSyncLog(peer.name, "sync", logCounts(sent, r)) }
+        }
     private var server: HttpServer? = null
     private var mdns: JmDNS? = null
     private var timer: ScheduledExecutorService? = null
@@ -192,7 +197,7 @@ class SyncHub(
                 .onSuccess { o ->
                     val r = o.received
                     val sent = o.sent
-                    db.addSyncLog(o.peer.name, "sync", "${sent.events + sent.skips}|${sent.likes}|${sent.playlists}|${r.events + r.skips}|${r.likes}|${r.playlists}")
+                    db.addSyncLog(o.peer.name, "sync", logCounts(sent, r))
                 }
                 .onFailure { e ->
                     failed += p.id
@@ -267,6 +272,8 @@ class SyncHub(
             return PairingLink(host, port ?: SyncProtocol.DEFAULT_PORT, "", "", normalized)
         }
     }
+    private fun logCounts(sent: dev.jackderganove.resona.sync.SyncCounts, r: dev.jackderganove.resona.sync.SyncCounts) =
+        "${sent.events + sent.skips}|${sent.likes}|${sent.playlists}|${r.events + r.skips}|${r.likes}|${r.playlists}"
 }
 
 /** Paired devices in the sync_peer table (key as BLOB). */

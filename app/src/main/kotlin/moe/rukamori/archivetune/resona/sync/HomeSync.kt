@@ -110,6 +110,10 @@ object HomeSync {
         val s = AndroidSyncStore(database, deviceInfo(appContext))
         store = s
         val n = SyncNode({ deviceInfo(appContext).copy(port = server?.port?.takeIf { it > 0 }) }, s, peers)
+        // Rounds another device started are logged too (not only our own).
+        n.onServed = { peer, snt, r ->
+            s.addLog(peer.name, "sync", "${snt.events + snt.skips}|${snt.likes}|${snt.playlists}|${r.events + r.skips}|${r.likes}|${r.playlists}")
+        }
         n.onChange = { what ->
             mutable.update { st -> st.copy(peers = peers.peers(), pairing = st.pairing?.takeIf { n.pairing != null }, log = s.log()) }
             if (what == "synced") forwardLikes()

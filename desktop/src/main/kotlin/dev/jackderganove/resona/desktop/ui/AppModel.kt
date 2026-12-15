@@ -90,6 +90,9 @@ class AppModel(
     }
 
     var screen: Screen by mutableStateOf(Screen.Home)
+
+    /** Ctrl+F: bumped so the search field takes the focus (also when Search is already open). */
+    var searchFocusRequest by mutableStateOf(0)
     private val backStack = ArrayDeque<Screen>()
 
     var query by mutableStateOf("")

@@ -135,6 +135,9 @@ fun main(args: Array<String>) {
         dev.jackderganove.resona.desktop.system.DisplayScale.detect(earlySettings.scale),
     )
     setWmClass()
+    // Same as the Android build (GATEKEEPER_ENABLED = false): the upstream remote check is off,
+    // otherwise every InnerTube request fails with "Connection blocked by ArchiveTune Remote".
+    moe.rukamori.archivetune.innertube.NetworkGatekeeperControl.allowConnections()
     val bridge = MprisBridge()
     // Single instance: if another Resona owns the MPRIS name, it was raised; hand over
     // links/files from the command line (MPRIS OpenUri) and stop here.
@@ -234,8 +237,9 @@ fun main(args: Array<String>) {
 
         // Mini lyrics: small, always on top, movable, transparent (instead of a floating bar).
         if (model.miniLyrics) {
-            val lyricsState = rememberWindowState(size = DpSize(620.dp, 120.dp), position = WindowPosition(Alignment.BottomCenter))
-            Window(
+            // A dialog, not a normal window: tiling WMs (Hyprland) float dialogs instead of tiling them.
+            val lyricsState = androidx.compose.ui.window.rememberDialogState(size = DpSize(620.dp, 120.dp), position = WindowPosition(Alignment.BottomCenter))
+            androidx.compose.ui.window.DialogWindow(
                 onCloseRequest = { model.miniLyrics = false },
                 title = "Resona – Lyrics",
                 icon = appIcon,
@@ -263,8 +267,8 @@ fun main(args: Array<String>) {
         }
 
         if (model.miniPlayer) {
-            val miniState = rememberWindowState(size = DpSize(380.dp, 120.dp), position = WindowPosition(Alignment.BottomEnd))
-            Window(
+            val miniState = androidx.compose.ui.window.rememberDialogState(size = DpSize(380.dp, 120.dp), position = WindowPosition(Alignment.BottomEnd))
+            androidx.compose.ui.window.DialogWindow(
                 onCloseRequest = { model.miniPlayer = false },
                 title = "Resona – " + strings.miniPlayer,
                 icon = appIcon,
@@ -347,7 +351,10 @@ private fun handleKey(model: AppModel, e: androidx.compose.ui.input.key.KeyEvent
             Key.Spacebar -> p.togglePlay()
             Key.DirectionRight -> p.next()
             Key.DirectionLeft -> p.previous()
-            Key.F -> model.select(Screen.Search)
+            Key.F -> {
+                model.select(Screen.Search)
+                model.searchFocusRequest++
+            }
             Key.L -> if (model.screen == Screen.NowPlaying) model.back() else model.navigate(Screen.NowPlaying)
             Key.D -> p.jumpToDrop()
             Key.M -> model.miniLyrics = !model.miniLyrics

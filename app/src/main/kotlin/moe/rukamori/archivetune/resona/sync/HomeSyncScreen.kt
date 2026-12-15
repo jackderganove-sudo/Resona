@@ -142,7 +142,7 @@ fun HomeSyncScreen(navController: NavController) {
                                 ?: stringResource(R.string.resona_sync_never),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Text(stringResource(R.string.resona_sync_switch_hint), style = MaterialTheme.typography.bodySmall)
+                        if (!state.enabled) Text(stringResource(R.string.resona_sync_switch_hint), style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(checked = state.enabled, onCheckedChange = { HomeSync.setEnabled(context, database, it) })
                 }

@@ -48,8 +48,14 @@ Ohne FUSE: `APPIMAGE_EXTRACT_AND_RUN=1 ./Resona-…AppImage`.
   Schrift bei Skalierung > 1 in `hyprland.conf`:
   `xwayland { force_zero_scaling = true }` – Resona übernimmt dann die Monitor-Skalierung
   selbst. Alternativ in Resona: Einstellungen › „Skalierung (HiDPI)“.
-- Glas-Look: Einstellungen › „Glas-Look (transparentes Fenster)“ einschalten und Blur für Resona erlauben, z. B.
-  `windowrule = opacity 0.999, class:^(resona)$` (Fensterklasse `resona`).
+  Bruchteile wie 1,5 gehen: Java skaliert nur ganzzahlig, den Rest rechnet Resona selbst.
+- Glas-Look: Einstellungen › „Glas-Look (transparentes Fenster)“ einschalten. Hyprland
+  blurt transparente Fenster ohne eigene Regel; nur wenn Blur bei dir abgeschaltet ist oder
+  du Resona gezielt ansprechen willst, brauchst du eine Fensterregel für die Fensterklasse
+  `resona` (bei neueren Hyprland-Versionen wie 0.57 in der Lua-Konfiguration statt `windowrule = …`; die genaue
+  Schreibweise steht im Hyprland-Wiki unter „Window Rules“). Prüfen mit `hyprctl clients`.
+- Mini-Lyrics (Strg+M) und Mini-Player öffnen als schwebende Dialogfenster, Hyprland kachelt
+  sie nicht.
 - Caelestia/Matugen-Farben: Einstellungen › „Farben von Caelestia/Matugen“. Gelesen werden
   `~/.local/state/caelestia/scheme.json`, `~/.cache/matugen/colors.json` oder eine eigene
   `~/.config/resona/colors.json`.

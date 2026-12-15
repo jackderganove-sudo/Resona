@@ -78,7 +78,7 @@ fun SyncSection(model: AppModel, hub: SyncHub?) {
     ListItem(
         headlineContent = { Text(s.syncSwitch) },
         supportingContent = {
-            Text(listOfNotNull(st.lastSync?.let { s.syncLastAny(time(it)) }, s.syncSwitchHint).joinToString("\n"))
+            Text(listOfNotNull(st.lastSync?.let { s.syncLastAny(time(it)) }, s.syncSwitchHint.takeIf { !st.enabled }).joinToString("\n"))
         },
         trailingContent = { Switch(st.enabled, { on -> toggleScope.launch(Dispatchers.IO) { hub.setEnabled(on) } }) },
     )

@@ -91,6 +91,12 @@ class SyncNode(
     /** Called after anything changed (incoming sync, pairing, peers). */
     @Volatile var onChange: (String) -> Unit = {}
 
+    /**
+     * Called after another device synced with this one (server side), for the sync log:
+     * [sent] = what went back to it (bundle size), [received] = what was applied here.
+     */
+    @Volatile var onServed: (peer: SyncPeer, sent: SyncCounts, received: SyncCounts) -> Unit = { _, _, _ -> }
+
     fun peers(): List<SyncPeer> = peers.peers()
 
     /** New pairing code (valid 10 minutes); another device types it or scans the QR link. */
@@ -158,14 +164,16 @@ class SyncNode(
                         val peer = peers.peer(c.device)
                         if (req.device.id != c.device || peer == null) return 401 to "not paired"
                         val res = synchronized(lock) { SyncEngine.handle(store, req, since = peer.lastSync ?: 0L) }
-                        peers.save(
+                        val updated =
                             peer.copy(
                                 name = req.device.name,
                                 host = remoteHost ?: peer.host,
                                 port = req.device.port ?: peer.port,
                                 lastSync = System.currentTimeMillis(),
-                            ),
-                        )
+                            )
+                        peers.save(updated)
+                        val b = res.bundle
+                        runCatching { onServed(updated, SyncCounts(b.events.size, b.skips.size, b.likes.size, b.playlists.size), res.applied) }
                         onChange("synced")
                         200 to SyncWire.seal(c.key, device.id, path, res)
                     }

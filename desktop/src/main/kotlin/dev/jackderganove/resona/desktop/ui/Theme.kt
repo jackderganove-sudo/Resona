@@ -123,5 +123,14 @@ fun ResonaTheme(scheme: ColorScheme = ResonaDark, glass: Boolean = false, conten
                 surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = 0.7f),
             )
         }
-    MaterialTheme(colorScheme = s, content = content)
+    val extra = dev.jackderganove.resona.desktop.system.DisplayScale.extraDensity
+    if (extra == 1f) {
+        MaterialTheme(colorScheme = s, content = content)
+    } else {
+        // Fractional HiDPI (e.g. 1.5): Java only scales by whole numbers, Compose does the rest.
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * extra, d.fontScale),
+        ) { MaterialTheme(colorScheme = s, content = content) }
+    }
 }

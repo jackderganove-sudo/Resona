@@ -1,6 +1,5 @@
 package dev.jackderganove.resona.desktop.system
 
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -41,11 +40,27 @@ object DisplayScale {
         return (parsed.firstOrNull { it.second } ?: parsed.maxByOrNull { it.first })?.first
     }
 
+    /**
+     * Rest of the scale that Java cannot do: on Linux `sun.java2d.uiScale` only takes whole
+     * numbers (1.5 is read as 1), so the toolkit gets the whole part and Compose the rest via
+     * LocalDensity (see ResonaTheme). 1.5 → toolkit 1 × density 1.5; 2.5 → 2 × 1.25.
+     */
+    @Volatile var extraDensity: Float = 1f
+        private set
+
+    /** Splits [scale] into the whole toolkit factor and the Compose density factor. */
+    fun split(scale: Double): Pair<Int, Float> {
+        val whole = scale.toInt().coerceAtLeast(1)
+        return whole to (scale / whole).toFloat()
+    }
+
     /** Must run before any AWT/Compose class is touched. */
     fun apply(scale: Double) {
         if (System.getProperty("sun.java2d.uiScale") != null && System.getenv("RESONA_SCALE") == null) return
+        val (whole, extra) = split(scale)
         System.setProperty("sun.java2d.uiScale.enabled", "true")
-        System.setProperty("sun.java2d.uiScale", String.format(Locale.ROOT, "%.2f", scale))
+        System.setProperty("sun.java2d.uiScale", whole.toString())
+        extraDensity = extra
     }
 
     private fun run(cmd: List<String>): String? =
