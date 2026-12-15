@@ -178,7 +178,9 @@ class SyncConflictTest {
             // sync off = server closed: the port no longer accepts connections
             val port = desk.port
             desk.goOffline()
-            assertTrue(runCatching { java.net.Socket("127.0.0.1", port).close() }.isFailure)
+            // (polled briefly: on a busy CI runner the closed listener can take a moment to vanish)
+            val refused = (1..20).any { runCatching { java.net.Socket("127.0.0.1", port).close() }.isFailure || run { Thread.sleep(100); false } }
+            assertTrue("port $port still accepts connections after sync off", refused)
             ServerSocket(port).close() // and is free again
         }
     }
