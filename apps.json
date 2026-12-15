@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.43",
+          "buildVersion": "111",
+          "date": "2026-12-15T09:34:28Z",
+          "localizedDescription": "- Heimnetz-Sync: Hinweis „Aus: kein offener Port…“ nur bei ausgeschaltetem Sync; Geräteergebnisse Runde 19",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.43/Resona.ipa",
+          "size": 59889148,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.42",
           "buildVersion": "110",
           "date": "2026-12-14T14:58:50Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.29/Resona.ipa",
           "size": 38441967,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.28",
-          "buildVersion": "86",
-          "date": "2026-12-08T21:45:54Z",
-          "localizedDescription": "- docs: Runde 15 Punkt 2 (Wort-Animationen) – Fortschritt und Angleichung\n- Lyrics menu: estimated-timing row belongs to LyricsMenuSheet (build fix)\n- Lyrics: selectable word animation (Fill/Glow/Bounce/Wave/Off) + estimated word timing",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.28/Resona.ipa",
-          "size": 38385036,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.42",
-      "versionDate": "2026-12-14T14:58:50Z",
-      "versionDescription": "- Runde 19 Abschluss: Ergebnisse, Geräte-Checkliste und Ideen für Runde 20\n- iPad: Heimnetz-Sync führt gleichzeitige Änderungen zusammen, nur Heimnetz, Schalter und Protokoll\n- docs: Runde 19 Fortschritt + Angleichung\n- HomeSyncTests: async GRDB-Aufrufe im Loopback-Test\n- Heimnetz-Sync iPad: jedes Gerät mit jedem – HSNode (Server über NWListener solange aktiv + Client), eigener Code/QR, Geräteliste; Typen mit Präfix HS (Namenskonflikt mit LibrarySync-Typen behoben); Loopback-Test zweier iPads\n- Runde 19 P4 (iPad): Heimnetz-Sync mit Resona Desktop – Einstellungen › Inhalte › Heimnetz-Sync (QR-Link per Kamera oder Adresse + Code), Abgleich beim Aktivwerden (höchstens alle 15 Min.) und per Knopf; Protokoll wie Android/Desktop (PBKDF2 + AES-GCM, gleiche Testvektoren), Likes auch an YouTube\n- R18 P3: import Combine in HistoryImportStore\n- R18 P2: import Combine in HistoryMixesView\n- Runde 18 P2 (iPad): Verlauf-Mixe auch ohne geladene Startseite (offline)\n- Runde 18: progress-runde18.md (Regeln, Mixe, Import, nächster Schritt Runde 19 Desktop + Heimnetz-Sync), Angleichung\n- Tests: CSV- und HTML-Fixtures (Verlauf-Import) ins Test-Bundle\n- Runde 18 P3 (iPad): Verlauf importieren – Last.fm (Name/Export), Spotify, Google Takeout; Vorschau, nicht Zugeordnetes, Rückgängig\n- Runde 18 P2 (iPad): Startseite „Für dich aus deinem Verlauf“ – sechs Offline-Mixe, als Playlist speicherbar (Texte inkl. Import)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.42/Resona.ipa",
-      "size": 59889700,
+      "version": "0.8.43",
+      "versionDate": "2026-12-15T09:34:28Z",
+      "versionDescription": "- Heimnetz-Sync: Hinweis „Aus: kein offener Port…“ nur bei ausgeschaltetem Sync; Geräteergebnisse Runde 19",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.43/Resona.ipa",
+      "size": 59889148,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
