@@ -27,7 +27,8 @@ extension StreamResolveProviders {
     static var tropLive: StreamResolveProviders {
         var providers = StreamResolveProviders.live
         providers.poTokenProvider = { videoId in
-            try? await PoTokenGenerator.shared.generate(
+            // Resona: renewed every 30 min (the shared generator never renews its minter).
+            await FreshPoTokens.shared.generate(
                 videoId: videoId,
                 sessionId: PlaybackManager.sessionId
             )
