@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.44",
+          "buildVersion": "114",
+          "date": "2026-12-18T10:34:46Z",
+          "localizedDescription": "- Streams: BotGuard-Token-Engine wird alle 30 Min. erneuert; schlagen alle Clients fehl, frische Engine und ein zweiter Durchlauf",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.44/Resona.ipa",
+          "size": 59903020,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.43",
           "buildVersion": "111",
           "date": "2026-12-15T09:34:28Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.30/Resona.ipa",
           "size": 38457261,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.29",
-          "buildVersion": "87",
-          "date": "2026-12-12T17:19:29Z",
-          "localizedDescription": "- Lyrics editor: edit text and lines, tap line/word times, ±10 ms, own version, LRC/TTML import/export",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.29/Resona.ipa",
-          "size": 38441967,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.43",
-      "versionDate": "2026-12-15T09:34:28Z",
-      "versionDescription": "- Heimnetz-Sync: Hinweis „Aus: kein offener Port…“ nur bei ausgeschaltetem Sync; Geräteergebnisse Runde 19",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.43/Resona.ipa",
-      "size": 59889148,
+      "version": "0.8.44",
+      "versionDate": "2026-12-18T10:34:46Z",
+      "versionDescription": "- Streams: BotGuard-Token-Engine wird alle 30 Min. erneuert; schlagen alle Clients fehl, frische Engine und ein zweiter Durchlauf",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.44/Resona.ipa",
+      "size": 59903020,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
