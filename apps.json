@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.45",
+          "buildVersion": "115",
+          "date": "2026-12-18T10:44:42Z",
+          "localizedDescription": "- Lautstärke-Booster: eigener Regler (Aus bis +12 dB) in Einstellungen > Wiedergabe und im Player-Menü",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.45/Resona.ipa",
+          "size": 59901422,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.44",
           "buildVersion": "114",
           "date": "2026-12-18T10:34:46Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.31/Resona.ipa",
           "size": 38479994,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.30",
-          "buildVersion": "89",
-          "date": "2026-12-12T18:25:52Z",
-          "localizedDescription": "- Localization: drop the old Persist Queue footer key from zh.json too (generate_localizations stopped on it)\n- Radio without repeats: skip songs from the last 3 h / 50 songs, seeds take turns, reload instead of repeating",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.30/Resona.ipa",
-          "size": 38457261,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.44",
-      "versionDate": "2026-12-18T10:34:46Z",
-      "versionDescription": "- Streams: BotGuard-Token-Engine wird alle 30 Min. erneuert; schlagen alle Clients fehl, frische Engine und ein zweiter Durchlauf",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.44/Resona.ipa",
-      "size": 59903020,
+      "version": "0.8.45",
+      "versionDate": "2026-12-18T10:44:42Z",
+      "versionDescription": "- Lautstärke-Booster: eigener Regler (Aus bis +12 dB) in Einstellungen > Wiedergabe und im Player-Menü",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.45/Resona.ipa",
+      "size": 59901422,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
