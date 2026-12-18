@@ -8407,15 +8407,27 @@ class MusicService :
             }
         }
 
-        if (!isLocalMedia && !isFullyDownloadedMedia && YTPlayerUtils.isBotDetectionException(error)) {
-            resolveAudioStream.invalidate(currentMediaId)
-            YTPlayerUtils.invalidateCachedStreamUrls(currentMediaId)
-        }
-
-        if (!isLocalMedia && !isFullyDownloadedMedia && YTPlayerUtils.isBadStreamPlayerResponseException(error)) {
+        // Resona (15.12.2026, Zuckowski on a Samsung): "No stream available" went away only
+        // after a force close. A bot check or "no playable response" now resets what a restart
+        // resets – youtubei sessions, token engine, anonymous session – and tries once more by
+        // itself (before: bot checks were never retried, and the youtubei session stayed).
+        val botDetected = YTPlayerUtils.isBotDetectionException(error)
+        if (!isLocalMedia &&
+            !isFullyDownloadedMedia &&
+            (botDetected || YTPlayerUtils.isBadStreamPlayerResponseException(error))
+        ) {
             resolveAudioStream.invalidate(currentMediaId)
             YTPlayerUtils.invalidateCachedStreamUrls(currentMediaId)
             if (playbackStreamRecoveryTracker.registerRetryAttempt(currentMediaId)) {
+                YTPlayerUtils.clearFailedStreamClients(currentMediaId)
+                resolveAudioStream.invalidateSession()
+                moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                    currentMediaId,
+                    "-",
+                    "player",
+                    null,
+                    if (botDetected) "bot check: fresh session, retrying" else "no stream: fresh session, retrying",
+                )
                 withContext(Dispatchers.IO) {
                     try {
                         YTPlayerUtils.recoverFromBadStreamPlayerResponse(currentMediaId)

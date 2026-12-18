@@ -129,6 +129,10 @@ object YTPlayerUtils {
     /**
      * Clients used for fallback streams in case the streams of the main client do not work.
      */
+    // Resona (15.12.2026): label tracks like Rolf Zuckowski (Universal) are "not available"
+    // to VISIONOS/ANDROID_VR anonymously; ANDROID and IOS answer only with SABR (no URL, no
+    // cipher, no HLS), so adding them would not help. These tracks need the web clients with
+    // a working token engine – see the session reset in MusicService.
     private val STREAM_FALLBACK_CLIENTS: Array<YouTubeClient> =
         arrayOf(
             VISIONOS,
