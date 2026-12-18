@@ -427,6 +427,9 @@ val ResonaAutoEqStrengthKey = intKey("resonaAutoEqStrength")
 val ResonaAutoEqDeclinedKey = stringSetKey("resonaAutoEqDeclined")
 val EqualizerOutputGainEnabledKey = booleanKey("equalizerOutputGainEnabled")
 val EqualizerOutputGainMbKey = intKey("equalizerOutputGainMb")
+
+/** Resona: volume booster above the system volume in dB (0 = off … 12). */
+val VolumeBoostDbKey = intKey("resonaVolumeBoostDb")
 val EqualizerBassBoostEnabledKey = booleanKey("equalizerBassBoostEnabled")
 val EqualizerBassBoostStrengthKey = intKey("equalizerBassBoostStrength")
 val EqualizerVirtualizerEnabledKey = booleanKey("equalizerVirtualizerEnabled")
