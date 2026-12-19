@@ -101,7 +101,7 @@ fun NetworkStatusBanner(
                 0.55f,
             ).copy(alpha = 0.9f),
             contentColor = visuals.contentColor,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+            border = moe.rukamori.archivetune.resona.resonaGlassEdge(),
             shadowElevation = 8.dp,
         ) {
             Row(
