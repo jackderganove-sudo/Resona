@@ -10,6 +10,7 @@ package moe.rukamori.archivetune.ui.screens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -182,6 +183,7 @@ fun HomeCategoryChips(
                         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 elevation = null,
+                modifier = if (chip == selectedChip) Modifier else Modifier.border(moe.rukamori.archivetune.resona.resonaGlassEdge(), androidx.compose.foundation.shape.CircleShape),
             ) {
                 Text(
                     text = chip.title,

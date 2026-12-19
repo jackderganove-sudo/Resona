@@ -24,6 +24,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -240,6 +241,11 @@ private fun PreferenceListItem(
             .padding(
                 horizontal = if (inGroup) 0.dp else 16.dp,
                 vertical = if (inGroup) 0.dp else 3.dp,
+            )
+            // Resona: glass edge (Liquid Glass rim when that style is chosen).
+            .border(
+                moe.rukamori.archivetune.resona.resonaGlassEdge(),
+                shape ?: preferenceItemShapeForPosition(groupPosition),
             )
 
     val leadingContent: (@Composable () -> Unit)? =

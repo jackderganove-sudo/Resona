@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.hazeGlass
@@ -49,17 +50,17 @@ import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
  * The app's one glass surface — same values as the iPad's ResonaGlass:
- * tint = surfaceContainerHighest mixed 50 % with the cover colour at 0.62,
+ * tint = surfaceContainerHighest mixed 50 % with the cover colour at 0.45,
  * saturation 1.4 for what shows through, 1 dp white edge at 0.12, blur
  * ≈ the iPad's ultra-thin material, no noise. Blur via Haze (RenderEffect)
  * on Android 12+; below that the tint alone, nearly opaque.
  */
 object ResonaGlass {
     const val COVER_MIX = 0.5f
-    const val TINT_OPACITY = 0.62f
+    const val TINT_OPACITY = 0.45f
     const val FALLBACK_OPACITY = 0.94f
     /** Liquid Glass is clearer than the frosted tint: refraction does the work. */
-    const val LIQUID_TINT_OPACITY = 0.38f
+    const val LIQUID_TINT_OPACITY = 0.26f
     const val SATURATION = 1.4f
     const val EDGE_OPACITY = 0.12f
     val EDGE_WIDTH = 1.dp
@@ -96,6 +97,25 @@ fun resonaGlassTint(): Color = ResonaGlass.tint(MaterialTheme.colorScheme.surfac
 @Composable
 fun resonaGlassFill(): Color = resonaGlassTint().copy(alpha = ResonaGlass.TINT_OPACITY)
 
+/**
+ * Edge of every glass surface. With Liquid Glass chosen, surfaces that can't
+ * refract (sheets, dialogs and popups are own windows; chips and banners sit
+ * on flat content) get Liquid Glass's light rim: bright top-left, fading, a
+ * second glint bottom-right. Frosted keeps the quiet 1 dp edge.
+ */
+@Composable
+fun resonaGlassEdge(): androidx.compose.foundation.BorderStroke =
+    if (ResonaGlass.liquid && ResonaGlass.liquidAvailable) {
+        androidx.compose.foundation.BorderStroke(
+            1.2.dp,
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.26f)),
+            ),
+        )
+    } else {
+        androidx.compose.foundation.BorderStroke(ResonaGlass.EDGE_WIDTH, Color.White.copy(alpha = ResonaGlass.EDGE_OPACITY))
+    }
+
 /** Popups (dropdown menus) are own windows without blur: glass tint, nearly opaque. */
 @Composable
 fun resonaGlassPopupColor(): Color = resonaGlassTint().copy(alpha = ResonaGlass.FALLBACK_OPACITY)
@@ -106,6 +126,13 @@ fun ResonaGlassBackground(
     shape: Shape = RectangleShape,
     modifier: Modifier = Modifier,
     edge: Boolean = true,
+    /**
+     * Blur every source of [hazeState], not only those "behind" this layer.
+     * Needed for top bars on screens inside the app's NavHost: the NavHost is
+     * itself a blur source, and Haze's default selection then finds nothing
+     * behind the bar (it showed the opaque tint only).
+     */
+    allSources: Boolean = false,
 ) {
     val tint = resonaGlassTint()
     val blurred = hazeState != null && ResonaGlass.blurAvailable
@@ -123,7 +150,9 @@ fun ResonaGlassBackground(
             fallbackColorEffect(HazeColorEffect.tint(tint.copy(alpha = ResonaGlass.FALLBACK_OPACITY)))
         }
     }
-    val input = remember(hazeState) { hazeState?.let { HazeInput.Sources(it) } }
+    val input = remember(hazeState, allSources) {
+        hazeState?.let { if (allSources) HazeInput.Sources(it, selection = HazeSourceSelection.All) else HazeInput.Sources(it) }
+    }
     if (blurred && input != null && ResonaGlass.liquid && ResonaGlass.liquidAvailable) {
         ResonaLiquidGlass(input = input, tint = tint, shape = shape, modifier = modifier, edge = edge)
         return
@@ -183,7 +212,7 @@ private fun ResonaLiquidGlass(
 /**
  * Sheets and dialogs are their own windows: Compose can't blur what lies
  * behind them, but Android 12+ can (cross-window blur). Where it's on, the
- * glass tint sits at 0.62 over the blurred app like on the iPad; otherwise
+ * glass tint sits at 0.45 over the blurred app like on the iPad; otherwise
  * it stays nearly opaque.
  */
 @Composable
@@ -240,7 +269,7 @@ fun AlertDialog(
             ResonaWindowBlurBehind(windowBlur)
             confirmButton()
         },
-        modifier = modifier,
+        modifier = modifier.border(resonaGlassEdge(), shape),
         dismissButton = dismissButton,
         icon = icon,
         title = title,

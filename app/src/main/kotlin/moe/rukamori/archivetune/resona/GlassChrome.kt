@@ -147,6 +147,7 @@ fun TopAppBar(
             ResonaGlassBackground(
                 hazeState = hazeState,
                 edge = false,
+                allSources = true,
                 modifier = Modifier
                     .matchParentSize()
                     .alpha(glassAlpha),
@@ -191,7 +192,7 @@ fun DropdownMenu(
         shape = shape,
         containerColor = containerColor.takeOrElse { resonaGlassPopupColor() },
         tonalElevation = 0.dp,
-        border = BorderStroke(ResonaGlass.EDGE_WIDTH, Color.White.copy(alpha = ResonaGlass.EDGE_OPACITY)),
+        border = resonaGlassEdge(),
         content = content,
     )
 }
@@ -211,7 +212,7 @@ fun ResonaGlassSnackbar(data: SnackbarData) {
     val shape = RoundedCornerShape(16.dp)
     Snackbar(
         snackbarData = data,
-        modifier = Modifier.border(ResonaGlass.EDGE_WIDTH, Color.White.copy(alpha = ResonaGlass.EDGE_OPACITY), shape),
+        modifier = Modifier.border(resonaGlassEdge(), shape),
         shape = shape,
         containerColor = resonaGlassPopupColor(),
         contentColor = MaterialTheme.colorScheme.onSurface,
