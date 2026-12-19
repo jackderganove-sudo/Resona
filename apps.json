@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.46",
+          "buildVersion": "118",
+          "date": "2026-12-19T15:25:42Z",
+          "localizedDescription": "- Player: Lautsprecher-Pille drückt Queue/Lyrics nicht mehr zusammen",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.46/Resona.ipa",
+          "size": 59903025,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.45",
           "buildVersion": "115",
           "date": "2026-12-18T10:44:42Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.32/Resona.ipa",
           "size": 38490115,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.31",
-          "buildVersion": "90",
-          "date": "2026-12-12T18:31:17Z",
-          "localizedDescription": "- Round 15 point 5: animated cover background + bass pulse",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.31/Resona.ipa",
-          "size": 38479994,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.45",
-      "versionDate": "2026-12-18T10:44:42Z",
-      "versionDescription": "- Lautstärke-Booster: eigener Regler (Aus bis +12 dB) in Einstellungen > Wiedergabe und im Player-Menü",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.45/Resona.ipa",
-      "size": 59901422,
+      "version": "0.8.46",
+      "versionDate": "2026-12-19T15:25:42Z",
+      "versionDescription": "- Player: Lautsprecher-Pille drückt Queue/Lyrics nicht mehr zusammen",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.46/Resona.ipa",
+      "size": 59903025,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
