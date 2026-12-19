@@ -39,11 +39,14 @@ object ResonaLiquid {
      */
     val BLUR = 20.dp
     /** Width of the refracting band along the edge. */
-    val LENS_HEIGHT = 20.dp
-    /** How far content is pulled in at the very edge. */
-    val LENS_AMOUNT = 30.dp
+    val LENS_HEIGHT = 16.dp
+    /**
+     * How far content is pulled in at the very edge. Pixel test 19.12.: at 30 dp text
+     * from just outside the bars showed sharp in their edges and looked busy.
+     */
+    val LENS_AMOUNT = 18.dp
     /** Tint over the refracted content (cover colour, like the frosted glass). */
-    const val TINT_OPACITY = 0.6f
+    const val TINT_OPACITY = 0.72f
 }
 
 /**

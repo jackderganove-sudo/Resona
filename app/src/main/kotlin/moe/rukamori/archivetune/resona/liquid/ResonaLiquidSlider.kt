@@ -12,7 +12,6 @@
 package moe.rukamori.archivetune.resona.liquid
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -96,7 +94,12 @@ fun ResonaLiquidSlider(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         var didDrag by remember { mutableStateOf(false) }
+        var downX by remember { mutableStateOf(0f) }
         val span = range.endInclusive - range.start
+        fun valueAt(x: Float): Float {
+            val delta = span * (x / trackWidth)
+            return (if (isLtr) range.start + delta else range.endInclusive - delta).coerceIn(range)
+        }
         val dampedDragAnimation = remember(animationScope, range) {
             DampedDragAnimation(
                 animationScope = animationScope,
@@ -105,12 +108,27 @@ fun ResonaLiquidSlider(
                 visibilityThreshold = span / 1000f,
                 initialScale = 1f,
                 pressedScale = 1.5f,
-                onDragStarted = { didDrag = false },
-                onDragStopped = {
-                    if (didDrag) {
-                        currentOnChange(targetValue)
-                        currentOnFinished()
+                // The whole slider takes the gesture (the thumb alone is small): a touch away
+                // from the thumb first moves it there, a touch without movement is a tap.
+                onDragStarted = { position ->
+                    didDrag = false
+                    downX = position.x
+                    val thumbX = trackWidth * progress.let { if (isLtr) it else 1f - it }
+                    if (kotlin.math.abs(position.x - thumbX) > trackWidth * 0.06f) {
+                        val target = valueAt(position.x)
+                        updateValue(target)
+                        currentOnChange(target)
                     }
+                },
+                onDragStopped = {
+                    if (!didDrag) {
+                        val target = valueAt(downX)
+                        animateToValue(target)
+                        currentOnChange(target)
+                    } else {
+                        currentOnChange(targetValue)
+                    }
+                    currentOnFinished()
                 },
                 onDrag = { _, dragAmount ->
                     if (!didDrag) didDrag = dragAmount.x != 0f
@@ -124,7 +142,7 @@ fun ResonaLiquidSlider(
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { currentValue }
                 .collectLatest { v ->
-                    if (dampedDragAnimation.pressProgress == 0f && dampedDragAnimation.targetValue != v) {
+                    if (!dampedDragAnimation.isPressed && dampedDragAnimation.targetValue != v) {
                         dampedDragAnimation.updateValue(v)
                     }
                 }
@@ -135,15 +153,6 @@ fun ResonaLiquidSlider(
                 Modifier
                     .clip(Capsule)
                     .background(inactiveColor)
-                    .pointerInput(animationScope, trackWidth) {
-                        detectTapGestures { position ->
-                            val delta = span * (position.x / trackWidth)
-                            val target = (if (isLtr) range.start + delta else range.endInclusive - delta).coerceIn(range)
-                            dampedDragAnimation.animateToValue(target)
-                            currentOnChange(target)
-                            currentOnFinished()
-                        }
-                    }
                     .height(trackHeight)
                     .fillMaxWidth(),
             )
@@ -167,7 +176,6 @@ fun ResonaLiquidSlider(
                         (-size.width / 2f + trackWidth * dampedDragAnimation.progress)
                             .fastCoerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) * if (isLtr) 1f else -1f
                 }
-                .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
                     backdrop = rememberBackdrop(trackBackdrop) { drawBackdrop ->
                         val progress = dampedDragAnimation.pressProgress
@@ -204,6 +212,13 @@ fun ResonaLiquidSlider(
                     },
                 )
                 .size(40.dp, 24.dp),
+        )
+
+        // Gesture surface over the whole slider.
+        Box(
+            Modifier
+                .matchParentSize()
+                .then(dampedDragAnimation.modifier),
         )
     }
 }

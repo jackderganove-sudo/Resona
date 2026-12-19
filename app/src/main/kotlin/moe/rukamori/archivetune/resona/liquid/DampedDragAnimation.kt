@@ -16,6 +16,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -88,7 +90,18 @@ class DampedDragAnimation(
         }
     }
 
+    /** True from press until release starts; Resona uses it to pause syncing outside values. */
+    var isPressed: Boolean = false
+        private set
+
+    // Resona: a release still waiting for the value to settle must not end a later press
+    // (the lens vanished on every drag after the first one, Pixel test 19.12.2026).
+    private var releaseJob: Job? = null
+
     fun press() {
+        isPressed = true
+        releaseJob?.cancel()
+        releaseJob = null
         velocityTracker.resetTracking()
         animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
@@ -98,13 +111,17 @@ class DampedDragAnimation(
     }
 
     fun release() {
-        animationScope.launch {
+        isPressed = false
+        releaseJob?.cancel()
+        releaseJob = animationScope.launch {
             awaitFrame()
             if (value != targetValue) {
                 val threshold = (valueRange.endInclusive - valueRange.start) * 0.025f
-                snapshotFlow { valueAnimation.value }
-                    .filter { abs(it - valueAnimation.targetValue) < threshold }
-                    .first()
+                withTimeoutOrNull(400) {
+                    snapshotFlow { valueAnimation.value }
+                        .filter { abs(it - valueAnimation.targetValue) < threshold }
+                        .first()
+                }
             }
             launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
             launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
