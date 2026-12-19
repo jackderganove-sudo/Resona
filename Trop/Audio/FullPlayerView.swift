@@ -938,7 +938,16 @@ struct FullPlayerView: View {
         }
     }
 
+    /// With a Bluetooth/external output the speaker button carries the device
+    /// name; if Queue and Lyrics would then be squeezed, it drops to a circle.
     private var bottomRow: some View {
+        ViewThatFits(in: .horizontal) {
+            bottomRowContent(speakerName: true)
+            bottomRowContent(speakerName: false)
+        }
+    }
+
+    private func bottomRowContent(speakerName: Bool) -> some View {
         HStack(spacing: 12) {
             PlayerBottomPill(systemName: "list.bullet", title: "Queue") {
                 showQueue = true
@@ -948,7 +957,7 @@ struct FullPlayerView: View {
                 onCancelled: { showToast("Sleep timer off") }
             )
             // Same place as on Android: between sleep timer and lyrics (round 12).
-            PlayerSpeakerButton()
+            PlayerSpeakerButton(showsName: speakerName)
             PlayerBottomPill(systemName: "quote.bubble", title: "Lyrics", highlighted: showLyrics) {
                 withAnimation(M3Motion.defaultSpatial) { showLyrics.toggle() }
             }

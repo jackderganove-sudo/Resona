@@ -115,6 +115,9 @@ final class AudioOutputMonitor {
 /// a pill with icon + name ("Echo Dot") in the cover accent on an external
 /// output. Always 48 pt high, so no player layout moves.
 struct PlayerSpeakerButton: View {
+    /// False when the bottom row is too narrow for the name next to the
+    /// Queue/Lyrics labels: then a highlighted circle with the output's icon.
+    var showsName = true
     @Environment(\.playerAccent) private var playerAccent
     @State private var showPicker = false
     private let monitor = AudioOutputMonitor.shared
@@ -124,10 +127,11 @@ struct PlayerSpeakerButton: View {
             showPicker = true
         } label: {
             let external = monitor.current.isExternal
+            let pill = external && showsName
             HStack(spacing: 8) {
                 Image(systemName: monitor.current.systemImage)
                     .font(.system(size: 19, weight: .semibold))
-                if external {
+                if pill {
                     Text(monitor.current.displayName)
                         .font(.m3(.labelLarge, weight: .semibold))
                         .lineLimit(1)
@@ -136,7 +140,7 @@ struct PlayerSpeakerButton: View {
                 }
             }
             .foregroundStyle(external ? playerAccent.on : .white.opacity(0.85))
-            .padding(.horizontal, external ? 16 : 0)
+            .padding(.horizontal, pill ? 16 : 0)
             .frame(minWidth: 48, minHeight: 48, maxHeight: 48)
             .background(external ? playerAccent.container : .white.opacity(0.1), in: Capsule())
             .animation(M3Motion.defaultSpatial, value: monitor.current)
