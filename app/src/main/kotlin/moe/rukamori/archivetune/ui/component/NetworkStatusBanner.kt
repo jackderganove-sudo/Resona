@@ -92,10 +92,16 @@ fun NetworkStatusBanner(
                 fadeOut(animationSpec = tween(durationMillis = 180)),
         label = "networkStatusBanner",
     ) {
+        // Resona: glass banner — the status colour tints the glass instead of a solid fill.
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = visuals.containerColor,
+            color = androidx.compose.ui.graphics.lerp(
+                moe.rukamori.archivetune.resona.resonaGlassPopupColor(),
+                visuals.containerColor,
+                0.55f,
+            ).copy(alpha = 0.9f),
             contentColor = visuals.contentColor,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
             shadowElevation = 8.dp,
         ) {
             Row(

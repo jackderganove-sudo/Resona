@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.screens
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.asPaddingValues
@@ -20,7 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -59,6 +61,7 @@ fun AccountScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
 
@@ -70,6 +73,7 @@ fun AccountScreen(
     val selectedContentType by viewModel.selectedContentType.collectAsState()
 
     LazyVerticalGrid(
+        modifier = Modifier.hazeSource(resonaTopBarHaze),
         columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
     ) {
@@ -200,6 +204,7 @@ fun AccountScreen(
     }
 
     TopAppBar(
+        hazeState = resonaTopBarHaze,
         title = { Text(stringResource(R.string.account)) },
         navigationIcon = {
             IconButton(

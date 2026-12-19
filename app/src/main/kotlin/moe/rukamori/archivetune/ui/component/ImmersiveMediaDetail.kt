@@ -17,6 +17,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -509,12 +510,19 @@ fun ImmersiveCircleAction(
         shapes = IconButtonDefaults.shapes(),
         colors =
             IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = if (selected) colors.accent.copy(alpha = 0.22f) else colors.content.copy(alpha = 0.1f),
+                // Resona: glass circle buttons over the artwork backdrop.
+                containerColor = if (selected) colors.accent.copy(alpha = 0.22f) else moe.rukamori.archivetune.resona.resonaGlassFill().copy(alpha = 0.5f),
                 contentColor = if (selected) colors.accent else colors.content,
                 disabledContainerColor = colors.content.copy(alpha = 0.05f),
                 disabledContentColor = colors.content.copy(alpha = 0.38f),
             ),
-        modifier = modifier.size(ImmersiveCircleActionSize),
+        modifier = modifier
+            .size(ImmersiveCircleActionSize)
+            .border(
+                moe.rukamori.archivetune.resona.ResonaGlass.EDGE_WIDTH,
+                Color.White.copy(alpha = moe.rukamori.archivetune.resona.ResonaGlass.EDGE_OPACITY),
+                androidx.compose.foundation.shape.CircleShape,
+            ),
     ) {
         Icon(
             painter = painterResource(icon),

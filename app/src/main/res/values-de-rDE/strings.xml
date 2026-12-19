@@ -988,4 +988,8 @@
     <string name="enable_betterlyrics_portato">BetterLyrics Portato aktivieren</string>
     <string name="resona_vice_theme">Vice</string>
     <string name="resona_vice_theme_desc">Sunset-Farben in Pink, Orange und Lila für die ganze App, Neon-Glow am Play-Button. Immer dunkel. Schaltet sich auch mit dem Vice-App-Icon ein.</string>
+    <string name="resona_glass_style">Glas-Stil</string>
+    <string name="resona_glass_frosted">Frosted (matte Unschärfe)</string>
+    <string name="resona_glass_liquid">Liquid Glass (Lichtbrechung, heller Rand)</string>
+    <string name="resona_glass_liquid_unavailable">Liquid Glass (ab Android 13, hier Frosted)</string>
 </resources>

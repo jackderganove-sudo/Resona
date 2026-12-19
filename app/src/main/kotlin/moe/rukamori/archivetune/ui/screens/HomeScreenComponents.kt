@@ -175,8 +175,9 @@ fun HomeCategoryChips(
                 onCheckedChange = { onChipSelected(chip) },
                 colors =
                     ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Resona: glass chips (cover-tinted, translucent).
+                        containerColor = moe.rukamori.archivetune.resona.resonaGlassFill(),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         checkedContainerColor = MaterialTheme.colorScheme.primary,
                         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),

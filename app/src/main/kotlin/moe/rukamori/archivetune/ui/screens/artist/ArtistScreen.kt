@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.screens.artist
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -56,11 +58,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SnackbarHost
+import moe.rukamori.archivetune.resona.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -164,6 +166,7 @@ fun ArtistScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: ArtistViewModel = hiltViewModel(),
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val context = LocalContext.current
     val database = LocalDatabase.current
     val menuState = LocalMenuState.current
@@ -309,6 +312,7 @@ fun ArtistScreen(
                 .background(immersiveColors.backdrop),
     ) {
         LazyColumn(
+            modifier = Modifier.hazeSource(resonaTopBarHaze),
             state = lazyListState,
             contentPadding =
                 PaddingValues(
@@ -909,6 +913,7 @@ fun ArtistScreen(
 
     // Top App Bar
     TopAppBar(
+        hazeState = resonaTopBarHaze,
         title = {
             val animatedAlpha by animateFloatAsState(
                 targetValue = if (!transparentAppBar) 1f else 0f,

@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.screens.playlist
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -36,7 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +101,7 @@ fun CachePlaylistScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: CachePlaylistViewModel = hiltViewModel(),
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val menuState = LocalMenuState.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val haptic = LocalHapticFeedback.current
@@ -220,7 +223,7 @@ fun CachePlaylistScreen(
         LazyColumn(
             state = lazyListState,
             modifier =
-                Modifier
+                Modifier.hazeSource(resonaTopBarHaze)
                     .fillMaxSize()
                     .padding(
                         top = if (isSearching) systemBarsTopPadding + AppBarHeight else 0.dp,
@@ -385,6 +388,7 @@ fun CachePlaylistScreen(
         )
 
         TopAppBar(
+            hazeState = resonaTopBarHaze,
             scrollBehavior = scrollBehavior,
             colors =
                 immersiveTopAppBarColors(immersiveColors, overArtwork = transparentAppBar),

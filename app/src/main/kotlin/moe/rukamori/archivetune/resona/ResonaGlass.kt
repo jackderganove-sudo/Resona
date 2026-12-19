@@ -36,7 +36,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -53,6 +58,8 @@ object ResonaGlass {
     const val COVER_MIX = 0.5f
     const val TINT_OPACITY = 0.62f
     const val FALLBACK_OPACITY = 0.94f
+    /** Liquid Glass is clearer than the frosted tint: refraction does the work. */
+    const val LIQUID_TINT_OPACITY = 0.38f
     const val SATURATION = 1.4f
     const val EDGE_OPACITY = 0.12f
     val EDGE_WIDTH = 1.dp
@@ -65,6 +72,15 @@ object ResonaGlass {
      */
     var coverColor by mutableStateOf<Color?>(null)
 
+    /**
+     * Glass style chosen in Settings > Appearance (published by MainActivity):
+     * false = flat, matte frosted glass; true = Liquid Glass (refraction,
+     * specular edge) via haze-glass's runtime shader on Android 13+.
+     */
+    var liquid by mutableStateOf(false)
+
+    val liquidAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
     fun tint(surface: Color, cover: Color?): Color = if (cover == null) surface else lerp(surface, cover, COVER_MIX)
 
     val blurAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -72,6 +88,17 @@ object ResonaGlass {
 
 @Composable
 fun resonaGlassTint(): Color = ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest, ResonaGlass.coverColor)
+
+/**
+ * Fill for small glass controls inside content (chips, filter buttons, menus):
+ * the cover-tinted glass colour, translucent like the frosted surfaces.
+ */
+@Composable
+fun resonaGlassFill(): Color = resonaGlassTint().copy(alpha = ResonaGlass.TINT_OPACITY)
+
+/** Popups (dropdown menus) are own windows without blur: glass tint, nearly opaque. */
+@Composable
+fun resonaGlassPopupColor(): Color = resonaGlassTint().copy(alpha = ResonaGlass.FALLBACK_OPACITY)
 
 @Composable
 fun ResonaGlassBackground(
@@ -97,6 +124,10 @@ fun ResonaGlassBackground(
         }
     }
     val input = remember(hazeState) { hazeState?.let { HazeInput.Sources(it) } }
+    if (blurred && input != null && ResonaGlass.liquid && ResonaGlass.liquidAvailable) {
+        ResonaLiquidGlass(input = input, tint = tint, shape = shape, modifier = modifier, edge = edge)
+        return
+    }
     Box(
         modifier = modifier
             .clip(shape)
@@ -108,6 +139,44 @@ fun ResonaGlassBackground(
                 },
             )
             .then(if (edge) Modifier.border(ResonaGlass.EDGE_WIDTH, Color.White.copy(alpha = ResonaGlass.EDGE_OPACITY), shape) else Modifier),
+    )
+}
+
+/**
+ * Liquid Glass variant of the glass surface: content behind is refracted at
+ * the edges and gets a soft specular rim (haze-glass, Android 13+). Same
+ * cover tint as the frosted glass so both styles carry the song's colour.
+ */
+@OptIn(ExperimentalHazeApi::class)
+@Composable
+private fun ResonaLiquidGlass(
+    input: HazeInput,
+    tint: Color,
+    shape: Shape,
+    modifier: Modifier,
+    edge: Boolean,
+) {
+    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(0.dp)
+    val style = remember(tint, glassShape, edge) {
+        GlassStyle.clear.then {
+            shape(glassShape)
+            backgroundColor(tint)
+            tint(tint.copy(alpha = ResonaGlass.LIQUID_TINT_OPACITY))
+            whitePoint(-0.04f)
+            contrast(0f)
+            chromaMultiplier(ResonaGlass.SATURATION)
+            specularIntensity(if (edge) 0.42f else 0.22f)
+            edgeShadow(Color.Black.copy(alpha = 0.10f))
+            ambientResponse(0.2f)
+        }
+    }
+    Box(
+        modifier = modifier.hazeGlass(
+            input = input,
+            style = style,
+            performanceMode = HazePerformanceMode.Default,
+            expandLayerBounds = true,
+        ),
     )
 }
 

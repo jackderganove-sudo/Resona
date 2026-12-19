@@ -123,7 +123,7 @@ fun QueueHeader(
                 IconButton(onClick = { onAction(QueueAction.ToggleOverflow) }) {
                     Icon(painterResource(R.drawable.more_vert), stringResource(R.string.more_label))
                 }
-                androidx.compose.material3.DropdownMenu(expanded = model.overflowOpen, onDismissRequest = { onAction(QueueAction.ToggleOverflow) }) {
+                moe.rukamori.archivetune.resona.DropdownMenu(expanded = model.overflowOpen, onDismissRequest = { onAction(QueueAction.ToggleOverflow) }) {
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(stringResource(R.string.queue_select_all)) },
                         onClick = { onAction(QueueAction.ToggleOverflow); onAction(QueueAction.SelectAll) },
