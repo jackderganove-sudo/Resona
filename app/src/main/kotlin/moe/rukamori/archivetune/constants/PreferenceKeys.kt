@@ -57,6 +57,8 @@ private fun stringSetKey(name: String) = declarePreference(PreferenceValueType.S
 
 val DynamicThemeKey = booleanKey("dynamicTheme")
 val DynamicAlbumArtThemeKey = booleanKey("dynamicAlbumArtTheme")
+/** Resona: last cover theme colour (ARGB), so the theme is there from the first frame. */
+val ResonaLastCoverColorKey = intPreferencesKey("resonaLastCoverColor")
 val CustomThemeColorKey = stringKey("customThemeColor")
 val RandomThemeOnStartupKey = booleanKey("randomThemeOnStartup")
 val DarkModeKey = stringKey("darkMode")

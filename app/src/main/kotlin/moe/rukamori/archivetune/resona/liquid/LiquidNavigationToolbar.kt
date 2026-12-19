@@ -13,7 +13,6 @@ package moe.rukamori.archivetune.resona.liquid
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -171,7 +170,7 @@ private fun LiquidSearchCircle(
                 Modifier
                     .size(DropHeight)
                     .clip(CapsuleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
             )
         }
         Icon(
@@ -199,7 +198,6 @@ private fun LiquidTabs(
     val tabsBackdrop = rememberLayerBackdrop()
     val currentOnTabClick by rememberUpdatedState(onTabClick)
     val currentSelected by rememberUpdatedState(selectedIndex)
-    val dropAlpha by animateFloatAsState(if (selectedIndex >= 0) 1f else 0f, label = "liquidDropAlpha")
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
         val density = LocalDensity.current
@@ -328,15 +326,14 @@ private fun LiquidTabs(
             }
         }
 
-        // The glass drop over the selected tab.
-        Box(
+        // The glass drop over the selected tab; none while search (the circle) is active.
+        if (selectedIndex >= 0) Box(
             Modifier
                 .padding(horizontal = PillPadding)
                 .graphicsLayer {
                     translationX =
                         if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                         else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
-                    alpha = dropAlpha
                 }
                 .then(interactiveHighlight.gestureModifier)
                 .then(dampedDragAnimation.modifier)

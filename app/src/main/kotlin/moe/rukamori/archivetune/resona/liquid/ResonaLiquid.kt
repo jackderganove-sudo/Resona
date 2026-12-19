@@ -34,16 +34,16 @@ import moe.rukamori.archivetune.resona.ResonaGlass
  */
 object ResonaLiquid {
     /**
-     * Blur of what shows through the bars. Pixel test 19.12.: at 4 dp headlines
-     * behind the bar made "Start" hard to read, so a bit more.
+     * Blur of what shows through the bars. Pixel test 19.12.: at 4 and 10 dp
+     * headlines behind the bar mixed with its labels, so clearly frosted.
      */
-    val BLUR = 10.dp
+    val BLUR = 20.dp
     /** Width of the refracting band along the edge. */
     val LENS_HEIGHT = 20.dp
     /** How far content is pulled in at the very edge. */
     val LENS_AMOUNT = 30.dp
     /** Tint over the refracted content (cover colour, like the frosted glass). */
-    const val TINT_OPACITY = 0.42f
+    const val TINT_OPACITY = 0.6f
 }
 
 /**

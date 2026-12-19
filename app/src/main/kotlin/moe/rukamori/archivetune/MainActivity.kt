@@ -850,8 +850,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+            // Resona: start with the last cover colour; extracting it again needs the player
+            // service and the artwork, and the app showed default colours for a moment (19.12.).
             var albumArtThemeColor by rememberSaveable(stateSaver = NullableColorSaver) {
-                mutableStateOf<Color?>(null)
+                mutableStateOf<Color?>(
+                    dataStore[moe.rukamori.archivetune.constants.ResonaLastCoverColorKey]?.let { Color(it) },
+                )
             }
             var wallpaperThemeColor by rememberSaveable(stateSaver = NullableColorSaver) {
                 mutableStateOf<Color?>(null)
@@ -867,10 +871,12 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(playerConnection, enableAlbumArtDynamicTheme) {
                 val playerConnection = playerConnection
-                if (!enableAlbumArtDynamicTheme || playerConnection == null) {
+                if (!enableAlbumArtDynamicTheme) {
                     albumArtThemeColor = null
                     return@LaunchedEffect
                 }
+                // Not bound yet: keep the remembered cover colour until the service is there.
+                if (playerConnection == null) return@LaunchedEffect
                 playerConnection.service.currentMediaMetadata.collectLatest { song ->
                     if (song != null) {
                         val extractedColor =
@@ -891,10 +897,16 @@ class MainActivity : ComponentActivity() {
                                     null
                                 }
                             }
-                        albumArtThemeColor = extractedColor
-                    } else {
-                        albumArtThemeColor = null
+                        if (extractedColor != null) {
+                            albumArtThemeColor = extractedColor
+                            dataStore.edit {
+                                it[moe.rukamori.archivetune.constants.ResonaLastCoverColorKey] = extractedColor.toArgb()
+                            }
+                        }
                     }
+                    // No song: keep the last cover colour. At startup the restored queue first
+                    // reports no song, and clearing here brought the default colours back.
+
                 }
             }
 
