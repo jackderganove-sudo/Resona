@@ -441,8 +441,10 @@ class ResolveAudioStreamUseCase
                 resolveWithNativeClients(request, failure)
             }
 
+        // Resona: the repository wraps YoutubeiException (BadStream…/BotDetection…), so look
+        // through the cause chain – checking only `this` never matched (15.12.2026).
         private fun Exception.needsAnotherClient(): Boolean =
-            this is YoutubeiException && kind in ANONYMOUS_FALLBACK_KINDS
+            moe.rukamori.archivetune.resona.stream.StreamFallback.youtubeiRefusal(this) in ANONYMOUS_FALLBACK_KINDS
 
         private suspend fun resolveWithNativeClients(
             request: AudioStreamRequest,
@@ -453,6 +455,14 @@ class ResolveAudioStreamUseCase
                 youtubeiFailure.message,
                 request.authState.hasLoginCookie,
                 request.mediaId,
+            )
+            // Resona: youtubei failures were missing from the shareable error log.
+            moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                request.mediaId,
+                "youtubei",
+                "resolve",
+                null,
+                "${youtubeiFailure.javaClass.simpleName}: ${(youtubeiFailure.cause ?: youtubeiFailure).message.orEmpty()}",
             )
             val data =
                 YTPlayerUtils.playerResponseForPlayback(

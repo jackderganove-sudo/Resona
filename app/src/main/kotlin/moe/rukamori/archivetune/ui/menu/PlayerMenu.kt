@@ -94,6 +94,7 @@ import moe.rukamori.archivetune.ui.component.MenuSheetLayout
 import moe.rukamori.archivetune.ui.component.downloadAction
 import moe.rukamori.archivetune.ui.component.menuEntrance
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
+import moe.rukamori.archivetune.resona.boost.VolumeBoostCard
 import moe.rukamori.archivetune.ui.component.toMenuAction
 import moe.rukamori.archivetune.ui.player.rememberDeviceMusicVolumeController
 import moe.rukamori.archivetune.ui.player.rememberSmoothVolumeFraction
@@ -549,6 +550,7 @@ fun PlayerMenu(
                     onVolumeChange = onPlayerVolumeChange,
                     onVolumeChangeFinished = onPlayerVolumeChangeFinished,
                 )
+                VolumeBoostCard(modifier = Modifier.menuEntrance())
             }
             MenuQuickActions(actions = quickActions)
         },

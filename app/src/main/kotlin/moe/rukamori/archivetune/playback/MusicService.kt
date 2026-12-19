@@ -131,6 +131,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
+import moe.rukamori.archivetune.resona.boost.VolumeBoost
 import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
 import moe.rukamori.archivetune.resona.sources.SoundCloudPlayback
 import moe.rukamori.archivetune.resona.sources.isSoundCloudMediaId
@@ -146,6 +147,7 @@ import moe.rukamori.archivetune.cast.CastMediaItemResolver
 import moe.rukamori.archivetune.cast.CastPlaybackRepository
 import moe.rukamori.archivetune.cast.CastPlaybackRepositoryLocator
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
+import moe.rukamori.archivetune.constants.VolumeBoostDbKey
 import moe.rukamori.archivetune.constants.AudioOffload
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.AudioQualityKey
@@ -939,6 +941,10 @@ class MusicService :
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
+
+    /** Volume booster above the system volume, 0 … +12 dB (Resona). */
+    @Volatile
+    private var volumeBoostDb = 0
     private val audioEffectPlayerListener =
         object : Player.Listener {
             override fun onEvents(
@@ -1798,6 +1804,14 @@ class MusicService :
             .collectLatest(scope) { settings ->
                 desiredEqSettings.value = settings
                 applyEqSettingsToEffects(settings)
+            }
+
+        dataStore.data
+            .map { VolumeBoost.clamp(it[VolumeBoostDbKey] ?: 0) }
+            .distinctUntilChanged()
+            .collectLatest(scope) { boostDb ->
+                volumeBoostDb = boostDb
+                applyEqSettingsToEffects(desiredEqSettings.value)
             }
 
         combine(
@@ -7065,7 +7079,12 @@ class MusicService :
             }.getOrNull()
 
     private fun applyEqSettingsToEffects(settings: EqSettings) {
-        val eq = equalizer ?: return
+        val eq =
+            equalizer ?: run {
+                // No system Equalizer on this session: the volume booster still works.
+                applyLoudnessEnhancer(settings, settings.bandLevelsMb)
+                return
+            }
         val caps = eqCapabilities.value
         val bandCount = caps?.bandCount ?: readAudioEffectValue("equalizer band count") { eq.numberOfBands.toInt() } ?: 0
         val minMb =
@@ -7092,17 +7111,18 @@ class MusicService :
             runCatching { v.setStrength(settings.virtualizerStrength.toShort()) }
         }
 
-        loudnessEnhancer?.let { le ->
-            val automaticHeadroomMb = -(levels.maxOrNull()?.coerceAtLeast(0) ?: 0)
-            val gainMb =
-                when {
-                    settings.autoHeadroomEnabled -> automaticHeadroomMb
-                    settings.outputGainEnabled -> settings.outputGainMb.coerceIn(-1500, 1500)
-                    else -> 0
-                }
-            runCatching { le.setTargetGain(gainMb) }
-            runCatching { le.enabled = settings.enabled && (settings.autoHeadroomEnabled || settings.outputGainEnabled) }
-        }
+        applyLoudnessEnhancer(settings, levels)
+    }
+
+    /** Equalizer output gain / headroom plus the volume booster (Resona). */
+    private fun applyLoudnessEnhancer(
+        settings: EqSettings,
+        levels: List<Int>,
+    ) {
+        val le = loudnessEnhancer ?: return
+        val boostDb = volumeBoostDb
+        runCatching { le.setTargetGain(VolumeBoost.targetGainMb(settings, levels, boostDb)) }
+        runCatching { le.enabled = VolumeBoost.enhancerEnabled(settings, boostDb) }
     }
 
     private fun shouldKeepAudioEffectSessionOpen(): Boolean {
@@ -8407,15 +8427,27 @@ class MusicService :
             }
         }
 
-        if (!isLocalMedia && !isFullyDownloadedMedia && YTPlayerUtils.isBotDetectionException(error)) {
-            resolveAudioStream.invalidate(currentMediaId)
-            YTPlayerUtils.invalidateCachedStreamUrls(currentMediaId)
-        }
-
-        if (!isLocalMedia && !isFullyDownloadedMedia && YTPlayerUtils.isBadStreamPlayerResponseException(error)) {
+        // Resona (15.12.2026, Zuckowski on a Samsung): "No stream available" went away only
+        // after a force close. A bot check or "no playable response" now resets what a restart
+        // resets – youtubei sessions, token engine, anonymous session – and tries once more by
+        // itself (before: bot checks were never retried, and the youtubei session stayed).
+        val botDetected = YTPlayerUtils.isBotDetectionException(error)
+        if (!isLocalMedia &&
+            !isFullyDownloadedMedia &&
+            (botDetected || YTPlayerUtils.isBadStreamPlayerResponseException(error))
+        ) {
             resolveAudioStream.invalidate(currentMediaId)
             YTPlayerUtils.invalidateCachedStreamUrls(currentMediaId)
             if (playbackStreamRecoveryTracker.registerRetryAttempt(currentMediaId)) {
+                YTPlayerUtils.clearFailedStreamClients(currentMediaId)
+                resolveAudioStream.invalidateSession()
+                moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                    currentMediaId,
+                    "-",
+                    "player",
+                    null,
+                    if (botDetected) "bot check: fresh session, retrying" else "no stream: fresh session, retrying",
+                )
                 withContext(Dispatchers.IO) {
                     try {
                         YTPlayerUtils.recoverFromBadStreamPlayerResponse(currentMediaId)

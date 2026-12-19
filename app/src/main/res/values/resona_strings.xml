@@ -385,4 +385,8 @@
     <string name="resona_sync_conflict_kept">Conflict “%1$s”: deleted on one device, changed on the other – playlist kept</string>
     <string name="resona_sync_conflict_liked">Conflict for “%1$s”: liked and unliked at once – newer change (like) wins</string>
     <string name="resona_sync_conflict_unliked">Conflict for “%1$s”: liked and unliked at once – newer change (unlike) wins</string>
+    <!-- Volume booster -->
+    <string name="resona_volume_boost">Volume booster</string>
+    <string name="resona_volume_boost_value" translatable="false">+%1$d dB</string>
+    <string name="resona_volume_boost_desc">Makes Resona louder than the maximum system volume. The system limiter keeps loud passages from distorting; at high levels the music sounds more compressed.</string>
 </resources>
