@@ -35,18 +35,20 @@ import moe.rukamori.archivetune.resona.ResonaGlass
 object ResonaLiquid {
     /**
      * Blur of what shows through the bars. Pixel test 19.12.: at 4 and 10 dp
-     * headlines behind the bar mixed with its labels, so clearly frosted.
+     * headlines behind the bar mixed with its labels; at 20 dp with tint 0.72 (test 5)
+     * Emil saw plain frosted glass again. Now clearer, like OpenTune 3.0.6-4.0.2.
      */
-    val BLUR = 20.dp
+    val BLUR = 8.dp
     /** Width of the refracting band along the edge. */
-    val LENS_HEIGHT = 16.dp
+    val LENS_HEIGHT = 24.dp
     /**
      * How far content is pulled in at the very edge. Pixel test 19.12.: at 30 dp text
-     * from just outside the bars showed sharp in their edges and looked busy.
+     * from just outside the bars showed sharp in their edges and looked busy; 18 dp under
+     * a thick tint was invisible (test 5).
      */
-    val LENS_AMOUNT = 18.dp
+    val LENS_AMOUNT = 26.dp
     /** Tint over the refracted content (cover colour, like the frosted glass). */
-    const val TINT_OPACITY = 0.72f
+    const val TINT_OPACITY = 0.3f
     /** Share of the theme's accent colour in the bar tint (Emil 19.12.: glass tinted in the accent, like ArchiveTune). */
     const val ACCENT_MIX = 0.38f
 }
