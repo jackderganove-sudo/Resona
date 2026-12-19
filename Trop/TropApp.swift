@@ -13,6 +13,8 @@ struct TropApp: App {
     @State private var settings = SettingsStore.shared
 
     init() {
+        // Before any window exists: Liquid Glass vs. frosted for this run.
+        ResonaLiquidGlassLaunch.apply()
         M3Font.registerFonts()
         ResonaAppearance.configure()
         configureNuke()

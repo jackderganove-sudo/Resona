@@ -141,8 +141,8 @@ struct M3Chip: View {
             }
             .padding(.horizontal, 16)
             .frame(height: height)
-            .foregroundStyle(isSelected ? m3.onPrimary : m3.onSurfaceVariant)
-            .background(isSelected ? m3.primary : m3.surfaceContainerHighest, in: Capsule())
+            .foregroundStyle(isSelected ? m3.onPrimary : m3.onSurface)
+            .background { ResonaChipBackground(selected: isSelected) }
             .contentShape(Capsule())
         }
         .buttonStyle(.expressive)

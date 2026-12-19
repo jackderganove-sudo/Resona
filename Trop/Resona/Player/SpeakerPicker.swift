@@ -146,7 +146,7 @@ struct PlayerSpeakerButton: View {
         .accessibilityValue(Text(monitor.current.displayName))
         .accessibilityIdentifier("player.speakers")
         .sheet(isPresented: $showPicker) {
-            SpeakerPickerSheet()
+            SpeakerPickerSheet().resonaGlassSheet()
         }
     }
 }

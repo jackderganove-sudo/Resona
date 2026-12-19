@@ -62,10 +62,17 @@ struct AppearanceSettingsView: View {
                 ) {
                     Label("Blur strength", systemImage: "drop.halffull")
                 }
+                SettingsPickerRow("Glass style", icon: "sparkles.rectangle.stack", selection: $settings.glassStyle)
             } header: {
                 Text("Dynamic color")
             } footer: {
-                Text("The whole app takes its colors from the current album cover.")
+                if settings.glassStyle == .liquid, settings.glassStyle.effective != .liquid {
+                    Text("The whole app takes its colors from the current album cover. Liquid Glass needs iPadOS 26, frosted glass is used here.")
+                } else if (settings.glassStyle == .liquid) != ResonaLiquidGlassLaunch.active {
+                    Text("The whole app takes its colors from the current album cover. The new glass style takes effect after the next app start (close Resona in the app switcher and open it again).")
+                } else {
+                    Text("The whole app takes its colors from the current album cover.")
+                }
             }
 
             M3Section {

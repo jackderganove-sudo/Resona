@@ -93,7 +93,7 @@ struct SearchView: View {
         }
         .accessibilityLabel("Recognize music")
         .accessibilityIdentifier("search.recognize")
-        .sheet(isPresented: $showRecognition) { MusicRecognitionSheet() }
+        .sheet(isPresented: $showRecognition) { MusicRecognitionSheet().resonaGlassSheet() }
     }
 
     private var sortMenu: some View {

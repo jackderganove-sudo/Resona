@@ -161,7 +161,7 @@ struct HistoryMixesShelf: View {
             }
         }
         .task { await store.refresh() }
-        .sheet(item: $open) { item in HistoryMixSheet(item: item) }
+        .sheet(item: $open) { item in HistoryMixSheet(item: item).resonaGlassSheet() }
     }
 }
 

@@ -163,7 +163,8 @@ struct MediaDetailActions: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 52, height: 52)
-                .background(.white.opacity(0.16), in: Circle())
+                // Resona: glass circle over the blurred cover backdrop.
+                .background { ResonaGlassBackground(shape: Circle()) }
         }
         .buttonStyle(.expressive(scale: 0.88))
         .accessibilityLabel(Text(label))

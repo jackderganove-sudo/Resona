@@ -53,7 +53,7 @@ struct LibraryControlRow: View {
                 .foregroundStyle(m3.onSurface)
                 .padding(.horizontal, 20)
                 .frame(height: 48)
-                .background(m3.surfaceContainerHigh, in: Capsule())
+                .background { ResonaGlassBackground(shape: Capsule()) }
             }
 
             Spacer(minLength: 0)
@@ -63,7 +63,7 @@ struct LibraryControlRow: View {
                 modeButton(.grid, icon: "square.grid.2x2")
             }
             .padding(4)
-            .background(m3.surfaceContainerHigh, in: Capsule())
+            .background { ResonaGlassBackground(shape: Capsule()) }
 
             if let onCreate {
                 Button(action: onCreate) {

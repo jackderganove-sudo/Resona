@@ -195,7 +195,7 @@ struct SettingsCardRow: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .background(m3.surfaceContainerLow, in: position.shape)
+        .background { ResonaGlassBackground(shape: position.shape, edge: false) } // Resona: glass settings cards
         .contentShape(position.shape)
     }
 }

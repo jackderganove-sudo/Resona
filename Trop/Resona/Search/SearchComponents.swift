@@ -55,7 +55,7 @@ struct M3SearchBar<Trailing: View>: View {
         .padding(.leading, 20)
         .padding(.trailing, 12)
         .frame(height: 56)
-        .background(m3.surfaceContainerHigh, in: Capsule())
+        .background { ResonaGlassBackground(shape: Capsule()) }
         .animation(M3Motion.fastSpatial, value: text.isEmpty)
     }
 }

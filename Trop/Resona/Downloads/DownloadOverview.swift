@@ -144,7 +144,7 @@ struct DownloadOverviewBar: View {
                 .font(.m3(.labelLarge))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(m3.surfaceContainerHigh, in: Capsule())
+                .background { ResonaGlassBackground(shape: Capsule()) }
             }
             .accessibilityIdentifier("downloads.sort")
         }

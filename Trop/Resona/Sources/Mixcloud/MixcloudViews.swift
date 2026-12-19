@@ -93,7 +93,7 @@ struct MixcloudSearchView: View {
                 try await ResonaSources.musicSource(for: src).search(q, kind: k, offset: offset, limit: 20)
             }
         }
-        .sheet(item: $page) { MixcloudPageView(page: $0) }
+        .sheet(item: $page) { MixcloudPageView(page: $0).resonaGlassSheet() }
     }
 }
 
@@ -124,7 +124,7 @@ struct MixcloudPageView: View {
                 try await Self.load(path: path, offset: offset)
             }
         }
-        .sheet(item: $nested) { MixcloudPageView(page: $0) }
+        .sheet(item: $nested) { MixcloudPageView(page: $0).resonaGlassSheet() }
     }
 
     private var list: some View {
@@ -337,7 +337,7 @@ struct MixcloudNowPlayingLine: View {
         }
         .sheet(isPresented: $showTracklist) {
             MixcloudTracklistSheet(sections: sections, current: index)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.medium, .large]).resonaGlassSheet()
         }
     }
 }

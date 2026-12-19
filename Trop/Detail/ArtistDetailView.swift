@@ -553,9 +553,10 @@ struct ArtistDetailView: View {
                     Button(action: { shufflePlay(artist) }, label: {
                         Image(systemName: "shuffle")
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(ThemeStore.shared.dark.onPrimary)
+                            .foregroundStyle(ThemeStore.shared.dark.onSurface)
                             .frame(width: 56, height: 56)
-                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(ThemeStore.shared.dark.primary))
+                            // Resona: glass shuffle button beside the solid "Play mix" pill.
+                            .background { ResonaGlassBackground(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
                     })
                     .buttonStyle(.expressive(scale: 0.88))
                     .accessibilityLabel("Shuffle artist")

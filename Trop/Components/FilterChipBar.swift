@@ -37,8 +37,8 @@ struct FilterChipBar<Item, ID: Hashable>: View {
                         }
                         .padding(.horizontal, 18)
                         .frame(height: 40)
-                        .foregroundStyle(selected ? m3.onPrimary : m3.onSurfaceVariant)
-                        .background(selected ? m3.primary : m3.surfaceContainerHigh, in: Capsule())
+                        .foregroundStyle(selected ? m3.onPrimary : m3.onSurface)
+                        .background { ResonaChipBackground(selected: selected) }
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.expressive)

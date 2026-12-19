@@ -33,10 +33,17 @@ enum ResonaAppearance {
         let largeTitles: [NSAttributedString.Key: Any] = [.font: large, .foregroundColor: text]
 
         // Scrolled: rail surface over a blur (content shows through softly).
+        // Resona glass: lighter base (surfaceContainerHighest, carries the cover
+        // colour) at the glass tint density, so content scrolling under the bar
+        // shows through frosted. With Liquid Glass the system draws the bar.
         let scrolled = UINavigationBarAppearance()
         scrolled.configureWithDefaultBackground()
-        scrolled.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
-        scrolled.backgroundColor = dynamic(\.surfaceContainerLow).withAlphaComponent(0.9)
+        if !ResonaLiquidGlassLaunch.active {
+            let strength = SettingsStore.shared.glassStrength
+            scrolled.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+            scrolled.backgroundColor = dynamic(\.surfaceContainerHighest)
+                .withAlphaComponent(min(0.9, max(0.3, ResonaGlass.tintOpacity * strength)))
+        }
         scrolled.shadowColor = .clear
         scrolled.titleTextAttributes = titles
         scrolled.largeTitleTextAttributes = largeTitles

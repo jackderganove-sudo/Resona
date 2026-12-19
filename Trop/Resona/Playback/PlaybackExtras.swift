@@ -182,7 +182,7 @@ struct PlaybackErrorBanner: View {
         .animation(M3Motion.defaultSpatial, value: center.current?.id)
         .sheet(item: Binding(get: { widgetMediaId.map(WidgetTarget.init) }, set: { widgetMediaId = $0?.id })) { target in
             MixcloudWidgetSheet(mediaId: target.id, startSeconds: Int(NowPlaying.shared.currentTime))
-                .presentationDetents([.height(220)])
+                .presentationDetents([.height(220)]).resonaGlassSheet()
         }
     }
 

@@ -90,7 +90,7 @@ struct M3Section<Content: View, Header: View, Footer: View>: View {
                             .padding(.horizontal, 18)
                             .padding(.vertical, 10)
                             .frame(minHeight: 60)
-                            .background(m3.surfaceContainerLow, in: position.shape)
+                            .background { ResonaGlassBackground(shape: position.shape, edge: false) } // Resona: glass settings cards
                             .contentShape(position.shape)
                     }
                 }

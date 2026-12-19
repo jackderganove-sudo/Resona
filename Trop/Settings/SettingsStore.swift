@@ -64,6 +64,29 @@ enum PlayerBackgroundStyle: String, CaseIterable, Identifiable, SettingsOption {
 }
 
 /// Full player layout in portrait.
+/// Look of every glass surface (mini player, bars, sheets, menus, cards).
+enum ResonaGlassStyle: String, CaseIterable, Identifiable, SettingsOption {
+    /// Flat, matte blur with the cover tint (Resona's own look).
+    case frosted
+    /// Apple's Liquid Glass (iOS 26+): refraction and a light edge.
+    case liquid
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .frosted: return "Frosted"
+        case .liquid: return "Liquid Glass"
+        }
+    }
+
+    /// Liquid Glass needs iOS 26; older systems keep frosted.
+    var effective: ResonaGlassStyle {
+        if #available(iOS 26.0, *) { return self }
+        return .frosted
+    }
+}
+
 enum PlayerLayoutStyle: String, CaseIterable, Identifiable, SettingsOption {
     case largeCover
     case smallCoverLyrics
@@ -408,6 +431,12 @@ final class SettingsStore {
         didSet { Self.defaults.set(playerLayoutStyle.rawValue, forKey: Keys.playerLayoutStyle) }
     }
 
+    /// Frosted or Liquid Glass. Stored where ResonaLiquidGlassLaunch reads it
+    /// before the first window exists (system chrome switches on next launch).
+    var glassStyle: ResonaGlassStyle {
+        didSet { Self.defaults.set(glassStyle.rawValue, forKey: Keys.glassStyle) }
+    }
+
     /// Strength of the frosted glass (0.5 = see-through, 1.5 = dense).
     var glassStrength: Double {
         didSet { Self.defaults.set(glassStrength, forKey: Keys.glassStrength) }
@@ -691,6 +720,7 @@ final class SettingsStore {
         static let lyricsWordStyle = "resona.lyricsWordStyle"
         static let playerLayoutStyle = "resona.playerLayoutStyle"
         static let glassStrength = "resona.glassStrength"
+        static let glassStyle = "resona.glassStyle"
         static let showLyricsTranslation = "resona.showLyricsTranslation"
         static let autoplaySimilar = "settings.autoplaySimilar"
         static let playerBassPulse = "resona.playerBassPulse"
@@ -797,6 +827,7 @@ final class SettingsStore {
         lyricsWordStyle = Self.loadEnum(Keys.lyricsWordStyle, default: LyricsWordStyle.fill)
         playerLayoutStyle = Self.loadEnum(Keys.playerLayoutStyle, default: PlayerLayoutStyle.largeCover)
         glassStrength = Self.load(Keys.glassStrength, default: 1.0)
+        glassStyle = Self.loadEnum(Keys.glassStyle, default: ResonaGlassStyle.frosted)
         showLyricsTranslation = Self.load(Keys.showLyricsTranslation, default: true)
         autoplaySimilar = Self.load(Keys.autoplaySimilar, default: true)
         playerBassPulse = Self.load(Keys.playerBassPulse, default: false)
