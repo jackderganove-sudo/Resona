@@ -31,7 +31,7 @@ enum ResonaGlass {
     /// Share of the cover colour (CoverPalette.main) in the tint.
     static let coverMix = 0.5
     /// Tint over the blur — content behind stays visible but calm.
-    static let tintOpacity = 0.62
+    static let tintOpacity = 0.45
     /// Saturation boost of what shows through.
     static let saturation = 1.4
     /// 1 px light edge.
