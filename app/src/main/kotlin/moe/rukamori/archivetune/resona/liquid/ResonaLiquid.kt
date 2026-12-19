@@ -47,7 +47,18 @@ object ResonaLiquid {
     val LENS_AMOUNT = 18.dp
     /** Tint over the refracted content (cover colour, like the frosted glass). */
     const val TINT_OPACITY = 0.72f
+    /** Share of the theme's accent colour in the bar tint (Emil 19.12.: glass tinted in the accent, like ArchiveTune). */
+    const val ACCENT_MIX = 0.38f
 }
+
+/** Tint of the Liquid Glass bars: Resona's cover glass tint pulled towards the accent colour. */
+@Composable
+fun resonaLiquidTint(): Color =
+    androidx.compose.ui.graphics.lerp(
+        moe.rukamori.archivetune.resona.resonaGlassTint(),
+        androidx.compose.material3.MaterialTheme.colorScheme.primary,
+        ResonaLiquid.ACCENT_MIX,
+    )
 
 /**
  * The recorded app content behind the floating bars. Null outside the bottom

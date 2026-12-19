@@ -83,7 +83,6 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.constants.NavigationBarMaxWidth
-import moe.rukamori.archivetune.resona.resonaGlassTint
 import moe.rukamori.archivetune.ui.screens.Screens
 import kotlin.math.abs
 import kotlin.math.sign
@@ -150,7 +149,7 @@ private fun LiquidSearchCircle(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val tint = resonaGlassTint()
+    val tint = resonaLiquidTint()
     val title = stringResource(Screens.Search.titleId)
     Box(
         modifier = Modifier
@@ -190,7 +189,7 @@ private fun LiquidTabs(
     onTabClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tint = resonaGlassTint()
+    val tint = resonaLiquidTint()
     val accent = MaterialTheme.colorScheme.primary
     val contentColor = MaterialTheme.colorScheme.onSurface
     val dropFill = contentColor.copy(alpha = 0.1f)
