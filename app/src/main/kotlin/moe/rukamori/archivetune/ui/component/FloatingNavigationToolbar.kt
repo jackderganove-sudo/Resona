@@ -71,6 +71,21 @@ fun FloatingNavigationToolbar(
     onItemClick: (Screens, Boolean) -> Unit,
     onSearchItemDoubleClick: (() -> Unit)? = null,
 ) {
+    // Resona: real Liquid Glass navigation (glass pill with a glass drop, search circle).
+    val liquidBackdrop = moe.rukamori.archivetune.resona.liquid.LocalResonaBackdrop.current
+    if (liquidBackdrop != null && moe.rukamori.archivetune.resona.liquid.resonaLiquidActive) {
+        val clicks = items.associateWith { screen ->
+            rememberNavigationItemClick(screen, isSelected(screen), onItemClick, onSearchItemDoubleClick)
+        }
+        moe.rukamori.archivetune.resona.liquid.LiquidNavigationToolbar(
+            items = items,
+            backdrop = liquidBackdrop,
+            modifier = modifier,
+            isSelected = isSelected,
+            onItemClick = { screen -> clicks[screen]?.invoke() },
+        )
+        return
+    }
     if (navigationBarMode == NavigationBarMode.APPLE_MUSIC) {
         AppleMusicNavigationToolbar(
             items = items,

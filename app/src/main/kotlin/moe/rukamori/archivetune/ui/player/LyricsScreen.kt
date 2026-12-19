@@ -1502,6 +1502,20 @@ private fun AppleMusicSlider(
     val safeStart = valueRange.start
     val safeEnd = valueRange.endInclusive.coerceAtLeast(safeStart + 1f)
     val safeRange = safeStart..safeEnd
+    // Resona: Liquid Glass slider when that glass style is chosen (Android 13+).
+    if (moe.rukamori.archivetune.resona.liquid.resonaLiquidActive) {
+        moe.rukamori.archivetune.resona.liquid.ResonaLiquidSlider(
+            value = value.coerceIn(safeRange),
+            valueRange = safeRange,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            activeColor = activeColor.copy(alpha = 1f),
+            inactiveColor = inactiveColor,
+            thumbColor = activeColor.copy(alpha = 1f),
+            modifier = modifier,
+        )
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isDragged by interactionSource.collectIsDraggedAsState()

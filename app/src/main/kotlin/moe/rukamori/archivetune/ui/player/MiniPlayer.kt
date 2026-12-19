@@ -314,7 +314,8 @@ private fun MiniPlayerBackground(
 ) {
     // Resona: the mini player is always the shared glass (round 11 D2).
     if (true) {
-        moe.rukamori.archivetune.resona.ResonaGlassBackground(hazeState = hazeState, shape = shape, modifier = modifier)
+        // FloatingBarGlassBackground: Resona's glass, or real Liquid Glass when chosen.
+        FloatingBarGlassBackground(hazeState = hazeState, shape = shape, pureBlack = pureBlack, modifier = modifier)
         return
     }
     when (style) {
