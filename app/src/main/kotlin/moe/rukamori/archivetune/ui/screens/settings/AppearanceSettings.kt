@@ -504,7 +504,7 @@ fun AppearanceSettings(navController: NavController) {
     val (resonaGradientMode, onResonaGradientModeChange) =
         rememberEnumPreference(
             moe.rukamori.archivetune.resona.ResonaGradientModeKey,
-            defaultValue = moe.rukamori.archivetune.resona.ResonaGradientMode.CANVAS,
+            defaultValue = moe.rukamori.archivetune.resona.ResonaGradientMode.Default,
         )
 
     val (resonaBassPulse, onResonaBassPulseChange) =
@@ -905,6 +905,7 @@ fun AppearanceSettings(navController: NavController) {
                         onValueSelected = onResonaGradientModeChange,
                         valueText = {
                             when (it) {
+                                moe.rukamori.archivetune.resona.ResonaGradientMode.GLOW_ANIMATED -> stringResource(R.string.resona_gradient_glow_animated)
                                 moe.rukamori.archivetune.resona.ResonaGradientMode.CANVAS -> stringResource(R.string.resona_gradient_canvas)
                                 moe.rukamori.archivetune.resona.ResonaGradientMode.COVER -> stringResource(R.string.resona_gradient_cover)
                                 moe.rukamori.archivetune.resona.ResonaGradientMode.COVER_ANIMATED -> stringResource(R.string.resona_gradient_cover_animated)
@@ -915,7 +916,11 @@ fun AppearanceSettings(navController: NavController) {
                 }
 
                 // Resona round 15: background swells with the bass of the app's own playback.
-                item(visible = resonaGradientMode != moe.rukamori.archivetune.resona.ResonaGradientMode.STATIC) {
+                item(
+                    visible =
+                        resonaGradientMode != moe.rukamori.archivetune.resona.ResonaGradientMode.STATIC &&
+                            resonaGradientMode != moe.rukamori.archivetune.resona.ResonaGradientMode.GLOW_ANIMATED,
+                ) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.resona_bass_pulse)) },
                         description = stringResource(R.string.resona_bass_pulse_desc),

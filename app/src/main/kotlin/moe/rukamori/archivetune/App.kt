@@ -154,10 +154,21 @@ class App :
         }
 
         initializeGatekeeper()
-        // Resona: the player background is always the colour gradient.
+        // Resona: the player background follows Resona's own picker. "Glow animated"
+        // (ArchiveTune's GLOW_ANIMATED, default since Dec 2026) or the colour gradient.
         applicationScope.launch(Dispatchers.IO) {
             runCatching {
-                dataStore.edit { it[moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey] = moe.rukamori.archivetune.constants.PlayerBackgroundStyle.GRADIENT.name }
+                dataStore.data
+                    .map { moe.rukamori.archivetune.resona.ResonaGradientMode.fromPreference(it[moe.rukamori.archivetune.resona.ResonaGradientModeKey]) }
+                    .distinctUntilChanged()
+                    .collectLatest { mode ->
+                        val style = mode.playerBackgroundStyle.name
+                        dataStore.edit {
+                            if (it[moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey] != style) {
+                                it[moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey] = style
+                            }
+                        }
+                    }
             }
         }
         // Resona: playback error log (round 12).
