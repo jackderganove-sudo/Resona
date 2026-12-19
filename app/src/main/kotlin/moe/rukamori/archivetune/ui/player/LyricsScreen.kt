@@ -515,6 +515,7 @@ fun LyricsScreen(
     ) {
         LyricsScreenBackground(
             style = lyricsBackground,
+            playerBackground = playerBackground,
             mediaMetadata = mediaMetadata,
             gradientColors = gradientColors,
             isPlaying = isPlaying,
@@ -746,6 +747,7 @@ fun LyricsScreen(
 @Composable
 private fun LyricsScreenBackground(
     style: LyricsBackgroundStyle,
+    playerBackground: PlayerBackgroundStyle,
     mediaMetadata: MediaMetadata,
     gradientColors: List<Color>,
     isPlaying: Boolean,
@@ -771,15 +773,31 @@ private fun LyricsScreenBackground(
     ) {
         when (style) {
             LyricsBackgroundStyle.DEFAULT -> {
-                // Resona: same colour gradient as the player (canvas colours / cover).
-                val resonaPlayer = moe.rukamori.archivetune.LocalPlayerConnection.current
-                val resonaPlaying = resonaPlayer?.isPlaying?.collectAsState()?.value ?: false
-                moe.rukamori.archivetune.resona.ResonaGradientBackground(
-                    mediaId = mediaMetadata?.id,
-                    coverColors = gradientColors,
-                    isPlaying = resonaPlaying,
-                    coverUrl = mediaMetadata?.thumbnailUrl,
-                )
+                if (playerBackground == PlayerBackgroundStyle.DEFAULT) {
+                    // Resona: same colour gradient as the player (canvas colours / cover).
+                    val resonaPlayer = moe.rukamori.archivetune.LocalPlayerConnection.current
+                    val resonaPlaying = resonaPlayer?.isPlaying?.collectAsState()?.value ?: false
+                    moe.rukamori.archivetune.resona.ResonaGradientBackground(
+                        mediaId = mediaMetadata?.id,
+                        coverColors = gradientColors,
+                        isPlaying = resonaPlaying,
+                        coverUrl = mediaMetadata?.thumbnailUrl,
+                    )
+                } else {
+                    // Resona: the lyrics show the player's own background (e.g. the animated
+                    // glow), so opening the lyrics doesn't switch to a different look.
+                    PlayerBackground(
+                        playerBackground = playerBackground,
+                        mediaMetadata = mediaMetadata,
+                        gradientColors = gradientColors,
+                        disableBlur = disableBlur,
+                        blurRadius = blurRadius,
+                        playerCustomImageUri = playerCustomImageUri,
+                        playerCustomBlur = playerCustomBlur,
+                        playerCustomContrast = playerCustomContrast,
+                        playerCustomBrightness = playerCustomBrightness,
+                    )
+                }
             }
 
             LyricsBackgroundStyle.FOLLOW_THEME -> Unit
