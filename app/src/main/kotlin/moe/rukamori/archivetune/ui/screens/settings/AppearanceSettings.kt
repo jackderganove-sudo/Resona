@@ -230,6 +230,7 @@ fun AppearanceSettings(navController: NavController) {
         )
     val (viceTheme, onViceThemeChange) =
         rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
+    val glassActivity = androidx.compose.ui.platform.LocalContext.current.findGlassActivity()
     val (navigationBarBackground, onNavigationBarBackgroundChange) =
         rememberEnumPreference(
             NavigationBarBackgroundStyleKey,
@@ -736,7 +737,14 @@ fun AppearanceSettings(navController: NavController) {
                         title = { Text(stringResource(R.string.resona_glass_style)) },
                         icon = { Icon(painterResource(R.drawable.blur_on), null) },
                         selectedValue = glassStyle,
-                        onValueSelected = onGlassStyleChange,
+                        onValueSelected = { style ->
+                            if (style != glassStyle) {
+                                onGlassStyleChange(style)
+                                // Resona (Pixel test 19.12.): the bars kept their old glass
+                                // until the app restarted; rebuild the screen right away.
+                                glassActivity?.window?.decorView?.postDelayed({ glassActivity.recreate() }, 250)
+                            }
+                        },
                         valueText = {
                             when (it) {
                                 moe.rukamori.archivetune.constants.ResonaGlassStyle.FROSTED -> stringResource(R.string.resona_glass_frosted)
@@ -1503,3 +1511,11 @@ enum class LyricsPosition {
     CENTER,
     RIGHT,
 }
+
+/** Resona: the activity hosting the settings (for rebuilding after a glass style change). */
+private tailrec fun android.content.Context.findGlassActivity(): android.app.Activity? =
+    when (this) {
+        is android.app.Activity -> this
+        is android.content.ContextWrapper -> baseContext.findGlassActivity()
+        else -> null
+    }

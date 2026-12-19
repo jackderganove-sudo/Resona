@@ -58,11 +58,13 @@ class WhatsNewUseCase @Inject constructor(
         val headings = mutableListOf<ReleaseHeading>()
         val changes = WhatsNewCategory.entries.associateWith { linkedMapOf<String, String>() }
 
-        fun addChange(text: String) {
+        fun addChange(text: String, listItem: Boolean = false) {
             val heading = headings.lastOrNull()
             if (heading?.excluded == true || text.isBlank() || metadata.containsMatchIn(text)) return
+            // Resona: its release notes are plain German bullet lists without headings or
+            // English verbs ("- Songtext: zeigt …"); such bullets are this version's news.
             val category = heading?.category ?: changeCategory(text)
-                ?: if (heading?.inHighlights == true) WhatsNewCategory.FEATURES else return
+                ?: if (heading?.inHighlights == true || (heading == null && listItem)) WhatsNewCategory.FEATURES else return
             changes.getValue(category).putIfAbsent(text.lowercase(Locale.ROOT), text)
         }
 
@@ -90,7 +92,7 @@ class WhatsNewUseCase @Inject constructor(
                     }
                     child = child.next
                 }
-                addChange(paragraphs.joinToString("\n\n"))
+                addChange(paragraphs.joinToString("\n\n"), listItem = true)
                 visitChildren(item)
             }
 

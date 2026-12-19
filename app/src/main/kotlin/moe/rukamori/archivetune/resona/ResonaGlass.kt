@@ -58,8 +58,12 @@ object ResonaGlass {
     const val COVER_MIX = 0.5f
     const val TINT_OPACITY = 0.62f
     const val FALLBACK_OPACITY = 0.94f
-    /** Liquid Glass is clearer than the frosted tint: refraction does the work. */
-    const val LIQUID_TINT_OPACITY = 0.38f
+    /**
+     * Liquid Glass tint. Was 0.38 over haze-glass's "clear" (unblurred) optics: on the Pixel
+     * (19.12.2026) the sharp, refracted content behind the bars overlapped their labels. Now
+     * "regular" optics (blurred) plus a stronger tint, so text on the glass stays readable.
+     */
+    const val LIQUID_TINT_OPACITY = 0.55f
     const val SATURATION = 1.4f
     const val EDGE_OPACITY = 0.12f
     val EDGE_WIDTH = 1.dp
@@ -158,7 +162,7 @@ private fun ResonaLiquidGlass(
 ) {
     val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(0.dp)
     val style = remember(tint, glassShape, edge) {
-        GlassStyle.clear.then {
+        GlassStyle.regular.then {
             shape(glassShape)
             backgroundColor(tint)
             tint(tint.copy(alpha = ResonaGlass.LIQUID_TINT_OPACITY))

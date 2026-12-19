@@ -12,10 +12,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 
-private fun buildTypography(fontFamily: FontFamily) =
+private fun buildTypography(fontFamily: FontFamily) = baseTypography(fontFamily).withHyphenation()
+
+private fun baseTypography(fontFamily: FontFamily) =
     Typography(
         displayLarge =
             TextStyle(
@@ -155,3 +158,29 @@ val AppTypography = buildTypography(AppFontFamily)
 val SystemTypography = buildTypography(FontFamily.Default)
 
 fun typographyFor(fontFamily: FontFamily) = buildTypography(fontFamily)
+
+/**
+ * Resona (Pixel test 19.12.2026): long German words ("Versionshinweise", "Online-Empfehlungen")
+ * broke mid-word without a hyphen in narrow places. With automatic hyphenation Android splits
+ * them at a syllable and adds the hyphen.
+ */
+private fun Typography.withHyphenation(): Typography {
+    fun TextStyle.h() = copy(hyphens = Hyphens.Auto)
+    return copy(
+        displayLarge = displayLarge.h(),
+        displayMedium = displayMedium.h(),
+        displaySmall = displaySmall.h(),
+        headlineLarge = headlineLarge.h(),
+        headlineMedium = headlineMedium.h(),
+        headlineSmall = headlineSmall.h(),
+        titleLarge = titleLarge.h(),
+        titleMedium = titleMedium.h(),
+        titleSmall = titleSmall.h(),
+        bodyLarge = bodyLarge.h(),
+        bodyMedium = bodyMedium.h(),
+        bodySmall = bodySmall.h(),
+        labelLarge = labelLarge.h(),
+        labelMedium = labelMedium.h(),
+        labelSmall = labelSmall.h(),
+    )
+}
