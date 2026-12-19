@@ -70,7 +70,7 @@ fun <E> ChipsRow(
                     }
                 },
                 shape = RoundedCornerShape(16.dp),
-                border = null,
+                border = if (isSelected) null else moe.rukamori.archivetune.resona.resonaGlassEdge(),
                 colors =
                     FilterChipDefaults.filterChipColors(
                         containerColor = containerColor,

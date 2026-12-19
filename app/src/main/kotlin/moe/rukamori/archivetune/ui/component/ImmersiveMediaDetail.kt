@@ -518,11 +518,7 @@ fun ImmersiveCircleAction(
             ),
         modifier = modifier
             .size(ImmersiveCircleActionSize)
-            .border(
-                moe.rukamori.archivetune.resona.ResonaGlass.EDGE_WIDTH,
-                Color.White.copy(alpha = moe.rukamori.archivetune.resona.ResonaGlass.EDGE_OPACITY),
-                androidx.compose.foundation.shape.CircleShape,
-            ),
+            .border(moe.rukamori.archivetune.resona.resonaGlassEdge(), androidx.compose.foundation.shape.CircleShape),
     ) {
         Icon(
             painter = painterResource(icon),

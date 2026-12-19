@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +100,12 @@ fun BottomSheetMenu(
                             .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
                 )
             },
-            modifier = modifier.fillMaxHeight(),
+            modifier = modifier
+                .fillMaxHeight()
+                .border(
+                    moe.rukamori.archivetune.resona.resonaGlassEdge(),
+                    RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                ),
         ) {
             Column(
                 modifier =
