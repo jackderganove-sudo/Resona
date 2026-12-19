@@ -165,15 +165,13 @@ private fun preferenceItemShapes(
 @Composable
 private fun preferenceItemColors(): ListItemColors {
     val colorScheme = MaterialTheme.colorScheme
-    // Resona: settings cards are glass — cover-tinted, translucent like the app's other glass.
-    val glass = moe.rukamori.archivetune.resona.resonaGlassFill()
     return ListItemDefaults.segmentedColors(
-        containerColor = glass,
+        containerColor = colorScheme.surfaceContainerLow,
         contentColor = colorScheme.onSurface,
         supportingContentColor = colorScheme.onSurfaceVariant,
         trailingContentColor = colorScheme.onSurfaceVariant,
-        disabledContainerColor = glass,
-        selectedContainerColor = glass,
+        disabledContainerColor = colorScheme.surfaceContainerLow,
+        selectedContainerColor = colorScheme.surfaceContainerLow,
         selectedContentColor = colorScheme.onSurface,
         selectedSupportingContentColor = colorScheme.onSurfaceVariant,
         selectedTrailingContentColor = colorScheme.onSurfaceVariant,
@@ -241,11 +239,6 @@ private fun PreferenceListItem(
             .padding(
                 horizontal = if (inGroup) 0.dp else 16.dp,
                 vertical = if (inGroup) 0.dp else 3.dp,
-            )
-            // Resona: glass edge (Liquid Glass rim when that style is chosen).
-            .border(
-                moe.rukamori.archivetune.resona.resonaGlassEdge(),
-                shape ?: preferenceItemShapeForPosition(groupPosition),
             )
 
     val leadingContent: (@Composable () -> Unit)? =
