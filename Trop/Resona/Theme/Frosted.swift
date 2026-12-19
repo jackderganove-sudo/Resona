@@ -41,6 +41,8 @@ enum ResonaGlass {
     static let artworkBlurRadius = 12.0
     /// How strongly a card's own blurred cover shows under the glass.
     static let artworkOpacity = 0.8
+    /// Cover tint on Liquid Glass (clearer than frosted; refraction does the work).
+    static let liquidTintOpacity = 0.4
 }
 
 // MARK: - Glass background
@@ -68,6 +70,34 @@ struct ResonaGlassBackground<S: Shape>: View {
         let strength = MainActor.assumeIsolated { SettingsStore.shared.glassStrength }
         let material: Material = strength >= 1.25 ? .thinMaterial : (strength <= 0.7 ? .ultraThinMaterial : ResonaGlass.material)
         let tintOpacity = min(0.95, max(0.2, ResonaGlass.tintOpacity * strength))
+        if ResonaLiquidGlassLaunch.active {
+            if #available(iOS 26.0, *) {
+                liquid(tint: tint, strength: strength)
+            } else {
+                frosted(tint: tint, material: material, tintOpacity: tintOpacity)
+            }
+        } else {
+            frosted(tint: tint, material: material, tintOpacity: tintOpacity)
+        }
+    }
+
+    /// Liquid Glass (Settings > Appearance > Glass style, iOS 26): Apple's
+    /// glass with the same cover tint, lighter because refraction carries it.
+    @available(iOS 26.0, *)
+    private func liquid(tint: Color, strength: Double) -> some View {
+        ZStack {
+            if let artworkURL {
+                BlurredArtwork(url: artworkURL, radius: ResonaGlass.artworkBlurRadius)
+                    .opacity(ResonaGlass.artworkOpacity)
+                    .clipShape(shape)
+            }
+            Color.clear
+                .glassEffect(.regular.tint(tint.opacity(min(0.8, ResonaGlass.liquidTintOpacity * strength))), in: shape)
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func frosted(tint: Color, material: Material, tintOpacity: Double) -> some View {
         ZStack {
             shape.fill(material)
                 .saturation(ResonaGlass.saturation)
@@ -254,5 +284,33 @@ extension View {
     /// Frosted title bar that fades in once the detail hero scrolled away.
     func frostedDetailBar(title: String, progress: CGFloat) -> some View {
         modifier(FrostedDetailBar(title: title, progress: min(max(progress, 0), 1)))
+    }
+}
+
+// MARK: - Glass sheets
+
+extension View {
+    /// Sheet content on the app's glass: the cover-tinted blur shows behind
+    /// lists and forms (their own opaque background is hidden).
+    func resonaGlassSheet() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .presentationBackground { ResonaGlassBackground() }
+    }
+}
+
+// MARK: - Glass chips
+
+/// Chip / pill background: glass capsule, the selected chip stays solid primary.
+struct ResonaChipBackground: View {
+    @Environment(\.m3) private var m3
+    var selected: Bool
+
+    var body: some View {
+        if selected {
+            Capsule().fill(m3.primary)
+        } else {
+            ResonaGlassBackground(shape: Capsule())
+        }
     }
 }

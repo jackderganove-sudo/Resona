@@ -101,7 +101,7 @@ struct LyricsMenuSheet: View {
             .navigationTitle("Lyrics")
         }
         .sheet(isPresented: $showOffsetEditor) {
-            LyricsOffsetSheet()
+            LyricsOffsetSheet().resonaGlassSheet()
         }
         .sheet(isPresented: $showAISync) {
             AISyncSheet(videoId: np.videoId ?? "", duration: np.duration)
@@ -123,7 +123,7 @@ struct LyricsMenuSheet: View {
             isSelfSynced = provider == LyricsSyncSheet.providerName || provider == AILyricsSync.providerName
         }
         .sheet(isPresented: $showEditSheet) {
-            LyricsEditorSheet(videoId: np.videoId ?? "", songTitle: np.title)
+            LyricsEditorSheet(videoId: np.videoId ?? "", songTitle: np.title).resonaGlassSheet()
         }
         .sheet(isPresented: $showSearchSheet) {
             SearchLyricsSheet(

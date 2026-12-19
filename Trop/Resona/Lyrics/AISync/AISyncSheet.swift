@@ -62,7 +62,7 @@ struct AISyncSheet: View {
         }
         .presentationBackground { ResonaGlassBackground() }
         .sheet(isPresented: $showSearch) {
-            SearchLyricsSheet(videoId: videoId, defaultTitle: np.title, defaultArtist: np.displayArtist, duration: duration)
+            SearchLyricsSheet(videoId: videoId, defaultTitle: np.title, defaultArtist: np.displayArtist, duration: duration).resonaGlassSheet()
         }
         .onAppear { if engine.videoId != videoId { engine.reset() } }
         .task {

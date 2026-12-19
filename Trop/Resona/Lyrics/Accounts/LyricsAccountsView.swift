@@ -27,10 +27,10 @@ struct LyricsAccountsSection: View {
             Text("Free accounts improve these sources; without a login they are skipped. Credentials are stored in the Keychain only and never logged. The Deezer login cookie (ARL) gives full access to the Deezer account — sign out to remove it.")
         }
         .sheet(isPresented: $showDeezerLogin) {
-            DeezerLoginSheet()
+            DeezerLoginSheet().resonaGlassSheet()
         }
         .sheet(item: $pasteTarget) { account in
-            PasteCredentialSheet(account: account)
+            PasteCredentialSheet(account: account).resonaGlassSheet()
         }
     }
 

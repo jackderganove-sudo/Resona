@@ -116,10 +116,10 @@ struct PlaylistMoreSheet: View {
             }
         }
         .sheet(isPresented: $showSplit) {
-            PlaylistSplitSheet(playlist: playlist)
+            PlaylistSplitSheet(playlist: playlist).resonaGlassSheet()
         }
         .sheet(isPresented: $showDuplicates) {
-            PlaylistDuplicatesSheet(playlist: playlist) { onSync?() }
+            PlaylistDuplicatesSheet(playlist: playlist) { onSync?() }.resonaGlassSheet()
         }
         .textPrompt(
             "Rename Playlist",

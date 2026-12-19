@@ -152,10 +152,10 @@ struct SongMenuSheet: View {
             }
         }
         .sheet(isPresented: $showPlaylistPicker) {
-            AddSongToPlaylistSheet(song: song)
+            AddSongToPlaylistSheet(song: song).resonaGlassSheet()
         }
         .sheet(isPresented: $showRadioOptions) {
-            RadioOptionsSheet(song: song)
+            RadioOptionsSheet(song: song).resonaGlassSheet()
         }
         .task { await pin.load(videoId: song.videoId) }
     }
