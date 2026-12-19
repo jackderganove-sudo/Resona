@@ -33,14 +33,17 @@ import moe.rukamori.archivetune.resona.ResonaGlass
  * Resona's frosted haze glass.
  */
 object ResonaLiquid {
-    /** Blur of what shows through the bars: low, the refraction carries the look. */
-    val BLUR = 4.dp
+    /**
+     * Blur of what shows through the bars. Pixel test 19.12.: at 4 dp headlines
+     * behind the bar made "Start" hard to read, so a bit more.
+     */
+    val BLUR = 10.dp
     /** Width of the refracting band along the edge. */
     val LENS_HEIGHT = 20.dp
     /** How far content is pulled in at the very edge. */
     val LENS_AMOUNT = 30.dp
     /** Tint over the refracted content (cover colour, like the frosted glass). */
-    const val TINT_OPACITY = 0.22f
+    const val TINT_OPACITY = 0.42f
 }
 
 /**

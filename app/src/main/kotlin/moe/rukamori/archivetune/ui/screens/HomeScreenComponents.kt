@@ -183,7 +183,9 @@ fun HomeCategoryChips(
                         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 elevation = null,
-                modifier = if (chip == selectedChip) Modifier else Modifier.border(moe.rukamori.archivetune.resona.resonaGlassEdge(), androidx.compose.foundation.shape.CircleShape),
+                // The rim goes through the button's own border: a border modifier outlined the
+                // 48 dp touch target instead of the chip and sat offset (Pixel, 19.12.2026).
+                border = if (chip == selectedChip) null else moe.rukamori.archivetune.resona.resonaGlassEdge(),
             ) {
                 Text(
                     text = chip.title,

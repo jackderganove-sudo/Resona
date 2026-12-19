@@ -15,6 +15,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -164,6 +165,15 @@ private fun LiquidSearchCircle(
             },
         contentAlignment = Alignment.Center,
     ) {
+        // Selected: the same light drop as on the tab pill, so search reads as active.
+        if (selected) {
+            Box(
+                Modifier
+                    .size(DropHeight)
+                    .clip(CapsuleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+            )
+        }
         Icon(
             painter = painterResource(if (selected) Screens.Search.iconIdActive else Screens.Search.iconIdInactive),
             contentDescription = null,
