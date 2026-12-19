@@ -7,6 +7,8 @@
 
 package moe.rukamori.archivetune.ui.screens.artist
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -22,7 +24,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +83,7 @@ fun ArtistItemsScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: ArtistItemsViewModel = hiltViewModel(),
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -123,6 +126,7 @@ fun ArtistItemsScreen(
         }
     } else if (itemsLayout == ArtistItemsPageLayout.LIST && itemsPage?.items?.firstOrNull() is SongItem) {
         LazyColumn(
+            modifier = Modifier.hazeSource(resonaTopBarHaze),
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
         ) {
@@ -241,6 +245,7 @@ fun ArtistItemsScreen(
         }
     } else {
         LazyVerticalGrid(
+            modifier = Modifier.hazeSource(resonaTopBarHaze),
             state = lazyGridState,
             columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
@@ -344,6 +349,7 @@ fun ArtistItemsScreen(
     }
 
     TopAppBar(
+        hazeState = resonaTopBarHaze,
         title = { Text(title) },
         navigationIcon = {
             IconButton(

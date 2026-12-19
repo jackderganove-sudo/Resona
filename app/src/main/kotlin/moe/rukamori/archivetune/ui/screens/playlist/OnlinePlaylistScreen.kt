@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.screens.playlist
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -41,12 +43,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
+import moe.rukamori.archivetune.resona.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,6 +139,7 @@ fun OnlinePlaylistScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: OnlinePlaylistViewModel = hiltViewModel(),
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     val database = LocalDatabase.current
@@ -293,7 +296,7 @@ fun OnlinePlaylistScreen(
         LazyColumn(
             state = lazyListState,
             modifier =
-                Modifier
+                Modifier.hazeSource(resonaTopBarHaze)
                     .fillMaxSize()
                     .padding(
                         top = if (isSearching) systemBarsTopPadding + AppBarHeight else 0.dp,
@@ -784,6 +787,7 @@ fun OnlinePlaylistScreen(
             immersiveTopAppBarColors(immersiveColors, overArtwork = transparentAppBar)
 
         TopAppBar(
+            hazeState = resonaTopBarHaze,
             colors = topAppBarColors,
             title = {
                 if (selection) {

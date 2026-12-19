@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.screens.playlist
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -30,7 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,6 +117,7 @@ private fun SpotifyLikedSongsContent(
     onPlayAll: (Boolean) -> Unit,
     onPlaySong: (Int) -> Unit,
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val songs: ImmutableList<SpotifyLikedSongUiModel> =
         (state as? SpotifyLikedSongsScreenState.Success)?.songs ?: ImmutableList.of()
     val lazyListState = rememberLazyListState()
@@ -160,7 +163,7 @@ private fun SpotifyLikedSongsContent(
                             .asPaddingValues()
                             .calculateBottomPadding(),
                 ),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.hazeSource(resonaTopBarHaze).fillMaxSize(),
         ) {
             item(key = "header", contentType = "spotify_liked_songs_header") {
                 ImmersiveMediaHeader(
@@ -234,6 +237,7 @@ private fun SpotifyLikedSongsContent(
         }
 
         TopAppBar(
+            hazeState = resonaTopBarHaze,
             colors =
                 immersiveTopAppBarColors(immersiveColors, overArtwork = !showTopBarTitle),
             title = {

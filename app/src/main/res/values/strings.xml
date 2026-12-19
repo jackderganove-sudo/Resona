@@ -1528,4 +1528,8 @@
     <string name="import_result_failed_items">Couldn\'t import</string>
     <string name="resona_vice_theme">Vice</string>
     <string name="resona_vice_theme_desc">Sunset colours in pink, orange and purple for the whole app, neon glow on the play button. Always dark. Also switched on by the Vice app icon.</string>
+    <string name="resona_glass_style">Glass style</string>
+    <string name="resona_glass_frosted">Frosted (matte blur)</string>
+    <string name="resona_glass_liquid">Liquid Glass (refraction, light edge)</string>
+    <string name="resona_glass_liquid_unavailable">Liquid Glass (needs Android 13, frosted here)</string>
 </resources>

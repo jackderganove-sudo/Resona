@@ -65,6 +65,11 @@ val PureBlackKey = booleanKey("pureBlack")
 // Resona: Vice (sunset) theme, also switched on by the Vice app icon.
 val ResonaViceThemeKey = booleanKey("resonaViceTheme")
 val ResonaViceThemeFromIconKey = booleanKey("resonaViceThemeFromIcon")
+
+// Resona: glass style of every blurred surface (frosted or Liquid Glass).
+val ResonaGlassStyleKey = stringKey("resonaGlassStyle")
+
+enum class ResonaGlassStyle { FROSTED, LIQUID }
 val DisableAnimationsKey = booleanKey("disableAnimations")
 val ForceHighRefreshRateKey = booleanKey("forceHighRefreshRate")
 val WallpaperExtractionFailedKey = booleanKey("wallpaperExtractionFailed")

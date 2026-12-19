@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.screens
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -40,7 +42,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.rukamori.archivetune.resona.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -121,6 +123,7 @@ fun AlbumScreen(
     scrollBehavior: TopAppBarScrollBehavior,
     viewModel: AlbumViewModel = hiltViewModel(),
 ) {
+    val resonaTopBarHaze = rememberHazeState()
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     val database = LocalDatabase.current
@@ -227,6 +230,7 @@ fun AlbumScreen(
                 .background(immersiveColors.backdrop),
     ) {
         LazyColumn(
+            modifier = Modifier.hazeSource(resonaTopBarHaze),
             state = lazyListState,
             contentPadding =
                 PaddingValues(
@@ -606,6 +610,7 @@ fun AlbumScreen(
         }
 
         TopAppBar(
+            hazeState = resonaTopBarHaze,
             modifier = Modifier.align(Alignment.TopCenter),
             colors = immersiveTopAppBarColors(immersiveColors, overArtwork = transparentAppBar),
             scrollBehavior = scrollBehavior,

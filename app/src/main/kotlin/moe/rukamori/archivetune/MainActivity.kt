@@ -808,6 +808,10 @@ class MainActivity : ComponentActivity() {
             val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
             // Resona: the Vice theme is always dark.
             val viceTheme by rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
+            val glassStyle by rememberEnumPreference(
+                moe.rukamori.archivetune.constants.ResonaGlassStyleKey,
+                defaultValue = moe.rukamori.archivetune.constants.ResonaGlassStyle.FROSTED,
+            )
             val pureBlack = pureBlackEnabled && (useDarkTheme || viceTheme)
 
             val customThemeSeedPalette =
@@ -934,6 +938,8 @@ class MainActivity : ComponentActivity() {
 
             // Resona: glass tint follows the resolved theme colour (cover / wallpaper / custom).
             androidx.compose.runtime.SideEffect {
+                moe.rukamori.archivetune.resona.ResonaGlass.liquid =
+                    glassStyle == moe.rukamori.archivetune.constants.ResonaGlassStyle.LIQUID
                 moe.rukamori.archivetune.resona.ResonaGlass.coverColor =
                     if (viceTheme) moe.rukamori.archivetune.resona.ViceTheme.Pink else resolvedThemeColor.takeUnless { it == DefaultThemeColor }
             }

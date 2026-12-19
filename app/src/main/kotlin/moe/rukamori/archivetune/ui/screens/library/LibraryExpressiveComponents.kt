@@ -49,7 +49,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
+import moe.rukamori.archivetune.resona.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -63,6 +63,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -411,6 +412,11 @@ internal fun <T> LibraryFilterGroup(
             ToggleButton(
                 checked = checked,
                 onCheckedChange = { onSelect(option) },
+                // Resona: glass filter buttons, the selected one stays solid.
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = moe.rukamori.archivetune.resona.resonaGlassFill(),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
                 shapes =
                     when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

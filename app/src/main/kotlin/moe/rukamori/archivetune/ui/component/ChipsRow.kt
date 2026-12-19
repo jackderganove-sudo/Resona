@@ -34,7 +34,7 @@ fun <E> ChipsRow(
     currentValue: E,
     onValueUpdate: (E) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = moe.rukamori.archivetune.resona.resonaGlassFill(),
     icons: Map<E, Int> = emptyMap(),
 ) {
     Row(
