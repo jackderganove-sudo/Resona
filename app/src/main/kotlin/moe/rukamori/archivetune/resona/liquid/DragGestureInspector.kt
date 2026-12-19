@@ -1,7 +1,7 @@
 /*
  * Adapted from Kyant0/AndroidLiquidGlass (catalog/utils/DragGestureInspector.kt)
  * https://github.com/Kyant0/AndroidLiquidGlass — Copyright 2025 Kyant0, Apache License 2.0
- * Changes for Resona: package, Android clock.
+ * Changes for Resona: package, drag moves are consumed.
  */
 
 package moe.rukamori.archivetune.resona.liquid
@@ -63,6 +63,10 @@ private suspend inline fun AwaitPointerEventScope.drag(
             return change
         }
         onDrag(change)
+        // Resona: claim the move. Inside the player sheet a parent gesture otherwise took
+        // the drag after its touch slop, which cancelled the slider mid-drag (seek on cancel,
+        // glass lens gone) — Pixel test 19.12.2026.
+        change.consume()
         pointer = change.id
     }
 }
