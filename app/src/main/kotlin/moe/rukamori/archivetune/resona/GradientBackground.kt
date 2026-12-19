@@ -72,7 +72,31 @@ import kotlin.math.sin
  * COVER_ANIMATED (round 15): slowly turning, heavily blurred cover for every
  * song; STATIC: cover colours, still.
  */
-enum class ResonaGradientMode { CANVAS, COVER, COVER_ANIMATED, STATIC }
+enum class ResonaGradientMode {
+    /** ArchiveTune's animated glow (six drifting colour lights); default (Emil, 18.12.2026). */
+    GLOW_ANIMATED,
+    CANVAS,
+    COVER,
+    COVER_ANIMATED,
+    STATIC,
+    ;
+
+    /** The ArchiveTune player background style this mode is drawn with. */
+    val playerBackgroundStyle: moe.rukamori.archivetune.constants.PlayerBackgroundStyle
+        get() =
+            if (this == GLOW_ANIMATED) {
+                moe.rukamori.archivetune.constants.PlayerBackgroundStyle.GLOW_ANIMATED
+            } else {
+                moe.rukamori.archivetune.constants.PlayerBackgroundStyle.GRADIENT
+            }
+
+    companion object {
+        val Default = GLOW_ANIMATED
+
+        fun fromPreference(value: String?): ResonaGradientMode =
+            entries.firstOrNull { it.name == value } ?: Default
+    }
+}
 
 val ResonaGradientModeKey = stringPreferencesKey("resona_player_gradient")
 
@@ -279,7 +303,7 @@ fun ResonaGradientBackground(
     coverUrl: String? = null,
 ) {
     val context = LocalContext.current
-    val modeSetting by rememberEnumPreference(ResonaGradientModeKey, ResonaGradientMode.CANVAS)
+    val modeSetting by rememberEnumPreference(ResonaGradientModeKey, ResonaGradientMode.Default)
     val bassPulseSetting by rememberPreference(ResonaBassPulseKey, false)
     // Measure builds: the bench file may override both (LyricsDepthBench, round 15 device tests).
     val mode = LyricsDepthBench.background

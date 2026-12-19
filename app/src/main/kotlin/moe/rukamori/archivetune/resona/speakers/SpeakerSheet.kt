@@ -88,24 +88,33 @@ fun PlayerSpeakerButton(
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    output: AudioOutput = rememberAudioOutput(),
+    // Resona: false when the row is too narrow for the name next to the
+    // queue/lyrics labels; then a highlighted circle with the output's icon.
+    showName: Boolean = true,
 ) {
-    val output = rememberAudioOutput()
     val external = output.isExternal
+    val pill = external && showName
     Box(
         modifier =
             modifier
                 .height(48.dp)
                 .widthIn(min = 48.dp)
-                .clip(if (external) RoundedCornerShape(24.dp) else CircleShape)
+                .clip(if (pill) RoundedCornerShape(24.dp) else CircleShape)
                 .background(color.copy(alpha = if (external) 0.2f else 0.1f))
                 .clickable(onClick = onClick)
-                .padding(horizontal = if (external) 14.dp else 0.dp)
+                .padding(horizontal = if (pill) 14.dp else 0.dp)
                 .testTag("player.speakers"),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(output.icon), contentDescription = stringResource(R.string.resona_speakers), tint = color, modifier = Modifier.size(22.dp))
-            if (external) {
+            Icon(
+                painterResource(output.icon),
+                contentDescription = if (external) stringResource(R.string.resona_speakers) + ": " + output.label() else stringResource(R.string.resona_speakers),
+                tint = color,
+                modifier = Modifier.size(22.dp),
+            )
+            if (pill) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     output.label(),

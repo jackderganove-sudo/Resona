@@ -48,13 +48,14 @@
     <string name="whats_new_open_failed">Release-Notes konnten nicht geöffnet werden.</string>
     <!-- Same name as on the iPad. -->
     <string name="liked_songs">Lieblingssongs</string>
+    <string name="resona_gradient_glow_animated">Glow animiert</string>
     <string name="resona_gradient_canvas">Animierter Verlauf (Canvas)</string>
     <string name="resona_gradient_cover">Animierter Verlauf (Cover)</string>
     <string name="resona_gradient_cover_animated">Cover animiert</string>
     <string name="resona_bass_pulse">Bass-Puls</string>
     <string name="resona_bass_pulse_desc">Der Hintergrund pulsiert leicht mit dem Bass dessen, was Resona abspielt (gemessen im eigenen Ton der App, nie über das Mikrofon).</string>
     <string name="resona_gradient_static">Statischer Verlauf</string>
-    <string name="resona_gradient_desc">Canvas: folgt den Farben des Canvas (das Video bleibt unsichtbar); Songs ohne Canvas bekommen das langsam rotierende, unscharfe Cover. Verlauf (Cover): die Cover-Farben fließen langsam. Cover animiert: das unscharfe Cover dreht sich bei jedem Song. Pausiert mit der Musik, im Hintergrund und im Energiesparmodus.</string>
+    <string name="resona_gradient_desc">Glow animiert: weiche Farblichter aus dem Cover wandern langsam (Standard). Canvas: folgt den Farben des Canvas (das Video bleibt unsichtbar); Songs ohne Canvas bekommen das langsam rotierende, unscharfe Cover. Verlauf (Cover): die Cover-Farben fließen langsam. Cover animiert: das unscharfe Cover dreht sich bei jedem Song. Pausiert mit der Musik, im Hintergrund und im Energiesparmodus.</string>
     <string name="resona_ai_sync">Mit KI synchronisieren</string>
     <string name="resona_ai_calibrate">Mit KI kalibrieren</string>
     <string name="resona_ai_start">Starten</string>

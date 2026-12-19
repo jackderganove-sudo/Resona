@@ -53,6 +53,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -841,9 +844,7 @@ fun QueueCollapsedContentV4(
             )
         }
 
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -854,8 +855,40 @@ fun QueueCollapsedContentV4(
                         ),
                     ),
         ) {
-            val buttonSize = 48.dp
-            val iconSize = 22.dp
+        val buttonSize = 48.dp
+        val iconSize = 22.dp
+        // Resona: on a Bluetooth/external output the speaker button shows the device
+        // name. Only keep the name if the queue and lyrics labels still fit next to
+        // it; otherwise the speaker button stays a (highlighted) circle.
+        val speakerOutput =
+            if (onSpeakersClick != null) moe.rukamori.archivetune.resona.speakers.rememberAudioOutput() else null
+        val queueLabel = stringResource(id = R.string.queue)
+        val lyricsLabel = stringResource(id = R.string.lyrics)
+        val speakerLabel =
+            speakerOutput?.takeIf { it.isExternal }?.let {
+                it.name.ifBlank { stringResource(R.string.resona_speakers_this_device) }
+            }
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val textMeasurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val showSpeakerName =
+            remember(maxWidth, queueLabel, lyricsLabel, speakerLabel, labelStyle, density) {
+                if (speakerLabel == null) {
+                    false
+                } else {
+                    fun width(text: String) = with(density) { textMeasurer.measure(text, labelStyle, maxLines = 1).size.width.toDp() }
+                    // Pill = icon 22 + gap 8 + text + 12 breathing room on each side.
+                    val pillNeeded = 22.dp + 8.dp + maxOf(width(queueLabel), width(lyricsLabel)) + 24.dp
+                    val speakerPill = 14.dp + 22.dp + 8.dp + minOf(width(speakerLabel), 120.dp) + 14.dp
+                    val pillWidth = (maxWidth - buttonSize - speakerPill - 30.dp) / 2
+                    pillWidth >= pillNeeded
+                }
+            }
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
 
             // Queue button (pill)
             Box(
@@ -881,10 +914,11 @@ fun QueueCollapsedContentV4(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(id = R.string.queue),
+                        text = queueLabel,
                         color = textBackgroundColor,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = labelStyle,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -937,10 +971,12 @@ fun QueueCollapsedContentV4(
             Spacer(modifier = Modifier.width(10.dp))
 
             // Resona: speakers, same place as on the iPad (round 12).
-            if (onSpeakersClick != null) {
+            if (onSpeakersClick != null && speakerOutput != null) {
                 moe.rukamori.archivetune.resona.speakers.PlayerSpeakerButton(
                     color = textBackgroundColor,
                     onClick = onSpeakersClick,
+                    output = speakerOutput,
+                    showName = showSpeakerName,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
             }
@@ -969,13 +1005,15 @@ fun QueueCollapsedContentV4(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(id = R.string.lyrics),
+                        text = lyricsLabel,
                         color = textBackgroundColor,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = labelStyle,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+        }
         }
     }
 }
