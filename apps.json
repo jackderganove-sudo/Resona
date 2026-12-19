@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.48",
+          "buildVersion": "121",
+          "date": "2026-12-19T18:19:09Z",
+          "localizedDescription": "- Glas durchsichtiger auf dunklem Hintergrund (Tönung 0.62 -> 0.45, wie Android)",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.48/Resona.ipa",
+          "size": 59920584,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.47",
           "buildVersion": "119",
           "date": "2026-12-19T15:35:21Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.34/Resona.ipa",
           "size": 38970464,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.33",
-          "buildVersion": "93",
-          "date": "2026-12-13T04:35:00Z",
-          "localizedDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.32...v0.8.33",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.33/Resona.ipa",
-          "size": 38493163,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.47",
-      "versionDate": "2026-12-19T15:35:21Z",
-      "versionDescription": "- Mehr Frosted Glass + Glas-Stil Frosted/Liquid Glass (iPad)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.47/Resona.ipa",
-      "size": 59920625,
+      "version": "0.8.48",
+      "versionDate": "2026-12-19T18:19:09Z",
+      "versionDescription": "- Glas durchsichtiger auf dunklem Hintergrund (Tönung 0.62 -> 0.45, wie Android)",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.48/Resona.ipa",
+      "size": 59920584,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
