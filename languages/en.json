@@ -1160,5 +1160,7 @@
   "Last.fm user not found.": "Last.fm user not found.",
   "Last.fm is not set up in this build. Choose an export file instead.": "Last.fm is not set up in this build. Choose an export file instead.",
   "No connection. Try again later.": "No connection. Try again later.",
-  "The import failed.": "The import failed."
+  "The import failed.": "The import failed.",
+  "Volume booster": "Volume booster",
+  "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu.": "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu."
 }

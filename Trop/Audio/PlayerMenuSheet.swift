@@ -51,6 +51,21 @@ struct PlayerMenuSheet: View {
                         PlayerController.shared.applyPlayerVolume()
                     }
                 ))
+                MenuCard {
+                    M3SliderRow(
+                        value: Binding(
+                            get: { settings.volumeBoostDb },
+                            set: { settings.volumeBoostDb = VolumeBoost.clamp($0) }
+                        ),
+                        range: 0...VolumeBoost.maxDb,
+                        step: 1,
+                        format: VolumeBoost.label
+                    ) {
+                        Label("Volume booster", systemImage: "speaker.wave.3.fill")
+                    }
+                    .padding(.horizontal, 16)
+                    .accessibilityIdentifier("player.volumeBoost")
+                }
                 actionGrid
                 MenuCard {
                     viewArtistRow

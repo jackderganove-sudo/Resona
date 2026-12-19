@@ -540,6 +540,11 @@ final class SettingsStore {
         didSet { Self.defaults.set(playerVolume, forKey: Keys.playerVolume) }
     }
 
+    /// Volume booster above the system volume, 0 (off) … +12 dB.
+    var volumeBoostDb: Double {
+        didSet { Self.defaults.set(volumeBoostDb, forKey: Keys.volumeBoostDb) }
+    }
+
     var artworkSwipeNavigation: Bool {
         didSet { Self.defaults.set(artworkSwipeNavigation, forKey: Keys.artworkSwipeNavigation) }
     }
@@ -700,6 +705,7 @@ final class SettingsStore {
         static let lastRadioLimit = "settings.lastRadioLimit"
         static let lastRadioAllowExplicit = "settings.lastRadioAllowExplicit"
         static let playerVolume = "settings.playerVolume"
+        static let volumeBoostDb = "resona.volumeBoostDb"
         static let artworkSwipeNavigation = "settings.artworkSwipeNavigation"
         static let hideExplicit = "settings.hideExplicit"
         static let showQuickPicks = "settings.showQuickPicks"
@@ -805,6 +811,7 @@ final class SettingsStore {
         lastRadioLimit = Self.load(Keys.lastRadioLimit, default: 25)
         lastRadioAllowExplicit = Self.load(Keys.lastRadioAllowExplicit, default: true)
         playerVolume = Self.load(Keys.playerVolume, default: 1)
+        volumeBoostDb = Self.load(Keys.volumeBoostDb, default: 0.0)
         artworkSwipeNavigation = Self.load(Keys.artworkSwipeNavigation, default: true)
         hideExplicit = Self.load(Keys.hideExplicit, default: false)
         showQuickPicks = Self.load(Keys.showQuickPicks, default: true)

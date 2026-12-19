@@ -372,6 +372,7 @@ extension PlayerController {
         let pitch = TempoPitch.shared.pitch
         let autoEqLine = settings.autoEqProfile
         let autoEqStrength = settings.autoEqStrength
+        let boostDb = settings.volumeBoostDb
 
         let chain: String = {
             var filters: [String] = []
@@ -394,6 +395,10 @@ extension PlayerController {
             // Round 13: pitch from the tempo/pitch sheet (tempo is mpv's speed below).
             if let pitchFilter = TempoPitch.pitchFilter(pitch) {
                 filters.append(pitchFilter)
+            }
+            // Volume booster above the system volume (last, after every other gain).
+            if let boost = VolumeBoost.mpvFilter(boostDb) {
+                filters.append(boost)
             }
             return filters.joined(separator: ",")
         }()
