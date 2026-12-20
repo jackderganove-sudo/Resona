@@ -749,7 +749,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             withContext(Dispatchers.Main) {
-                                Toast.makeText(this@MainActivity, "Re-downloading ${downloaded.size} offline songs...", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@MainActivity, getString(R.string.resona_redownloading, downloaded.size), Toast.LENGTH_LONG).show()
                             }
                         }
                         withContext(Dispatchers.IO) {

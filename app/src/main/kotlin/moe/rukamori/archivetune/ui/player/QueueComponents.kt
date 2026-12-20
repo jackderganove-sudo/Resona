@@ -884,6 +884,28 @@ fun QueueCollapsedContentV4(
                     pillWidth >= pillNeeded
                 }
             }
+        // Resona (Pixel test 19.12.2026): "Warteschlange" did not fit the queue pill next to the
+        // sleep timer and speaker circles and read "Warteschla…". If the label does not fit at
+        // labelLarge, use labelMedium; if it still does not fit, drop the pill icons.
+        val pillLabelStyleSmall = MaterialTheme.typography.labelMedium
+        val (pillLabelStyle, showPillIcons) =
+            remember(maxWidth, queueLabel, lyricsLabel, labelStyle, pillLabelStyleSmall, density, showSpeakerName, speakerOutput != null) {
+                if (showSpeakerName) {
+                    labelStyle to true
+                } else {
+                    fun width(text: String, style: androidx.compose.ui.text.TextStyle) =
+                        with(density) { textMeasurer.measure(text, style, maxLines = 1).size.width.toDp() }
+                    val circles = buttonSize + 20.dp + if (speakerOutput != null) buttonSize + 10.dp else 0.dp
+                    val pillWidth = (maxWidth - circles) / 2
+                    fun needed(style: androidx.compose.ui.text.TextStyle, icon: Boolean) =
+                        (if (icon) iconSize + 8.dp else 0.dp) + maxOf(width(queueLabel, style), width(lyricsLabel, style)) + 16.dp
+                    when {
+                        pillWidth >= needed(labelStyle, true) -> labelStyle to true
+                        pillWidth >= needed(pillLabelStyleSmall, true) -> pillLabelStyleSmall to true
+                        else -> pillLabelStyleSmall to false
+                    }
+                }
+            }
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -906,17 +928,19 @@ fun QueueCollapsedContentV4(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.queue_music),
-                        contentDescription = null,
-                        modifier = Modifier.size(iconSize),
-                        tint = textBackgroundColor,
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    if (showPillIcons) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.queue_music),
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                            tint = textBackgroundColor,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Text(
                         text = queueLabel,
                         color = textBackgroundColor,
-                        style = labelStyle,
+                        style = pillLabelStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -997,17 +1021,19 @@ fun QueueCollapsedContentV4(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.lyrics),
-                        contentDescription = null,
-                        modifier = Modifier.size(iconSize),
-                        tint = textBackgroundColor,
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    if (showPillIcons) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.lyrics),
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                            tint = textBackgroundColor,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Text(
                         text = lyricsLabel,
                         color = textBackgroundColor,
-                        style = labelStyle,
+                        style = pillLabelStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

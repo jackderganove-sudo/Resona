@@ -789,6 +789,7 @@ fun LocalPlaylistScreen(
                                                         database = database,
                                                         playlistId = playlist.id,
                                                         maxMixSize = 50,
+                                                        title = context.getString(R.string.resona_queue_mix_from_playlist),
                                                     ),
                                                 )
                                             },
@@ -817,6 +818,7 @@ fun LocalPlaylistScreen(
                                                             database = database,
                                                             playlistId = playlist.id,
                                                             maxMixSize = 50,
+                                                            title = context.getString(R.string.resona_queue_mix_from_playlist),
                                                         ),
                                                     )
                                                 }

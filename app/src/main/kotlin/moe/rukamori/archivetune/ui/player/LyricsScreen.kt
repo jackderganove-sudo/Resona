@@ -797,6 +797,16 @@ private fun LyricsScreenBackground(
                         playerCustomContrast = playerCustomContrast,
                         playerCustomBrightness = playerCustomBrightness,
                     )
+                    if (playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
+                        // Resona: bright glow colours swallow the white inactive lines;
+                        // a light dark veil keeps every line readable (Pixel test 19.12.).
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.35f)),
+                        )
+                    }
                 }
             }
 

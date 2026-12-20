@@ -64,7 +64,7 @@
     <string name="player_design_v2">Modern</string>
     <string name="player_design_v3">Minimal</string>
     <string name="player_design_v4">Kinematisch</string>
-    <string name="coloring">Farbung</string>
+    <string name="coloring">Färbung</string>
     <string name="blur_gradient">Weichzeichnerverlauf</string>
     <string name="glow">Leuchten</string>
     <string name="player_background_blur">Verwischen</string>
@@ -133,7 +133,7 @@
         <item quantity="one">1 Sekunde</item>
         <item quantity="other">%d Sekunden</item>
     </plurals>
-    <string name="settings_section_player_content">Inhalt von Spieler &amp;</string>
+    <string name="settings_section_player_content">Player &amp; Inhalte</string>
     <string name="manage_tags">Tags verwalten</string>
     <string name="add_tag">Tag hinzufügen</string>
     <string name="edit_tag">Tag bearbeiten</string>
@@ -310,7 +310,7 @@
     <string name="force_sync_on_switch_account">Synchronisation bei Kontowechsel erzwingen</string>
     <string name="force_sync_on_switch_account_desc">Nach dem Wechsel das ausgewählte Konto erneut synchronisieren: Playlisten, favorisierte Titel, Interpreten und Alben</string>
     <string name="dont_show">Nicht anzeigen</string>
-    <string name="monthly_listeners">Monatlich Zuhörer</string>
+    <string name="monthly_listeners">Monatliche Hörer</string>
     <string name="album_not_found">Album nicht gefunden</string>
     <string name="album_not_found_desc">Das angeforderte Album konnte nicht geladen werden</string>
     <string name="new_releases">Neue Veröffentlichungen</string>
@@ -332,7 +332,7 @@
     <string name="settings_behavior_title">Verhalten</string>
     <string name="settings_behavior_subtitle">Verlauf, Standardeinstellungen und Datenschutzverhalten</string>
     <string name="settings_integration_subtitle">Discord, Last.fm, und ListenBrainz</string>
-    <string name="settings_backup_restore_subtitle">Exportieren und wiederherstellenpersönlicher App-Daten</string>
+    <string name="settings_backup_restore_subtitle">Persönliche App-Daten exportieren und wiederherstellen</string>
     <string name="settings_developer_options_title">Entwickleroptionen</string>
     <string name="settings_developer_options_subtitle">Experimentelle Funktionen und Fehlerbehebung</string>
     <string name="settings_lyrics_subtitle">Anbieter von Songtexten und Übersetzung</string>

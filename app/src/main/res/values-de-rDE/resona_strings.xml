@@ -861,4 +861,24 @@
     <!-- Volume booster -->
     <string name="resona_volume_boost">Lautstärke-Booster</string>
     <string name="resona_volume_boost_desc">Macht Resona lauter als die maximale Systemlautstärke. Der System-Begrenzer verhindert, dass laute Stellen verzerren; bei hohen Stufen klingt die Musik stärker komprimiert.</string>
+
+    <!-- Bugtest 19.12.: formerly hardcoded English texts -->
+    <string name="resona_lyrics_anim_tuning">Animation feinjustieren</string>
+    <string name="resona_lyrics_line_bounce">Zeilen-Hüpfeffekt</string>
+    <string name="resona_lyrics_line_bounce_desc">Hüpf-Animation für zeilensynchrone (LRC) Songtexte</string>
+    <string name="resona_lyrics_bounce_amp">Hüpfstärke</string>
+    <string name="resona_lyrics_bounce_amp_desc">Stärke des Hüpfens, wenn ein Wort gesungen wird (%1$d %%)</string>
+    <string name="resona_lyrics_glow">Leuchtstärke</string>
+    <string name="resona_lyrics_glow_desc">Helligkeit des Leuchtens beim gesungenen Wort (%1$d %%)</string>
+    <string name="resona_lyrics_fill">Weichheit des Füllübergangs</string>
+    <string name="resona_lyrics_fill_desc">Breite der weichen Kante beim Fülleffekt (%1$d dp)</string>
+    <string name="resona_edit_title">%1$s bearbeiten</string>
+    <string name="resona_no_internet">Keine Internetverbindung</string>
+    <string name="resona_back_online">Wieder online</string>
+    <string name="resona_copied_title">Titel kopiert</string>
+    <string name="resona_copied_artist">Interpret kopiert</string>
+    <string name="resona_redownloading">%1$d Offline-Songs werden neu heruntergeladen …</string>
+    <string name="resona_queue_cached_songs">Zwischengespeicherte Songs</string>
+    <string name="resona_queue_selection">Auswahl</string>
+    <string name="resona_queue_mix_from_playlist">Mix aus der Playlist</string>
 </resources>

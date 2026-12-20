@@ -64,7 +64,7 @@ fun NetworkStatusBanner(
             NetworkBannerUiState.Offline,
             -> {
                 NetworkBannerVisuals(
-                    message = "No internet connection",
+                    message = androidx.compose.ui.res.stringResource(moe.rukamori.archivetune.R.string.resona_no_internet),
                     icon = Icons.Default.CloudOff,
                     containerColor = Color(0xFF7F1D1D),
                     contentColor = Color.White,
@@ -73,7 +73,7 @@ fun NetworkStatusBanner(
 
             NetworkBannerUiState.BackOnline -> {
                 NetworkBannerVisuals(
-                    message = "Back online",
+                    message = androidx.compose.ui.res.stringResource(moe.rukamori.archivetune.R.string.resona_back_online),
                     icon = Icons.Default.CloudDone,
                     containerColor = Color(0xFF1E8E3E),
                     contentColor = Color.White,
