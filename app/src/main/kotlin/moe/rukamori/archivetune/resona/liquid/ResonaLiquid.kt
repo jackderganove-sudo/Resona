@@ -19,6 +19,8 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
 import moe.rukamori.archivetune.resona.ResonaGlass
 
 /**
@@ -51,6 +53,13 @@ object ResonaLiquid {
     const val TINT_OPACITY = 0.26f
     /** Share of the theme's accent colour in the bar tint (Emil 19.12.: glass tinted in the accent, like ArchiveTune). */
     const val ACCENT_MIX = 0.5f
+
+    /** 3D look (Emil 20.12. on test 7: "zu wenig 3D"): brighter, wider rim light. */
+    val rim: Highlight = Highlight.Default.copy(width = 1.5.dp, alpha = 1f)
+    /** Soft drop shadow under the floating bars. */
+    val dropShadow: Shadow = Shadow(radius = 18.dp, color = Color.Black.copy(alpha = 0.32f))
+    /** Darker edge inside the glass, so the body reads as curved. */
+    val edgeShadow: InnerShadow = InnerShadow(radius = 8.dp, alpha = 0.55f)
 }
 
 /** Tint of the Liquid Glass bars: Resona's cover glass tint pulled towards the accent colour. */
@@ -89,10 +98,11 @@ fun Modifier.resonaLiquidSurface(
         effects = {
             vibrancy()
             blur(ResonaLiquid.BLUR.toPx())
-            lens(ResonaLiquid.LENS_HEIGHT.toPx(), ResonaLiquid.LENS_AMOUNT.toPx())
+            lens(ResonaLiquid.LENS_HEIGHT.toPx(), ResonaLiquid.LENS_AMOUNT.toPx(), depthEffect = true, chromaticAberration = true)
         },
-        highlight = { Highlight.Default },
-        shadow = null,
+        highlight = { ResonaLiquid.rim },
+        shadow = { ResonaLiquid.dropShadow },
+        innerShadow = { ResonaLiquid.edgeShadow },
         onDrawSurface = { drawRect(tint.copy(alpha = ResonaLiquid.TINT_OPACITY)) },
     )
 }

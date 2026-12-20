@@ -268,8 +268,11 @@ private fun LiquidTabs(
                     effects = {
                         vibrancy()
                         blur(ResonaLiquid.BLUR.toPx())
-                        lens(ResonaLiquid.LENS_HEIGHT.toPx(), ResonaLiquid.LENS_AMOUNT.toPx())
+                        lens(ResonaLiquid.LENS_HEIGHT.toPx(), ResonaLiquid.LENS_AMOUNT.toPx(), depthEffect = true, chromaticAberration = true)
                     },
+                    highlight = { ResonaLiquid.rim },
+                    shadow = { ResonaLiquid.dropShadow },
+                    innerShadow = { ResonaLiquid.edgeShadow },
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
                         val scale = lerp(1f, 1f + 16.dp.toPx() / size.width, progress)
