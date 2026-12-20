@@ -17,6 +17,7 @@ import moe.rukamori.archivetune.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -67,8 +68,7 @@ class OnboardingWithoutLoginTest {
         // An older build lands on the optional update screen first; it must offer "Later".
         find(R.string.later, 15_000)?.click()
         val home = find(R.string.home, 45_000)
-        val visible = device.findObjects(By.textContains("")).mapNotNull { it.text }.take(20)
-        assertNotNull("Home tab missing after the onboarding; on screen: $visible", home)
+        if (home == null) fail("Home tab missing after the onboarding; on screen: ${visibleTexts()}")
         for (tab in listOf(R.string.search, R.string.filter_library, R.string.home)) {
             tap(tab)
             device.waitForIdle()
@@ -89,15 +89,16 @@ class OnboardingWithoutLoginTest {
 
     private fun assertInAccessibilityTree(what: String, selector: BySelector) {
         val found = device.wait(Until.findObject(selector), 10_000)
-        if (found != null) return
-        // Only for the failure message; nodes can go stale while the page is still updating.
-        val visible =
-            device.findObjects(By.pkg(context.packageName))
-                .mapNotNull { node -> runCatching { node.text ?: node.contentDescription }.getOrNull() }
-                .distinct()
-                .take(30)
-        assertNotNull("$what missing from the accessibility tree; TalkBack sees: $visible", found)
+        if (found == null) fail("$what missing from the accessibility tree; TalkBack sees: ${visibleTexts()}")
     }
+
+    // Only for failure messages. Nodes go stale while a page is still loading (the home feed),
+    // so a node that disappears between listing and reading is skipped instead of failing.
+    private fun visibleTexts(): List<String> =
+        device.findObjects(By.pkg(context.packageName))
+            .mapNotNull { node -> runCatching { node.text ?: node.contentDescription }.getOrNull() }
+            .distinct()
+            .take(30)
 
     private companion object {
         const val TIMEOUT = 30_000L
