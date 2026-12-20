@@ -36,21 +36,21 @@ object ResonaLiquid {
     /**
      * Blur of what shows through the bars. Pixel test 19.12.: at 4 and 10 dp
      * headlines behind the bar mixed with its labels; at 20 dp with tint 0.72 (test 5)
-     * Emil saw plain frosted glass again. Now clearer, like OpenTune 3.0.6-4.0.2.
+     * Emil saw plain frosted glass again. 20.12. Emil: back to test 1 (4 dp), a bit more tint, less blur on black.
      */
-    val BLUR = 8.dp
+    val BLUR = 3.dp
     /** Width of the refracting band along the edge. */
-    val LENS_HEIGHT = 24.dp
+    val LENS_HEIGHT = 20.dp
     /**
      * How far content is pulled in at the very edge. Pixel test 19.12.: at 30 dp text
      * from just outside the bars showed sharp in their edges and looked busy; 18 dp under
      * a thick tint was invisible (test 5).
      */
-    val LENS_AMOUNT = 26.dp
+    val LENS_AMOUNT = 30.dp
     /** Tint over the refracted content (cover colour, like the frosted glass). */
-    const val TINT_OPACITY = 0.3f
+    const val TINT_OPACITY = 0.26f
     /** Share of the theme's accent colour in the bar tint (Emil 19.12.: glass tinted in the accent, like ArchiveTune). */
-    const val ACCENT_MIX = 0.38f
+    const val ACCENT_MIX = 0.5f
 }
 
 /** Tint of the Liquid Glass bars: Resona's cover glass tint pulled towards the accent colour. */
