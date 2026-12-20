@@ -92,20 +92,39 @@ fun ResonaLiquidSlider(
     ) {
         val trackWidth = constraints.maxWidth
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+        // The gesture lives in one long-lived pointerInput, so everything it reads must be
+        // current state: an animation keyed on the range was recreated whenever the song's
+        // duration changed (e.g. 3:55 -> 3:56 after a seek) while the old one kept the touch,
+        // so the drawn thumb lost its lens and jumped (Pixel test 20.12.). The animation now
+        // works on a 0..1 fraction and is created once.
+        val currentRange by rememberUpdatedState(range)
+        val currentWidth by rememberUpdatedState(trackWidth.toFloat())
+        val currentLtr by rememberUpdatedState(isLtr)
+        fun fractionOf(v: Float): Float {
+            val r = currentRange
+            return ((v - r.start) / (r.endInclusive - r.start)).coerceIn(0f, 1f)
+        }
+        fun valueOf(f: Float): Float {
+            val r = currentRange
+            return (r.start + (r.endInclusive - r.start) * f.coerceIn(0f, 1f)).coerceIn(r)
+        }
+        val currentFraction = fractionOf(currentValue)
         val animationScope = rememberCoroutineScope()
         var didDrag by remember { mutableStateOf(false) }
         var downX by remember { mutableStateOf(0f) }
-        val span = range.endInclusive - range.start
-        fun valueAt(x: Float): Float {
-            val delta = span * (x / trackWidth)
-            return (if (isLtr) range.start + delta else range.endInclusive - delta).coerceIn(range)
+        // After a seek the player still reports the old position for a moment; following it
+        // made the thumb snap back and forth. Hold the dropped position briefly.
+        var holdUntil by remember { mutableStateOf(0L) }
+        fun fractionAt(x: Float): Float {
+            val f = (x / currentWidth).coerceIn(0f, 1f)
+            return if (currentLtr) f else 1f - f
         }
-        val dampedDragAnimation = remember(animationScope, range) {
+        val dampedDragAnimation = remember(animationScope) {
             DampedDragAnimation(
                 animationScope = animationScope,
-                initialValue = currentValue,
-                valueRange = range,
-                visibilityThreshold = span / 1000f,
+                initialValue = currentFraction,
+                valueRange = 0f..1f,
+                visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 1.5f,
                 // The whole slider takes the gesture (the thumb alone is small): a touch away
@@ -113,37 +132,40 @@ fun ResonaLiquidSlider(
                 onDragStarted = { position ->
                     didDrag = false
                     downX = position.x
-                    val thumbX = trackWidth * progress.let { if (isLtr) it else 1f - it }
-                    if (kotlin.math.abs(position.x - thumbX) > trackWidth * 0.06f) {
-                        val target = valueAt(position.x)
+                    val thumbX = currentWidth * if (currentLtr) targetValue else 1f - targetValue
+                    if (kotlin.math.abs(position.x - thumbX) > currentWidth * 0.06f) {
+                        val target = fractionAt(position.x)
                         updateValue(target)
-                        currentOnChange(target)
+                        currentOnChange(valueOf(target))
                     }
                 },
                 onDragStopped = {
                     if (!didDrag) {
-                        val target = valueAt(downX)
+                        val target = fractionAt(downX)
                         animateToValue(target)
-                        currentOnChange(target)
+                        currentOnChange(valueOf(target))
                     } else {
-                        currentOnChange(targetValue)
+                        currentOnChange(valueOf(targetValue))
                     }
+                    holdUntil = android.os.SystemClock.uptimeMillis() + 1500L
                     currentOnFinished()
                 },
                 onDrag = { _, dragAmount ->
                     if (!didDrag) didDrag = dragAmount.x != 0f
-                    val delta = span * (dragAmount.x / trackWidth)
-                    val next = (if (isLtr) targetValue + delta else targetValue - delta).coerceIn(range)
+                    val delta = dragAmount.x / currentWidth
+                    val next = (if (currentLtr) targetValue + delta else targetValue - delta).coerceIn(0f, 1f)
                     updateValue(next)
-                    currentOnChange(next)
+                    currentOnChange(valueOf(next))
                 },
             )
         }
         LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { currentValue }
-                .collectLatest { v ->
-                    if (!dampedDragAnimation.isPressed && dampedDragAnimation.targetValue != v) {
-                        dampedDragAnimation.updateValue(v)
+            snapshotFlow { fractionOf(currentValue) }
+                .collectLatest { f ->
+                    val holding = android.os.SystemClock.uptimeMillis() < holdUntil &&
+                        kotlin.math.abs(f - dampedDragAnimation.targetValue) > 0.01f
+                    if (!dampedDragAnimation.isPressed && !holding && dampedDragAnimation.targetValue != f) {
+                        dampedDragAnimation.updateValue(f)
                     }
                 }
         }
