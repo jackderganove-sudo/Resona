@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaMixGlow
+import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
@@ -785,6 +787,7 @@ fun PlayerSlider(
         activeColor = textButtonColor,
         isPlaying = isPlaying,
         modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
+        glowOnSongChange = true,
     )
 }
 
@@ -799,7 +802,17 @@ fun StyledPlaybackSlider(
     activeColor: Color,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    glowOnSongChange: Boolean = false,
 ) {
+    // Resona: the progress bar glows while Smart Mix crossfades and briefly on a song change (look after DrizL).
+    @Suppress("NAME_SHADOWING")
+    val modifier =
+        if (glowOnSongChange) {
+            val mixGlow = moe.rukamori.archivetune.resona.liquid.rememberResonaMixGlow()
+            modifier.resonaMixGlow({ mixGlow.value })
+        } else {
+            modifier
+        }
     // Resona: with Liquid Glass chosen (Android 13+) every slider style becomes the glass slider.
     if (moe.rukamori.archivetune.resona.liquid.resonaLiquidActive) {
         moe.rukamori.archivetune.resona.liquid.ResonaLiquidSlider(
@@ -974,6 +987,20 @@ fun PlayerTimeLabel(
                 contentAlignment = Alignment.Center,
             ) {
                 centerContent()
+            }
+        } else {
+            // Resona: shimmering "Mixing" while Smart Mix crossfades (look after DrizL).
+            androidx.compose.animation.AnimatedVisibility(
+                visible = moe.rukamori.archivetune.resona.liquid.resonaSmartMixing(),
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.Center),
+            ) {
+                moe.rukamori.archivetune.resona.liquid.ResonaShimmerText(
+                    text = stringResource(R.string.resona_mix_glow_label),
+                    color = textBackgroundColor,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                )
             }
         }
 
@@ -2760,6 +2787,7 @@ private fun V8Artwork(
                     cornerRadius = 8.dp,
                     imageUrl = artworkUrl,
                 ).clip(RoundedCornerShape(8.dp))
+                .resonaCoverInk(artworkUrl)
                 .background(Color.White.copy(alpha = 0.08f)),
     ) {
         AsyncImage(
@@ -3846,6 +3874,7 @@ private fun V9Artwork(
                     cornerRadius = 36.dp,
                     imageUrl = artworkUrl,
                 ).clip(RoundedCornerShape(36.dp))
+                .resonaCoverInk(artworkUrl)
                 .background(placeholderColor),
     ) {
         AsyncImage(
@@ -5201,6 +5230,7 @@ private fun EditorialDieCutArt(
                     imageUrl = artworkUrl,
                 )
                 .clip(dieCutShape)
+                .resonaCoverInk(artworkUrl)
                 .background(accent),
             contentAlignment = Alignment.Center
         ) {

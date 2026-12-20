@@ -389,4 +389,5 @@
     <string name="resona_volume_boost">Volume booster</string>
     <string name="resona_volume_boost_value" translatable="false">+%1$d dB</string>
     <string name="resona_volume_boost_desc">Makes Resona louder than the maximum system volume. The system limiter keeps loud passages from distorting; at high levels the music sounds more compressed.</string>
+    <string name="resona_mix_glow_label">Mixing</string>
 </resources>

@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -359,7 +360,8 @@ fun Thumbnail(
                     rows = GridCells.Fixed(1),
                     flingBehavior = rememberSnapFlingBehavior(thumbnailSnapLayoutInfoProvider),
                     userScrollEnabled = swipeThumbnail && isPlayerExpanded, // Only allow swipe when player is expanded
-                    modifier = Modifier.fillMaxSize(),
+                    // Resona: ink-blot cover change (look after DrizL Music).
+                    modifier = Modifier.fillMaxSize().resonaCoverInk(currentMediaItem?.mediaId),
                 ) {
                     items(
                         items = thumbnailPages,

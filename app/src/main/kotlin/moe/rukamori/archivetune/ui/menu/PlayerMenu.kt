@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.menu
 
+import moe.rukamori.archivetune.constants.SliderStyleKey
+import moe.rukamori.archivetune.constants.SliderStyle
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -786,20 +788,20 @@ private fun VolumeSliderL(
             syncValue = syncValue,
         )
 
-    Slider(
-        state = sliderState,
+    // Resona: the app's own slider style (Liquid Glass or the chosen player slider), like the player.
+    val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.Standard)
+    moe.rukamori.archivetune.ui.player.StyledPlaybackSlider(
+        sliderStyle = sliderStyle,
+        value = sliderState.value,
+        valueRange = 0f..1f,
         onValueChange = { updated ->
             val coerced = updated.coerceIn(0f, 1f)
             sliderState.value = coerced
             onValueChange(coerced)
         },
         onValueChangeFinished = onValueChangeFinished,
+        activeColor = MaterialTheme.colorScheme.primary,
+        isPlaying = false,
         modifier = modifier.semantics { contentDescription = volumeLabel },
-        colors =
-            SliderDefaults.colors(
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent,
-            ),
     )
 }

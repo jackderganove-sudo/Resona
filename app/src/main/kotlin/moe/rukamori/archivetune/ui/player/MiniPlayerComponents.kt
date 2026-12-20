@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -384,6 +385,7 @@ private fun MiniPlayerArtwork(
                 Modifier
                     .size(MiniPlayerArtworkSize)
                     .clip(CircleShape)
+                    .resonaCoverInk(mediaMetadata?.id)
                     .background(colors.artworkContainer)
                     .border(
                         width = 1.dp,

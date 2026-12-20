@@ -1,5 +1,8 @@
 package moe.rukamori.archivetune.resona.boost
 
+import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.constants.SliderStyleKey
+import moe.rukamori.archivetune.constants.SliderStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,23 +102,24 @@ fun VolumeBoostCard(
                     steps = VolumeBoost.MAX_DB - 1,
                     syncValue = dragging < 0,
                 )
-            Slider(
-                state = sliderState,
+            // Resona: the app's own slider style (Liquid Glass or the chosen player slider).
+            val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.Standard)
+            moe.rukamori.archivetune.ui.player.StyledPlaybackSlider(
+                sliderStyle = sliderStyle,
+                value = sliderState.value,
+                valueRange = 0f..VolumeBoost.MAX_DB.toFloat(),
                 onValueChange = { updated ->
-                    sliderState.value = updated
-                    dragging = VolumeBoost.clamp(updated.roundToInt())
+                    val snapped = VolumeBoost.clamp(updated.roundToInt())
+                    sliderState.value = snapped.toFloat()
+                    dragging = snapped
                 },
                 onValueChangeFinished = {
                     if (dragging >= 0) stored = dragging
                     dragging = -1
                 },
+                activeColor = MaterialTheme.colorScheme.primary,
+                isPlaying = false,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
-                colors =
-                    SliderDefaults.colors(
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        activeTickColor = Color.Transparent,
-                        inactiveTickColor = Color.Transparent,
-                    ),
             )
         }
     }

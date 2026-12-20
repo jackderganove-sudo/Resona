@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import android.app.Activity
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -602,7 +603,8 @@ fun AodPlayerScreen(
                                 } else {
                                     Modifier
                                 },
-                            ).clip(thumbnailShape),
+                            ).clip(thumbnailShape)
+                            .resonaCoverInk(mediaMetadata.id),
                 )
                 } 
             } 
