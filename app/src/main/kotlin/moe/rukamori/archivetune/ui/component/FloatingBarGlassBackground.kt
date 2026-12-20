@@ -28,6 +28,10 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.hazeGlass
+import moe.rukamori.archivetune.resona.liquid.LocalResonaBackdrop
+import moe.rukamori.archivetune.resona.liquid.resonaLiquidActive
+import moe.rukamori.archivetune.resona.liquid.resonaLiquidSurface
+import moe.rukamori.archivetune.resona.liquid.resonaLiquidTint
 
 val isGlassBackgroundSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -43,6 +47,13 @@ fun FloatingBarGlassBackground(
     pureBlack: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Resona: real Liquid Glass (refraction of the app content behind the bar) when the
+    // Liquid style is chosen on Android 13+ and the recorded backdrop reaches this bar.
+    val liquidBackdrop = LocalResonaBackdrop.current
+    if (liquidBackdrop != null && resonaLiquidActive) {
+        Box(modifier = modifier.resonaLiquidSurface(liquidBackdrop, shape, resonaLiquidTint()))
+        return
+    }
     // Resona: one glass for every floating bar (same values as the iPad).
     moe.rukamori.archivetune.resona.ResonaGlassBackground(hazeState = hazeState, shape = shape, modifier = modifier)
 }

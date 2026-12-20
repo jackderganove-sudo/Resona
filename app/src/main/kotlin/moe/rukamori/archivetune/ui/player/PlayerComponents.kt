@@ -792,6 +792,20 @@ fun StyledPlaybackSlider(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Resona: with Liquid Glass chosen (Android 13+) every slider style becomes the glass slider.
+    if (moe.rukamori.archivetune.resona.liquid.resonaLiquidActive) {
+        moe.rukamori.archivetune.resona.liquid.ResonaLiquidSlider(
+            value = value,
+            valueRange = valueRange,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            activeColor = activeColor,
+            inactiveColor = activeColor.copy(alpha = 0.24f),
+            thumbColor = activeColor,
+            modifier = modifier,
+        )
+        return
+    }
     when (sliderStyle) {
         SliderStyle.Standard -> {
             Slider(
@@ -3135,6 +3149,20 @@ private fun V8FlatSlider(
 ) {
     val safeEnd = valueRange.endInclusive.coerceAtLeast(valueRange.start + 1f)
     val safeRange = valueRange.start..safeEnd
+    if (moe.rukamori.archivetune.resona.liquid.resonaLiquidActive) {
+        moe.rukamori.archivetune.resona.liquid.ResonaLiquidSlider(
+            value = value.coerceIn(safeRange),
+            valueRange = safeRange,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            activeColor = activeColor,
+            inactiveColor = inactiveColor,
+            trackHeight = trackHeight * 0.7f,
+            thumbColor = activeColor.copy(alpha = 1f),
+            modifier = modifier,
+        )
+        return
+    }
     val colors =
         SliderDefaults.colors(
             activeTrackColor = activeColor,

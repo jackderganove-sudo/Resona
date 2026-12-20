@@ -78,6 +78,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -171,9 +173,37 @@ fun HomeCategoryChips(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         chips.forEach { chip ->
+            // Resona Liquid Glass: the chip swells and lights up while pressed, like the
+            // floating bars (Emil 20.12.). Driven by the button's own press state, so the
+            // row keeps scrolling sideways.
+            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val liquid = moe.rukamori.archivetune.resona.liquid.resonaLiquidActive
+            val press by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (pressed && liquid) 1f else 0f,
+                animationSpec = androidx.compose.animation.core.spring(0.5f, 300f),
+                label = "chipPress",
+            )
             ToggleButton(
                 checked = chip == selectedChip,
                 onCheckedChange = { onChipSelected(chip) },
+                interactionSource = interaction,
+                modifier = Modifier
+                    .graphicsLayer {
+                        val scale = 1f + 0.1f * press
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        if (press > 0f) {
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.18f * press),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
+                            )
+                        }
+                    },
                 colors =
                     ToggleButtonDefaults.colors(
                         // Resona: glass chips (cover-tinted, translucent).
@@ -183,7 +213,9 @@ fun HomeCategoryChips(
                         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 elevation = null,
-                modifier = if (chip == selectedChip) Modifier else Modifier.border(moe.rukamori.archivetune.resona.resonaGlassEdge(), androidx.compose.foundation.shape.CircleShape),
+                // The rim goes through the button's own border: a border modifier outlined the
+                // 48 dp touch target instead of the chip and sat offset (Pixel, 19.12.2026).
+                border = if (chip == selectedChip) null else moe.rukamori.archivetune.resona.resonaGlassEdge(),
             ) {
                 Text(
                     text = chip.title,

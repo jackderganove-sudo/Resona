@@ -108,6 +108,7 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -849,8 +850,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+            // Resona: start with the last cover colour; extracting it again needs the player
+            // service and the artwork, and the app showed default colours for a moment (19.12.).
             var albumArtThemeColor by rememberSaveable(stateSaver = NullableColorSaver) {
-                mutableStateOf<Color?>(null)
+                mutableStateOf<Color?>(
+                    dataStore[moe.rukamori.archivetune.constants.ResonaLastCoverColorKey]?.let { Color(it) },
+                )
             }
             var wallpaperThemeColor by rememberSaveable(stateSaver = NullableColorSaver) {
                 mutableStateOf<Color?>(null)
@@ -866,10 +871,12 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(playerConnection, enableAlbumArtDynamicTheme) {
                 val playerConnection = playerConnection
-                if (!enableAlbumArtDynamicTheme || playerConnection == null) {
+                if (!enableAlbumArtDynamicTheme) {
                     albumArtThemeColor = null
                     return@LaunchedEffect
                 }
+                // Not bound yet: keep the remembered cover colour until the service is there.
+                if (playerConnection == null) return@LaunchedEffect
                 playerConnection.service.currentMediaMetadata.collectLatest { song ->
                     if (song != null) {
                         val extractedColor =
@@ -890,10 +897,16 @@ class MainActivity : ComponentActivity() {
                                     null
                                 }
                             }
-                        albumArtThemeColor = extractedColor
-                    } else {
-                        albumArtThemeColor = null
+                        if (extractedColor != null) {
+                            albumArtThemeColor = extractedColor
+                            dataStore.edit {
+                                it[moe.rukamori.archivetune.constants.ResonaLastCoverColorKey] = extractedColor.toArgb()
+                            }
+                        }
                     }
+                    // No song: keep the last cover colour. At startup the restored queue first
+                    // reports no song, and clearing here brought the default colours back.
+
                 }
             }
 
@@ -1047,6 +1060,9 @@ class MainActivity : ComponentActivity() {
                     val menuAccountImageUrl by homeViewModel.accountImageUrl.collectAsStateWithLifecycle()
                     val menuHazeState = rememberHazeState()
                     val floatingBarsHazeState = rememberHazeState()
+                    // Resona: app content recorded for the floating bars' real Liquid Glass.
+                    val liquidBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+                    val liquidBars = moe.rukamori.archivetune.resona.liquid.resonaLiquidActive
                     val navigationBarBackgroundStyle by rememberEnumPreference(
                         key = NavigationBarBackgroundStyleKey,
                         defaultValue = NavigationBarBackgroundStyle.THEME,
@@ -2364,6 +2380,10 @@ class MainActivity : ComponentActivity() {
                                     },
                                     bottomBar = playerBar@ {
                                         if (isAppUpdateScreen) return@playerBar
+                                        CompositionLocalProvider(
+                                            moe.rukamori.archivetune.resona.liquid.LocalResonaBackdrop provides
+                                                if (liquidBars && !hasVisibleLoginWebView) liquidBackdrop else null,
+                                        ) {
                                         Box {
                                             val navigationProximityProvider: () -> Float =
                                                 remember(playerBottomSheetState, bottomNavigationBarHeightState) {
@@ -2398,7 +2418,7 @@ class MainActivity : ComponentActivity() {
                                                     hazeState = floatingBarsHazeState,
                                                     pureBlack = pureBlack,
                                                     navigationProximityProvider = navigationProximityProvider,
-                                                    navigationBarMode = navigationBarMode,
+                                                    navigationBarMode = if (liquidBars) NavigationBarMode.STANDALONE else navigationBarMode,
                                                     focusRequester = playerFocusRequester,
                                                     exitLeftFocusRequester = if (isTvDevice && useRail) tvRailFocusRequester else null,
                                                 )
@@ -2600,6 +2620,7 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
                                         }
+                                        }
                                     },
                                     modifier = Modifier.fillMaxSize().then(menuHazeSourceModifier),
                                 ) {
@@ -2726,6 +2747,13 @@ class MainActivity : ComponentActivity() {
                                                 .graphicsLayer {
                                                     alpha = if (playerBottomSheetState.isExpanded && moe.rukamori.archivetune.resona.LyricsDepthBench.hideBelow) 0f else 1f
                                                 }.then(floatingBarsHazeSourceModifier)
+                                                .then(
+                                                    if (liquidBars && !hasVisibleLoginWebView) {
+                                                        Modifier.layerBackdrop(liquidBackdrop)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
                                                 .then(
                                                     if (isTvDevice) {
                                                         Modifier
