@@ -1040,7 +1040,18 @@ fun BottomSheetPlayer(
                         if (!state.isCollapsed) {
                             expandedPlayerHeldFocus = focusState.hasFocus
                         }
-                    }.then(if (isTvDevice) Modifier.focusGroup() else Modifier.focusable())
+                    }.then(
+                        when {
+                            isTvDevice -> Modifier.focusGroup()
+                            // Only while the player opens: focusable() gives this node accessibility
+                            // semantics, and it sits before BottomSheet's offset, so its bounds are the
+                            // whole screen even when the sheet is collapsed or hidden. TalkBack then
+                            // treated everything behind it (pages, top bar) as covered and skipped it.
+                            // The key handling below only acts on the open player anyway.
+                            state.isExpandedOrExpanding -> Modifier.focusable()
+                            else -> Modifier
+                        },
+                    )
                     .onKeyEvent { keyEvent ->
                         if (keyEvent.type != KeyEventType.KeyDown || state.isCollapsed) return@onKeyEvent false
                         val isDirectionalKey =
