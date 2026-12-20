@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -53,12 +54,15 @@ fun BlurredOverflowMenu(
             modifier = modifier
                 .width(264.dp)
                 .shadow(6.dp, shape)
-                .clip(shape),
+                .clip(shape)
+                .border(moe.rukamori.archivetune.resona.resonaGlassEdge(), shape),
         ) {
             ResonaGlassBackground(
                 hazeState = hazeState,
                 shape = shape,
                 modifier = Modifier.matchParentSize(),
+                edge = false,
+                liquid = false,
             )
             Column(
                 modifier = Modifier
