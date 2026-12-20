@@ -151,11 +151,26 @@ private fun LiquidSearchCircle(
 ) {
     val tint = resonaLiquidTint()
     val title = stringResource(Screens.Search.titleId)
+    // Press animation like the tab pill (Emil 20.12.): the glass swells, leans a little
+    // towards the finger and a light spot follows the touch.
+    val pressScope = rememberCoroutineScope()
+    val highlight = remember(pressScope) { InteractiveHighlight(pressScope) }
     Box(
         modifier = Modifier
             .size(PillHeight)
+            .graphicsLayer {
+                val progress = highlight.pressProgress
+                val scale = 1f + 0.14f * progress
+                scaleX = scale
+                scaleY = scale
+                val maxShift = 6.dp.toPx()
+                translationX = (highlight.offset.x * 0.08f).coerceIn(-maxShift, maxShift) * progress
+                translationY = (highlight.offset.y * 0.08f).coerceIn(-maxShift, maxShift) * progress
+            }
             .resonaLiquidSurface(backdrop, CapsuleShape, tint)
+            .then(highlight.modifier)
             .clip(CapsuleShape)
+            .then(highlight.gestureModifier)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics {
                 contentDescription = title
