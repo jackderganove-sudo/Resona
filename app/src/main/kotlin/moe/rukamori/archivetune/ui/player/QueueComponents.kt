@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -896,8 +898,9 @@ fun QueueCollapsedContentV4(
                     Modifier
                         .height(buttonSize)
                         .weight(1f)
+                        .resonaPlayerGlass(RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp))
-                        .background(textBackgroundColor.copy(alpha = 0.1f))
+                        .background(resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.1f)))
                         .clickable { onExpandQueue() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -930,13 +933,16 @@ fun QueueCollapsedContentV4(
                 modifier =
                     Modifier
                         .size(buttonSize)
+                        .resonaPlayerGlass(CircleShape, selected = sleepTimerEnabled)
                         .clip(CircleShape)
                         .background(
-                            if (sleepTimerEnabled) {
-                                textBackgroundColor.copy(alpha = 0.2f)
-                            } else {
-                                textBackgroundColor.copy(alpha = 0.1f)
-                            },
+                            resonaPlayerGlassColor(
+                                if (sleepTimerEnabled) {
+                                    textBackgroundColor.copy(alpha = 0.2f)
+                                } else {
+                                    textBackgroundColor.copy(alpha = 0.1f)
+                                },
+                            ),
                         ).clickable { onSleepTimerClick() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -987,8 +993,9 @@ fun QueueCollapsedContentV4(
                     Modifier
                         .height(buttonSize)
                         .weight(1f)
+                        .resonaPlayerGlass(RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp))
-                        .background(textBackgroundColor.copy(alpha = 0.1f))
+                        .background(resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.1f)))
                         .clickable { onShowLyrics() },
                 contentAlignment = Alignment.Center,
             ) {

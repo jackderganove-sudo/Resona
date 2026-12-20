@@ -25,6 +25,14 @@ data class LyricsGlassStyle(
     val overlayAlpha: Float,
     val isDark: Boolean,
     val backgroundDimAlpha: Float = 0.3f,
+    // Resona: OpenTune's liquid glass lens for the panel (GPL-3.0, see resona/liquid/LyricsLens.kt).
+    val refraction: Float = 0.20f,
+    val curve: Float = 0.20f,
+    val dispersion: Float = 0.15f,
+    val glassSaturation: Float = 1.10f,
+    val glassContrast: Float = 1.0f,
+    val glassEdge: Float = 0.2f,
+    val glassTint: Color = Color.Black.copy(alpha = 0.35f),
 ) {
     companion object {
         val FrostedDark =
@@ -51,6 +59,11 @@ data class LyricsGlassStyle(
                 overlayAlpha = 0.35f,
                 isDark = false,
                 backgroundDimAlpha = 0.15f,
+                refraction = 0.18f,
+                curve = 0.18f,
+                glassSaturation = 1.05f,
+                glassEdge = 0.25f,
+                glassTint = Color.White.copy(alpha = 0.15f),
             )
 
         val ClearGlass =
@@ -64,6 +77,12 @@ data class LyricsGlassStyle(
                 overlayAlpha = 0.08f,
                 isDark = true,
                 backgroundDimAlpha = 0.2f,
+                refraction = 0.25f,
+                curve = 0.25f,
+                dispersion = 0.2f,
+                glassSaturation = 1.15f,
+                glassContrast = 1.05f,
+                glassTint = Color.White.copy(alpha = 0.08f),
             )
 
         val DeepBlur =
@@ -77,6 +96,12 @@ data class LyricsGlassStyle(
                 overlayAlpha = 0.4f,
                 isDark = true,
                 backgroundDimAlpha = 0.5f,
+                refraction = 0.15f,
+                curve = 0.15f,
+                dispersion = 0.1f,
+                glassSaturation = 0.95f,
+                glassEdge = 0.15f,
+                glassTint = Color(0xFF0A0A14).copy(alpha = 0.50f),
             )
 
         val VividGlow =
@@ -90,6 +115,12 @@ data class LyricsGlassStyle(
                 overlayAlpha = 0.12f,
                 isDark = true,
                 backgroundDimAlpha = 0.25f,
+                refraction = 0.22f,
+                curve = 0.22f,
+                dispersion = 0.25f,
+                glassSaturation = 1.20f,
+                glassContrast = 1.05f,
+                glassTint = Color(0xFFFF6B9D).copy(alpha = 0.12f),
             )
 
         val allPresets = listOf(FrostedDark, FrostedLight, ClearGlass, DeepBlur, VividGlow)
@@ -120,6 +151,7 @@ data class LyricsGlassStyle(
                 overlayAlpha = 0.15f,
                 isDark = isDarkBackground,
                 backgroundDimAlpha = if (isDarkBackground) 0.3f else 0.15f,
+                glassTint = tintColor.copy(alpha = 0.15f),
             )
         }
     }

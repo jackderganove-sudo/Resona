@@ -287,7 +287,38 @@ object ComposeToImage {
             if (fittedArt != null) {
                 val frostedCrop = blurBitmap(fittedArt, (shareOptions.sanitizedBlurRadius + 10f).coerceIn(8f, 48f))
                 canvas.withClip(glassPath) {
-                    drawBitmap(frostedCrop, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+                    // Resona: OpenTune's liquid glass lens (refraction, dispersion, rim light) on Android 13+.
+                    val lensPaint =
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                            runCatching {
+                                Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                                    shader =
+                                        moe.rukamori.archivetune.resona.liquid.LyricsLens.shader(
+                                            style = style,
+                                            width = canvasWidth.toFloat(),
+                                            height = canvasHeight.toFloat(),
+                                            lensLeft = glassLeft,
+                                            lensTop = glassTop,
+                                            lensWidth = glassWidth,
+                                            lensHeight = glassHeight,
+                                            cornerRadius = glassCornerRadius,
+                                            content =
+                                                android.graphics.BitmapShader(
+                                                    frostedCrop,
+                                                    android.graphics.Shader.TileMode.CLAMP,
+                                                    android.graphics.Shader.TileMode.CLAMP,
+                                                ),
+                                        )
+                                }
+                            }.getOrNull()
+                        } else {
+                            null
+                        }
+                    if (lensPaint != null) {
+                        drawRect(glassRect, lensPaint)
+                    } else {
+                        drawBitmap(frostedCrop, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+                    }
                 }
             }
 

@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import moe.rukamori.archivetune.resona.viceGlow
 import android.content.Context
@@ -471,9 +473,10 @@ fun PlayerTopActions(
                         context.startActivity(Intent.createChooser(intent, null))
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
+                    color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.12f)),
                     modifier =
                         Modifier
+                            .resonaPlayerGlass(RoundedCornerShape(14.dp))
                             .height(44.dp)
                             .width(44.dp),
                 ) {
@@ -492,13 +495,17 @@ fun PlayerTopActions(
                     shape = RoundedCornerShape(14.dp),
                     color =
                         if (currentSongLiked) {
-                            MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+                            resonaPlayerGlassColor(MaterialTheme.colorScheme.error.copy(alpha = 0.25f))
                         } else {
-                            textBackgroundColor.copy(alpha = 0.12f)
+                            resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.12f))
                         },
                     modifier =
                         Modifier
-                            .height(44.dp)
+                            .resonaPlayerGlass(
+                                RoundedCornerShape(14.dp),
+                                tint = if (currentSongLiked) MaterialTheme.colorScheme.error else Color.White,
+                                selected = currentSongLiked,
+                            ).height(44.dp)
                             .width(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -543,9 +550,10 @@ fun PlayerTopActions(
                         }
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
+                    color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.12f)),
                     modifier =
                         Modifier
+                            .resonaPlayerGlass(RoundedCornerShape(14.dp))
                             .height(44.dp)
                             .width(44.dp),
                 ) {
@@ -1334,10 +1342,15 @@ fun PlayerPlaybackControls(
                             },
                             shape = RoundedCornerShape(smallRadius),
                             color =
-                                textBackgroundColor.copy(
-                                    alpha = if (shuffleModeEnabled) 0.2f else 0.08f,
+                                resonaPlayerGlassColor(
+                                    textBackgroundColor.copy(
+                                        alpha = if (shuffleModeEnabled) 0.2f else 0.08f,
+                                    ),
                                 ),
-                            modifier = Modifier.size(small),
+                            modifier =
+                                Modifier
+                                    .resonaPlayerGlass(RoundedCornerShape(smallRadius), selected = shuffleModeEnabled)
+                                    .size(small),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1364,8 +1377,8 @@ fun PlayerPlaybackControls(
                             },
                             enabled = canSkipPrevious,
                             shape = RoundedCornerShape(largeRadius),
-                            color = textBackgroundColor.copy(alpha = 0.15f),
-                            modifier = Modifier.size(large),
+                            color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.15f)),
+                            modifier = Modifier.resonaPlayerGlass(RoundedCornerShape(largeRadius)).size(large),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1440,8 +1453,8 @@ fun PlayerPlaybackControls(
                             },
                             enabled = canSkipNext,
                             shape = RoundedCornerShape(largeRadius),
-                            color = textBackgroundColor.copy(alpha = 0.15f),
-                            modifier = Modifier.size(large).resonaHoldFastForward(),
+                            color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.15f)),
+                            modifier = Modifier.resonaPlayerGlass(RoundedCornerShape(largeRadius)).size(large).resonaHoldFastForward(),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1473,10 +1486,17 @@ fun PlayerPlaybackControls(
                             },
                             shape = RoundedCornerShape(smallRadius),
                             color =
-                                textBackgroundColor.copy(
-                                    alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 0.2f else 0.08f,
+                                resonaPlayerGlassColor(
+                                    textBackgroundColor.copy(
+                                        alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 0.2f else 0.08f,
+                                    ),
                                 ),
-                            modifier = Modifier.size(small),
+                            modifier =
+                                Modifier
+                                    .resonaPlayerGlass(
+                                        RoundedCornerShape(smallRadius),
+                                        selected = repeatMode != Player.REPEAT_MODE_OFF,
+                                    ).size(small),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),

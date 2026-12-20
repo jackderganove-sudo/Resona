@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import com.kyant.backdrop.backdrops.layerBackdrop
 import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
 import moe.rukamori.archivetune.resona.sources.MixcloudWidgetDialog
 
@@ -1288,6 +1289,19 @@ fun BottomSheetPlayer(
                 )
             }
 
+            val playerGlassBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+            val playerGlassRecorded =
+                moe.rukamori.archivetune.resona.liquid.resonaLiquidActive &&
+                    !state.isCollapsed &&
+                    !aodModeEnabled &&
+                    playerDesignStyle !in
+                    setOf(
+                        PlayerDesignStyle.V5,
+                        PlayerDesignStyle.V7,
+                        PlayerDesignStyle.V8,
+                        PlayerDesignStyle.V9,
+                        PlayerDesignStyle.V10,
+                    )
             if (!state.isCollapsed &&
                 !aodModeEnabled &&
                 playerDesignStyle != PlayerDesignStyle.V5 &&
@@ -1296,257 +1310,67 @@ fun BottomSheetPlayer(
                 playerDesignStyle != PlayerDesignStyle.V9 &&
                 playerDesignStyle != PlayerDesignStyle.V10
             ) {
-                PlayerBackground(
-                    playerBackground = playerBackground,
-                    mediaMetadata = mediaMetadata,
-                    gradientColors = gradientColors,
-                    disableBlur = disableBlur,
-                    blurRadius = blurRadius,
-                    playerCustomImageUri = playerCustomImageUri,
-                    playerCustomBlur = playerCustomBlur,
-                    playerCustomContrast = playerCustomContrast,
-                    playerCustomBrightness = playerCustomBrightness,
-                    covered = resonaLyricsCoverPlayer,
-                )
+                // Resona: recorded for the Liquid Glass buttons (look after DrizL Music).
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (playerGlassRecorded) {
+                                    Modifier.layerBackdrop(playerGlassBackdrop)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                ) {
+                    PlayerBackground(
+                        playerBackground = playerBackground,
+                        mediaMetadata = mediaMetadata,
+                        gradientColors = gradientColors,
+                        disableBlur = disableBlur,
+                        blurRadius = blurRadius,
+                        playerCustomImageUri = playerCustomImageUri,
+                        playerCustomBlur = playerCustomBlur,
+                        playerCustomContrast = playerCustomContrast,
+                        playerCustomBrightness = playerCustomBrightness,
+                        covered = resonaLyricsCoverPlayer,
+                    )
+                }
             }
 
 
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val isLandscape = maxWidth > maxHeight
-                val isPortrait = !isLandscape
+            CompositionLocalProvider(
+                moe.rukamori.archivetune.resona.liquid.LocalResonaPlayerBackdrop provides
+                    if (playerGlassRecorded) playerGlassBackdrop else null,
+            ) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val isLandscape = maxWidth > maxHeight
+                    val isPortrait = !isLandscape
 
-                val dynamicQueuePeekHeight =
-                    if (playerDesignStyle == PlayerDesignStyle.V5 || playerDesignStyle == PlayerDesignStyle.V11) {
-                        0.dp
-                    } else if (playerDesignStyle == PlayerDesignStyle.V9) {
-                        88.dp +
-                            (if (showCodecOnPlayer) 24.dp else 0.dp) +
-                            (if (sleepTimerEnabled) 42.dp else 0.dp)
-                    } else if (playerDesignStyle == PlayerDesignStyle.V10) {
-                        if (isPortrait) (if (showCodecOnPlayer) 94.dp else 78.dp) else 0.dp
-                    } else if (playerDesignStyle == PlayerDesignStyle.V7) {
-                        72.dp
-                    } else if (showCodecOnPlayer) {
-                        88.dp
-                    } else {
-                        QueuePeekHeight
-                    }
-
-                val queueCollapsedHeight = dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-                val v11Content: @Composable (Boolean) -> Unit = { landscape ->
-                    enrichedMetadata?.let { metadata ->
-                        V11PlayerContent(
-                            mediaMetadata = metadata,
-                            playbackState = playbackState,
-                            isPlaying = isPlaying,
-                            canSkipPrevious = canSkipPrevious,
-                            canSkipNext = canSkipNext,
-                            sliderPosition = sliderPosition,
-                            position = position,
-                            duration = duration,
-                            playerConnection = playerConnection,
-                            navController = navController,
-                            state = state,
-                            palette = v11Palette,
-                            queueTitle = queueTitle,
-                            currentSongLiked = currentSongLiked,
-                            canvasSource = artworkCanvas?.source,
-                            canvasPrimaryUrl = artworkCanvas?.animated,
-                            canvasFallbackUrl = artworkCanvas?.videoUrl,
-                            sleepTimerEnabled = sleepTimerEnabled,
-                            sleepTimerTimeLeft = sleepTimerTimeLeft,
-                            onCollapseClick = { state.collapseSoft() },
-                            onQueueClick = openQueue,
-                            onLyricsClick = { isLyricsScreenVisible = true },
-                            onSliderValueChange = onSliderValueChange,
-                            onSliderValueChangeFinished = onSliderValueChangeFinished,
-                            onSleepTimerClick = onPlayerSleepTimerClick,
-                            onMenuClick = { showPlayerMenu(metadata) },
-                            onAddToPlaylistClick = { showChoosePlaylistDialog = true },
-                            landscape = landscape,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = queueCollapsedHeight)
-                                    .windowInsetsPadding(
-                                        WindowInsets.systemBars.only(
-                                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                        ),
-                                    ).nestedScroll(state.preUpPostDownNestedScrollConnection),
-                        )
-                    }
-                }
-
-                if (isLandscape) {
-                    if (playerDesignStyle == PlayerDesignStyle.V5) {
-                        val littleBackground = MaterialTheme.colorScheme.primaryContainer
-                        val littleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        val displayPositionMs = sliderPosition ?: position
-                        val progressFraction =
-                            remember(displayPositionMs, duration) {
-                                if (duration <= 0L || duration == C.TIME_UNSET) {
-                                    0f
-                                } else {
-                                    (displayPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                                }
-                            }
-                        val progressOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(littleBackground),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight(progressFraction)
-                                        .align(Alignment.TopStart)
-                                        .background(progressOverlayColor),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .littlePlayerOverlayGestures(
-                                            seekEnabled = seekEnabled,
-                                            durationMs = duration,
-                                            progressFraction = progressFraction,
-                                            canSkipPrevious = canSkipPrevious,
-                                            canSkipNext = canSkipNext,
-                                            onSeekToPositionMs = updatedOnSliderValueChange,
-                                            onSeekFinished = updatedOnSliderValueChangeFinished,
-                                            onSkipPrevious = playerConnection::seekToPrevious,
-                                            onSkipNext = playerConnection::seekToNext,
-                                        ).windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom,
-                                            ),
-                                        ),
-                            ) {
-                                enrichedMetadata?.let { metadata ->
-                                    LittlePlayerContent(
-                                        mediaMetadata = metadata,
-                                        sliderPosition = sliderPosition,
-                                        positionMs = position,
-                                        durationMs = duration,
-                                        textColor = littleTextColor,
-                                        liked = currentSongLiked,
-                                        onCollapse = state::collapseSoft,
-                                        onToggleLike = playerConnection::toggleLike,
-                                        onExpandQueue = openQueue,
-                                        onMenuClick = {
-                                            menuState.show {
-                                                PlayerMenu(
-                                                    mediaMetadata = metadata,
-                                                    navController = navController,
-                                                    playerBottomSheetState = state,
-                                                    sleepTimerEnabled = sleepTimerEnabled,
-                                                    onSleepTimerClick = {
-                                                        if (sleepTimerEnabled) {
-                                                            playerConnection.service.sleepTimer.clear()
-                                                        } else {
-                                                            showSleepTimerSheet = true
-                                                        }
-                                                    },
-                                                    onShowDetailsDialog = {
-                                                        bottomSheetPageState.show {
-                                                            ShowMediaInfo(metadata.id)
-                                                        }
-                                                    },
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                    val dynamicQueuePeekHeight =
+                        if (playerDesignStyle == PlayerDesignStyle.V5 || playerDesignStyle == PlayerDesignStyle.V11) {
+                            0.dp
+                        } else if (playerDesignStyle == PlayerDesignStyle.V9) {
+                            88.dp +
+                                (if (showCodecOnPlayer) 24.dp else 0.dp) +
+                                (if (sleepTimerEnabled) 42.dp else 0.dp)
+                        } else if (playerDesignStyle == PlayerDesignStyle.V10) {
+                            if (isPortrait) (if (showCodecOnPlayer) 94.dp else 78.dp) else 0.dp
+                        } else if (playerDesignStyle == PlayerDesignStyle.V7) {
+                            72.dp
+                        } else if (showCodecOnPlayer) {
+                            88.dp
+                        } else {
+                            QueuePeekHeight
                         }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V7) {
-                        ImmersivePlayerScreen(
-                            state = immersivePlayerState,
-                            disableBlur = disableBlur,
-                            backdropBlurAmount = backdropBlurAmount,
-                            volumeProvider = volumeProvider,
-                            isVolumeDraggingProvider = isVolumeDraggingProvider,
-                            showVolumeBar = showPlayerVolumeBar,
-                            showCodecOnPlayer = showCodecOnPlayer,
-                            contentBottomPadding = queueCollapsedHeight,
-                            onVolumeChange = onPlayerVolumeChange,
-                            onVolumeChangeFinished = onPlayerVolumeChangeFinished,
-                            onAction = immersivePlayerViewModel::onAction,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .nestedScroll(state.preUpPostDownNestedScrollConnection),
-                        )
-                    } else if (playerDesignStyle == PlayerDesignStyle.V8) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            val v8SwapState =
-                                rememberThumbnailSwapState(
-                                    videoId = mediaMetadata?.id,
-                                    ytmUrl = mediaMetadata?.thumbnailUrl,
-                                    lowDataMode = lowDataModeActive,
-                                    isMusicVideo = mediaMetadata?.isMusicVideo ?: false,
-                                )
-                            V8PlayerBackdrop(
-                                thumbnailUrl = v8SwapState.displayUrl,
-                                backdropBlurAmount = backdropBlurAmount,
-                            )
 
-                            enrichedMetadata?.let { metadata ->
-                                V8PlayerContent(
-                                    mediaMetadata = metadata,
-                                    queueTitle = queueTitle,
-                                    playbackState = playbackState,
-                                    isPlaying = isPlaying,
-                                    isLoading = isLoading,
-                                    canSkipPrevious = canSkipPrevious,
-                                    canSkipNext = canSkipNext,
-                                    currentSongLiked = currentSongLiked,
-                                    sliderPosition = sliderPosition,
-                                    position = position,
-                                    duration = duration,
-                                    volumeProvider = volumeProvider,
-                                    isVolumeDraggingProvider = isVolumeDraggingProvider,
-                                    showVolumeBar = showPlayerVolumeBar,
-                                    playerConnection = playerConnection,
-                                    navController = navController,
-                                    state = state,
-                                    menuState = menuState,
-                                    bottomSheetPageState = bottomSheetPageState,
-                                    currentFormat = currentFormat,
-                                    canvasSource = artworkCanvas?.source,
-                                    canvasPrimaryUrl = artworkCanvas?.animated,
-                                    canvasFallbackUrl = artworkCanvas?.videoUrl,
-                                    onSliderValueChange = onSliderValueChange,
-                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                    onVolumeChange = onPlayerVolumeChange,
-                                    onVolumeChangeFinished = onPlayerVolumeChangeFinished,
-                                    landscape = true,
-                                    modifier =
-                                        Modifier
-                                            .fillMaxSize()
-                                            .padding(bottom = queueCollapsedHeight)
-                                            .windowInsetsPadding(
-                                                WindowInsets.systemBars.only(
-                                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                                ),
-                                            ).nestedScroll(state.preUpPostDownNestedScrollConnection),
-                                )
-                            }
-                        }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V9) {
+                    val queueCollapsedHeight = dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                    val v11Content: @Composable (Boolean) -> Unit = { landscape ->
                         enrichedMetadata?.let { metadata ->
-                            V9PlayerContent(
+                            V11PlayerContent(
                                 mediaMetadata = metadata,
                                 playbackState = playbackState,
                                 isPlaying = isPlaying,
-                                isLoading = isLoading,
                                 canSkipPrevious = canSkipPrevious,
                                 canSkipNext = canSkipNext,
                                 sliderPosition = sliderPosition,
@@ -1555,19 +1379,23 @@ fun BottomSheetPlayer(
                                 playerConnection = playerConnection,
                                 navController = navController,
                                 state = state,
-                                textBackgroundColor = TextBackgroundColor,
-                                textButtonColor = textButtonColor,
-                                iconButtonColor = iconButtonColor,
+                                palette = v11Palette,
+                                queueTitle = queueTitle,
+                                currentSongLiked = currentSongLiked,
                                 canvasSource = artworkCanvas?.source,
                                 canvasPrimaryUrl = artworkCanvas?.animated,
                                 canvasFallbackUrl = artworkCanvas?.videoUrl,
+                                sleepTimerEnabled = sleepTimerEnabled,
+                                sleepTimerTimeLeft = sleepTimerTimeLeft,
                                 onCollapseClick = { state.collapseSoft() },
                                 onQueueClick = openQueue,
                                 onLyricsClick = { isLyricsScreenVisible = true },
                                 onSliderValueChange = onSliderValueChange,
                                 onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                landscape = true,
-                                gradientColors = gradientColors,
+                                onSleepTimerClick = onPlayerSleepTimerClick,
+                                onMenuClick = { showPlayerMenu(metadata) },
+                                onAddToPlaylistClick = { showChoosePlaylistDialog = true },
+                                landscape = landscape,
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -1579,155 +1407,58 @@ fun BottomSheetPlayer(
                                         ).nestedScroll(state.preUpPostDownNestedScrollConnection),
                             )
                         }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V10) {
-                        enrichedMetadata?.let { metadata ->
-                            V10PlayerContent(
-                                mediaMetadata = metadata,
-                                playbackState = playbackState,
-                                isPlaying = isPlaying,
-                                isLoading = isLoading,
-                                canSkipPrevious = canSkipPrevious,
-                                canSkipNext = canSkipNext,
-                                sliderPosition = sliderPosition,
-                                position = position,
-                                duration = duration,
-                                playerConnection = playerConnection,
-                                navController = navController,
-                                state = state,
-                                textBackgroundColor = dynamicV10AccentColor,
-                                textButtonColor = dynamicV10FieldColor,
-                                iconButtonColor = iconButtonColor,
-                                onCollapseClick = { state.collapseSoft() },
-                                onQueueClick = openQueue,
-                                onLyricsClick = { isLyricsScreenVisible = true },
-                                onSliderValueChange = onSliderValueChange,
-                                onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                onSleepTimerClick = {
-                                    if (sleepTimerEnabled) {
-                                        playerConnection.service.sleepTimer.clear()
-                                    } else {
-                                        showSleepTimerSheet = true
-                                    }
-                                },
-                                sleepTimerEnabled = sleepTimerEnabled,
-                                sleepTimerTimeLeft = sleepTimerTimeLeft,
-                                onMenuClick = {
-                                    menuState.show {
-                                        PlayerMenu(
-                                            mediaMetadata = metadata,
-                                            navController = navController,
-                                            playerBottomSheetState = state,
-                                            sleepTimerEnabled = sleepTimerEnabled,
-                                            onSleepTimerClick = {
-                                                if (sleepTimerEnabled) {
-                                                    playerConnection.service.sleepTimer.clear()
-                                                } else {
-                                                    showSleepTimerSheet = true
-                                                }
-                                            },
-                                            onShowDetailsDialog = {
-                                                bottomSheetPageState.show {
-                                                    ShowMediaInfo(metadata.id)
-                                                }
-                                            },
-                                            onDismiss = menuState::dismiss,
-                                        )
-                                    }
-                                },
-                                onAddToPlaylistClick = {
-                                    showChoosePlaylistDialog = true
-                                },
-                                landscape = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = queueCollapsedHeight)
-                                        .windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                            ),
-                                        )
-                                        .nestedScroll(state.preUpPostDownNestedScrollConnection),
-                            )
-                        }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V11) {
-                        v11Content(true)
-                    } else {
-                        LandscapePlayerLayout(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(bottom = queueCollapsedHeight)
-                                .windowInsetsPadding(
-                                    WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                                ),
-                            artwork = {
-                                Thumbnail(
-                                    canvas = artworkCanvas,
-                                    sliderPositionProvider = { sliderPosition },
-                                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isLyricsScreenVisible && moe.rukamori.archivetune.resona.ResonaLyricsBlur.hideBelow) 0f else 1f },
-                                    isPlayerExpanded = state.isExpanded,
-                                    applyStatusBarPadding = false,
-                                )
-                            },
-                            controls = {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    enrichedMetadata?.let { controlsContent(it, true) }
-                                }
-                            },
-                        )
                     }
-                } else {
-                    if (playerDesignStyle == PlayerDesignStyle.V5) {
-                        val littleBackground = MaterialTheme.colorScheme.primaryContainer
-                        val littleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        val displayPositionMs = sliderPosition ?: position
-                        val progressFraction =
-                            remember(displayPositionMs, duration) {
-                                if (duration <= 0L || duration == C.TIME_UNSET) {
-                                    0f
-                                } else {
-                                    (displayPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                                }
-                            }
-                        val progressOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                        val seekEnabled = duration > 0L && duration != C.TIME_UNSET
 
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(littleBackground),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight(progressFraction)
-                                        .align(Alignment.TopStart)
-                                        .background(progressOverlayColor),
-                            )
+                    if (isLandscape) {
+                        if (playerDesignStyle == PlayerDesignStyle.V5) {
+                            val littleBackground = MaterialTheme.colorScheme.primaryContainer
+                            val littleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            val displayPositionMs = sliderPosition ?: position
+                            val progressFraction =
+                                remember(displayPositionMs, duration) {
+                                    if (duration <= 0L || duration == C.TIME_UNSET) {
+                                        0f
+                                    } else {
+                                        (displayPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                                    }
+                                }
+                            val progressOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+
                             Box(
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
-                                        .littlePlayerOverlayGestures(
-                                            seekEnabled = seekEnabled,
-                                            durationMs = duration,
-                                            progressFraction = progressFraction,
-                                            canSkipPrevious = canSkipPrevious,
-                                            canSkipNext = canSkipNext,
-                                            onSeekToPositionMs = updatedOnSliderValueChange,
-                                            onSeekFinished = updatedOnSliderValueChangeFinished,
-                                            onSkipPrevious = playerConnection::seekToPrevious,
-                                            onSkipNext = playerConnection::seekToNext,
-                                        ).windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom,
-                                            ),
-                                        ),
+                                        .background(littleBackground),
                             ) {
-                                enrichedMetadata?.let { metadata ->
-                                    LandscapeLikeBox(modifier = Modifier.fillMaxSize()) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(progressFraction)
+                                            .align(Alignment.TopStart)
+                                            .background(progressOverlayColor),
+                                )
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .littlePlayerOverlayGestures(
+                                                seekEnabled = seekEnabled,
+                                                durationMs = duration,
+                                                progressFraction = progressFraction,
+                                                canSkipPrevious = canSkipPrevious,
+                                                canSkipNext = canSkipNext,
+                                                onSeekToPositionMs = updatedOnSliderValueChange,
+                                                onSeekFinished = updatedOnSliderValueChangeFinished,
+                                                onSkipPrevious = playerConnection::seekToPrevious,
+                                                onSkipNext = playerConnection::seekToNext,
+                                            ).windowInsetsPadding(
+                                                WindowInsets.systemBars.only(
+                                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom,
+                                                ),
+                                            ),
+                                ) {
+                                    enrichedMetadata?.let { metadata ->
                                         LittlePlayerContent(
                                             mediaMetadata = metadata,
                                             sliderPosition = sliderPosition,
@@ -1765,70 +1496,110 @@ fun BottomSheetPlayer(
                                     }
                                 }
                             }
-                        }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V7) {
-                        ImmersivePlayerScreen(
-                            state = immersivePlayerState,
-                            disableBlur = disableBlur,
-                            backdropBlurAmount = backdropBlurAmount,
-                            volumeProvider = volumeProvider,
-                            isVolumeDraggingProvider = isVolumeDraggingProvider,
-                            showVolumeBar = showPlayerVolumeBar,
-                            showCodecOnPlayer = showCodecOnPlayer,
-                            contentBottomPadding = queueCollapsedHeight,
-                            onVolumeChange = onPlayerVolumeChange,
-                            onVolumeChangeFinished = onPlayerVolumeChangeFinished,
-                            onAction = immersivePlayerViewModel::onAction,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .nestedScroll(state.preUpPostDownNestedScrollConnection),
-                        )
-                    } else if (playerDesignStyle == PlayerDesignStyle.V8) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            val v8SwapState =
-                                rememberThumbnailSwapState(
-                                    videoId = mediaMetadata?.id,
-                                    ytmUrl = mediaMetadata?.thumbnailUrl,
-                                    lowDataMode = lowDataModeActive,
-                                    isMusicVideo = mediaMetadata?.isMusicVideo ?: false,
-                                )
-                            V8PlayerBackdrop(
-                                thumbnailUrl = v8SwapState.displayUrl,
+                        } else if (playerDesignStyle == PlayerDesignStyle.V7) {
+                            ImmersivePlayerScreen(
+                                state = immersivePlayerState,
+                                disableBlur = disableBlur,
                                 backdropBlurAmount = backdropBlurAmount,
+                                volumeProvider = volumeProvider,
+                                isVolumeDraggingProvider = isVolumeDraggingProvider,
+                                showVolumeBar = showPlayerVolumeBar,
+                                showCodecOnPlayer = showCodecOnPlayer,
+                                contentBottomPadding = queueCollapsedHeight,
+                                onVolumeChange = onPlayerVolumeChange,
+                                onVolumeChangeFinished = onPlayerVolumeChangeFinished,
+                                onAction = immersivePlayerViewModel::onAction,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(state.preUpPostDownNestedScrollConnection),
                             )
+                        } else if (playerDesignStyle == PlayerDesignStyle.V8) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                val v8SwapState =
+                                    rememberThumbnailSwapState(
+                                        videoId = mediaMetadata?.id,
+                                        ytmUrl = mediaMetadata?.thumbnailUrl,
+                                        lowDataMode = lowDataModeActive,
+                                        isMusicVideo = mediaMetadata?.isMusicVideo ?: false,
+                                    )
+                                V8PlayerBackdrop(
+                                    thumbnailUrl = v8SwapState.displayUrl,
+                                    backdropBlurAmount = backdropBlurAmount,
+                                )
 
+                                enrichedMetadata?.let { metadata ->
+                                    V8PlayerContent(
+                                        mediaMetadata = metadata,
+                                        queueTitle = queueTitle,
+                                        playbackState = playbackState,
+                                        isPlaying = isPlaying,
+                                        isLoading = isLoading,
+                                        canSkipPrevious = canSkipPrevious,
+                                        canSkipNext = canSkipNext,
+                                        currentSongLiked = currentSongLiked,
+                                        sliderPosition = sliderPosition,
+                                        position = position,
+                                        duration = duration,
+                                        volumeProvider = volumeProvider,
+                                        isVolumeDraggingProvider = isVolumeDraggingProvider,
+                                        showVolumeBar = showPlayerVolumeBar,
+                                        playerConnection = playerConnection,
+                                        navController = navController,
+                                        state = state,
+                                        menuState = menuState,
+                                        bottomSheetPageState = bottomSheetPageState,
+                                        currentFormat = currentFormat,
+                                        canvasSource = artworkCanvas?.source,
+                                        canvasPrimaryUrl = artworkCanvas?.animated,
+                                        canvasFallbackUrl = artworkCanvas?.videoUrl,
+                                        onSliderValueChange = onSliderValueChange,
+                                        onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                        onVolumeChange = onPlayerVolumeChange,
+                                        onVolumeChangeFinished = onPlayerVolumeChangeFinished,
+                                        landscape = true,
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(bottom = queueCollapsedHeight)
+                                                .windowInsetsPadding(
+                                                    WindowInsets.systemBars.only(
+                                                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                                                    ),
+                                                ).nestedScroll(state.preUpPostDownNestedScrollConnection),
+                                    )
+                                }
+                            }
+                        } else if (playerDesignStyle == PlayerDesignStyle.V9) {
                             enrichedMetadata?.let { metadata ->
-                                V8PlayerContent(
+                                V9PlayerContent(
                                     mediaMetadata = metadata,
-                                    queueTitle = queueTitle,
                                     playbackState = playbackState,
                                     isPlaying = isPlaying,
                                     isLoading = isLoading,
                                     canSkipPrevious = canSkipPrevious,
                                     canSkipNext = canSkipNext,
-                                    currentSongLiked = currentSongLiked,
                                     sliderPosition = sliderPosition,
                                     position = position,
                                     duration = duration,
-                                    volumeProvider = volumeProvider,
-                                    isVolumeDraggingProvider = isVolumeDraggingProvider,
-                                    showVolumeBar = showPlayerVolumeBar,
                                     playerConnection = playerConnection,
                                     navController = navController,
                                     state = state,
-                                    menuState = menuState,
-                                    bottomSheetPageState = bottomSheetPageState,
-                                    currentFormat = currentFormat,
+                                    textBackgroundColor = TextBackgroundColor,
+                                    textButtonColor = textButtonColor,
+                                    iconButtonColor = iconButtonColor,
                                     canvasSource = artworkCanvas?.source,
                                     canvasPrimaryUrl = artworkCanvas?.animated,
                                     canvasFallbackUrl = artworkCanvas?.videoUrl,
+                                    onCollapseClick = { state.collapseSoft() },
+                                    onQueueClick = openQueue,
+                                    onLyricsClick = { isLyricsScreenVisible = true },
                                     onSliderValueChange = onSliderValueChange,
                                     onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                    onVolumeChange = onPlayerVolumeChange,
-                                    onVolumeChangeFinished = onPlayerVolumeChangeFinished,
+                                    landscape = true,
+                                    gradientColors = gradientColors,
                                     modifier =
                                         Modifier
                                             .fillMaxSize()
@@ -1840,162 +1611,424 @@ fun BottomSheetPlayer(
                                             ).nestedScroll(state.preUpPostDownNestedScrollConnection),
                                 )
                             }
-                        }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V9) {
-                        enrichedMetadata?.let { metadata ->
-                            V9PlayerContent(
-                                mediaMetadata = metadata,
-                                playbackState = playbackState,
-                                isPlaying = isPlaying,
-                                isLoading = isLoading,
-                                canSkipPrevious = canSkipPrevious,
-                                canSkipNext = canSkipNext,
-                                sliderPosition = sliderPosition,
-                                position = position,
-                                duration = duration,
-                                playerConnection = playerConnection,
-                                navController = navController,
-                                state = state,
-                                textBackgroundColor = TextBackgroundColor,
-                                textButtonColor = textButtonColor,
-                                iconButtonColor = iconButtonColor,
-                                canvasSource = artworkCanvas?.source,
-                                canvasPrimaryUrl = artworkCanvas?.animated,
-                                canvasFallbackUrl = artworkCanvas?.videoUrl,
-                                onCollapseClick = { state.collapseSoft() },
-                                onQueueClick = openQueue,
-                                onLyricsClick = { isLyricsScreenVisible = true },
-                                onSliderValueChange = onSliderValueChange,
-                                onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                gradientColors = gradientColors,
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = queueCollapsedHeight)
-                                        .windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                            ),
-                                        ).nestedScroll(state.preUpPostDownNestedScrollConnection),
-                            )
-                        }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V10) {
-                        enrichedMetadata?.let { metadata ->
-                            V10PlayerContent(
-                                mediaMetadata = metadata,
-                                playbackState = playbackState,
-                                isPlaying = isPlaying,
-                                isLoading = isLoading,
-                                canSkipPrevious = canSkipPrevious,
-                                canSkipNext = canSkipNext,
-                                sliderPosition = sliderPosition,
-                                position = position,
-                                duration = duration,
-                                playerConnection = playerConnection,
-                                navController = navController,
-                                state = state,
-                                textBackgroundColor = dynamicV10AccentColor,
-                                textButtonColor = dynamicV10FieldColor,
-                                iconButtonColor = iconButtonColor,
-                                onCollapseClick = { state.collapseSoft() },
-                                onQueueClick = openQueue,
-                                onLyricsClick = { isLyricsScreenVisible = true },
-                                onSliderValueChange = onSliderValueChange,
-                                onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                onSleepTimerClick = {
-                                    if (sleepTimerEnabled) {
-                                        playerConnection.service.sleepTimer.clear()
-                                    } else {
-                                        showSleepTimerSheet = true
-                                    }
-                                },
-                                sleepTimerEnabled = sleepTimerEnabled,
-                                sleepTimerTimeLeft = sleepTimerTimeLeft,
-                                onMenuClick = {
-                                    menuState.show {
-                                        PlayerMenu(
-                                            mediaMetadata = metadata,
-                                            navController = navController,
-                                            playerBottomSheetState = state,
-                                            sleepTimerEnabled = sleepTimerEnabled,
-                                            onSleepTimerClick = {
-                                                if (sleepTimerEnabled) {
-                                                    playerConnection.service.sleepTimer.clear()
-                                                } else {
-                                                    showSleepTimerSheet = true
-                                                }
-                                            },
-                                            onShowDetailsDialog = {
-                                                bottomSheetPageState.show {
-                                                    ShowMediaInfo(metadata.id)
-                                                }
-                                            },
-                                            onDismiss = menuState::dismiss,
-                                        )
-                                    }
-                                },
-                                onAddToPlaylistClick = {
-                                    showChoosePlaylistDialog = true
-                                },
-                                landscape = false,
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = queueCollapsedHeight)
-                                        .windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                            ),
-                                        )
-                                        .nestedScroll(state.preUpPostDownNestedScrollConnection),
-                            )
-                        }
-                    } else if (playerDesignStyle == PlayerDesignStyle.V11) {
-                        v11Content(false)
-                    } else {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier =
-                                Modifier
-                                    .windowInsetsPadding(
-                                        WindowInsets.systemBars.only(
-                                            WindowInsetsSides.Horizontal,
-                                        ),
-                                    ).padding(bottom = queueCollapsedHeight),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Thumbnail(
-                                    canvas = artworkCanvas,
-                                    sliderPositionProvider = { sliderPosition },
-                                    modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection).graphicsLayer { alpha = if (isLyricsScreenVisible && moe.rukamori.archivetune.resona.ResonaLyricsBlur.hideBelow) 0f else 1f },
-                                    isPlayerExpanded = state.isExpanded,
+                        } else if (playerDesignStyle == PlayerDesignStyle.V10) {
+                            enrichedMetadata?.let { metadata ->
+                                V10PlayerContent(
+                                    mediaMetadata = metadata,
+                                    playbackState = playbackState,
+                                    isPlaying = isPlaying,
+                                    isLoading = isLoading,
+                                    canSkipPrevious = canSkipPrevious,
+                                    canSkipNext = canSkipNext,
+                                    sliderPosition = sliderPosition,
+                                    position = position,
+                                    duration = duration,
+                                    playerConnection = playerConnection,
+                                    navController = navController,
+                                    state = state,
+                                    textBackgroundColor = dynamicV10AccentColor,
+                                    textButtonColor = dynamicV10FieldColor,
+                                    iconButtonColor = iconButtonColor,
+                                    onCollapseClick = { state.collapseSoft() },
+                                    onQueueClick = openQueue,
+                                    onLyricsClick = { isLyricsScreenVisible = true },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    onSleepTimerClick = {
+                                        if (sleepTimerEnabled) {
+                                            playerConnection.service.sleepTimer.clear()
+                                        } else {
+                                            showSleepTimerSheet = true
+                                        }
+                                    },
+                                    sleepTimerEnabled = sleepTimerEnabled,
+                                    sleepTimerTimeLeft = sleepTimerTimeLeft,
+                                    onMenuClick = {
+                                        menuState.show {
+                                            PlayerMenu(
+                                                mediaMetadata = metadata,
+                                                navController = navController,
+                                                playerBottomSheetState = state,
+                                                sleepTimerEnabled = sleepTimerEnabled,
+                                                onSleepTimerClick = {
+                                                    if (sleepTimerEnabled) {
+                                                        playerConnection.service.sleepTimer.clear()
+                                                    } else {
+                                                        showSleepTimerSheet = true
+                                                    }
+                                                },
+                                                onShowDetailsDialog = {
+                                                    bottomSheetPageState.show {
+                                                        ShowMediaInfo(metadata.id)
+                                                    }
+                                                },
+                                                onDismiss = menuState::dismiss,
+                                            )
+                                        }
+                                    },
+                                    onAddToPlaylistClick = {
+                                        showChoosePlaylistDialog = true
+                                    },
+                                    landscape = true,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = queueCollapsedHeight)
+                                            .windowInsetsPadding(
+                                                WindowInsets.systemBars.only(
+                                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                                                ),
+                                            )
+                                            .nestedScroll(state.preUpPostDownNestedScrollConnection),
                                 )
                             }
+                        } else if (playerDesignStyle == PlayerDesignStyle.V11) {
+                            v11Content(true)
+                        } else {
+                            LandscapePlayerLayout(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = queueCollapsedHeight)
+                                    .windowInsetsPadding(
+                                        WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                    ),
+                                artwork = {
+                                    Thumbnail(
+                                        canvas = artworkCanvas,
+                                        sliderPositionProvider = { sliderPosition },
+                                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isLyricsScreenVisible && moe.rukamori.archivetune.resona.ResonaLyricsBlur.hideBelow) 0f else 1f },
+                                        isPlayerExpanded = state.isExpanded,
+                                        applyStatusBarPadding = false,
+                                    )
+                                },
+                                controls = {
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        enrichedMetadata?.let { controlsContent(it, true) }
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+                        if (playerDesignStyle == PlayerDesignStyle.V5) {
+                            val littleBackground = MaterialTheme.colorScheme.primaryContainer
+                            val littleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            val displayPositionMs = sliderPosition ?: position
+                            val progressFraction =
+                                remember(displayPositionMs, duration) {
+                                    if (duration <= 0L || duration == C.TIME_UNSET) {
+                                        0f
+                                    } else {
+                                        (displayPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                                    }
+                                }
+                            val progressOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                            val seekEnabled = duration > 0L && duration != C.TIME_UNSET
 
-                            enrichedMetadata?.let {
-                                controlsContent(it, false)
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(littleBackground),
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(progressFraction)
+                                            .align(Alignment.TopStart)
+                                            .background(progressOverlayColor),
+                                )
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .littlePlayerOverlayGestures(
+                                                seekEnabled = seekEnabled,
+                                                durationMs = duration,
+                                                progressFraction = progressFraction,
+                                                canSkipPrevious = canSkipPrevious,
+                                                canSkipNext = canSkipNext,
+                                                onSeekToPositionMs = updatedOnSliderValueChange,
+                                                onSeekFinished = updatedOnSliderValueChangeFinished,
+                                                onSkipPrevious = playerConnection::seekToPrevious,
+                                                onSkipNext = playerConnection::seekToNext,
+                                            ).windowInsetsPadding(
+                                                WindowInsets.systemBars.only(
+                                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom,
+                                                ),
+                                            ),
+                                ) {
+                                    enrichedMetadata?.let { metadata ->
+                                        LandscapeLikeBox(modifier = Modifier.fillMaxSize()) {
+                                            LittlePlayerContent(
+                                                mediaMetadata = metadata,
+                                                sliderPosition = sliderPosition,
+                                                positionMs = position,
+                                                durationMs = duration,
+                                                textColor = littleTextColor,
+                                                liked = currentSongLiked,
+                                                onCollapse = state::collapseSoft,
+                                                onToggleLike = playerConnection::toggleLike,
+                                                onExpandQueue = openQueue,
+                                                onMenuClick = {
+                                                    menuState.show {
+                                                        PlayerMenu(
+                                                            mediaMetadata = metadata,
+                                                            navController = navController,
+                                                            playerBottomSheetState = state,
+                                                            sleepTimerEnabled = sleepTimerEnabled,
+                                                            onSleepTimerClick = {
+                                                                if (sleepTimerEnabled) {
+                                                                    playerConnection.service.sleepTimer.clear()
+                                                                } else {
+                                                                    showSleepTimerSheet = true
+                                                                }
+                                                            },
+                                                            onShowDetailsDialog = {
+                                                                bottomSheetPageState.show {
+                                                                    ShowMediaInfo(metadata.id)
+                                                                }
+                                                            },
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
                             }
+                        } else if (playerDesignStyle == PlayerDesignStyle.V7) {
+                            ImmersivePlayerScreen(
+                                state = immersivePlayerState,
+                                disableBlur = disableBlur,
+                                backdropBlurAmount = backdropBlurAmount,
+                                volumeProvider = volumeProvider,
+                                isVolumeDraggingProvider = isVolumeDraggingProvider,
+                                showVolumeBar = showPlayerVolumeBar,
+                                showCodecOnPlayer = showCodecOnPlayer,
+                                contentBottomPadding = queueCollapsedHeight,
+                                onVolumeChange = onPlayerVolumeChange,
+                                onVolumeChangeFinished = onPlayerVolumeChangeFinished,
+                                onAction = immersivePlayerViewModel::onAction,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(state.preUpPostDownNestedScrollConnection),
+                            )
+                        } else if (playerDesignStyle == PlayerDesignStyle.V8) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                val v8SwapState =
+                                    rememberThumbnailSwapState(
+                                        videoId = mediaMetadata?.id,
+                                        ytmUrl = mediaMetadata?.thumbnailUrl,
+                                        lowDataMode = lowDataModeActive,
+                                        isMusicVideo = mediaMetadata?.isMusicVideo ?: false,
+                                    )
+                                V8PlayerBackdrop(
+                                    thumbnailUrl = v8SwapState.displayUrl,
+                                    backdropBlurAmount = backdropBlurAmount,
+                                )
 
-                            Spacer(Modifier.height(30.dp))
+                                enrichedMetadata?.let { metadata ->
+                                    V8PlayerContent(
+                                        mediaMetadata = metadata,
+                                        queueTitle = queueTitle,
+                                        playbackState = playbackState,
+                                        isPlaying = isPlaying,
+                                        isLoading = isLoading,
+                                        canSkipPrevious = canSkipPrevious,
+                                        canSkipNext = canSkipNext,
+                                        currentSongLiked = currentSongLiked,
+                                        sliderPosition = sliderPosition,
+                                        position = position,
+                                        duration = duration,
+                                        volumeProvider = volumeProvider,
+                                        isVolumeDraggingProvider = isVolumeDraggingProvider,
+                                        showVolumeBar = showPlayerVolumeBar,
+                                        playerConnection = playerConnection,
+                                        navController = navController,
+                                        state = state,
+                                        menuState = menuState,
+                                        bottomSheetPageState = bottomSheetPageState,
+                                        currentFormat = currentFormat,
+                                        canvasSource = artworkCanvas?.source,
+                                        canvasPrimaryUrl = artworkCanvas?.animated,
+                                        canvasFallbackUrl = artworkCanvas?.videoUrl,
+                                        onSliderValueChange = onSliderValueChange,
+                                        onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                        onVolumeChange = onPlayerVolumeChange,
+                                        onVolumeChangeFinished = onPlayerVolumeChangeFinished,
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(bottom = queueCollapsedHeight)
+                                                .windowInsetsPadding(
+                                                    WindowInsets.systemBars.only(
+                                                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                                                    ),
+                                                ).nestedScroll(state.preUpPostDownNestedScrollConnection),
+                                    )
+                                }
+                            }
+                        } else if (playerDesignStyle == PlayerDesignStyle.V9) {
+                            enrichedMetadata?.let { metadata ->
+                                V9PlayerContent(
+                                    mediaMetadata = metadata,
+                                    playbackState = playbackState,
+                                    isPlaying = isPlaying,
+                                    isLoading = isLoading,
+                                    canSkipPrevious = canSkipPrevious,
+                                    canSkipNext = canSkipNext,
+                                    sliderPosition = sliderPosition,
+                                    position = position,
+                                    duration = duration,
+                                    playerConnection = playerConnection,
+                                    navController = navController,
+                                    state = state,
+                                    textBackgroundColor = TextBackgroundColor,
+                                    textButtonColor = textButtonColor,
+                                    iconButtonColor = iconButtonColor,
+                                    canvasSource = artworkCanvas?.source,
+                                    canvasPrimaryUrl = artworkCanvas?.animated,
+                                    canvasFallbackUrl = artworkCanvas?.videoUrl,
+                                    onCollapseClick = { state.collapseSoft() },
+                                    onQueueClick = openQueue,
+                                    onLyricsClick = { isLyricsScreenVisible = true },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    gradientColors = gradientColors,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = queueCollapsedHeight)
+                                            .windowInsetsPadding(
+                                                WindowInsets.systemBars.only(
+                                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                                                ),
+                                            ).nestedScroll(state.preUpPostDownNestedScrollConnection),
+                                )
+                            }
+                        } else if (playerDesignStyle == PlayerDesignStyle.V10) {
+                            enrichedMetadata?.let { metadata ->
+                                V10PlayerContent(
+                                    mediaMetadata = metadata,
+                                    playbackState = playbackState,
+                                    isPlaying = isPlaying,
+                                    isLoading = isLoading,
+                                    canSkipPrevious = canSkipPrevious,
+                                    canSkipNext = canSkipNext,
+                                    sliderPosition = sliderPosition,
+                                    position = position,
+                                    duration = duration,
+                                    playerConnection = playerConnection,
+                                    navController = navController,
+                                    state = state,
+                                    textBackgroundColor = dynamicV10AccentColor,
+                                    textButtonColor = dynamicV10FieldColor,
+                                    iconButtonColor = iconButtonColor,
+                                    onCollapseClick = { state.collapseSoft() },
+                                    onQueueClick = openQueue,
+                                    onLyricsClick = { isLyricsScreenVisible = true },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    onSleepTimerClick = {
+                                        if (sleepTimerEnabled) {
+                                            playerConnection.service.sleepTimer.clear()
+                                        } else {
+                                            showSleepTimerSheet = true
+                                        }
+                                    },
+                                    sleepTimerEnabled = sleepTimerEnabled,
+                                    sleepTimerTimeLeft = sleepTimerTimeLeft,
+                                    onMenuClick = {
+                                        menuState.show {
+                                            PlayerMenu(
+                                                mediaMetadata = metadata,
+                                                navController = navController,
+                                                playerBottomSheetState = state,
+                                                sleepTimerEnabled = sleepTimerEnabled,
+                                                onSleepTimerClick = {
+                                                    if (sleepTimerEnabled) {
+                                                        playerConnection.service.sleepTimer.clear()
+                                                    } else {
+                                                        showSleepTimerSheet = true
+                                                    }
+                                                },
+                                                onShowDetailsDialog = {
+                                                    bottomSheetPageState.show {
+                                                        ShowMediaInfo(metadata.id)
+                                                    }
+                                                },
+                                                onDismiss = menuState::dismiss,
+                                            )
+                                        }
+                                    },
+                                    onAddToPlaylistClick = {
+                                        showChoosePlaylistDialog = true
+                                    },
+                                    landscape = false,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = queueCollapsedHeight)
+                                            .windowInsetsPadding(
+                                                WindowInsets.systemBars.only(
+                                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                                                ),
+                                            )
+                                            .nestedScroll(state.preUpPostDownNestedScrollConnection),
+                                )
+                            }
+                        } else if (playerDesignStyle == PlayerDesignStyle.V11) {
+                            v11Content(false)
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier =
+                                    Modifier
+                                        .windowInsetsPadding(
+                                            WindowInsets.systemBars.only(
+                                                WindowInsetsSides.Horizontal,
+                                            ),
+                                        ).padding(bottom = queueCollapsedHeight),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Thumbnail(
+                                        canvas = artworkCanvas,
+                                        sliderPositionProvider = { sliderPosition },
+                                        modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection).graphicsLayer { alpha = if (isLyricsScreenVisible && moe.rukamori.archivetune.resona.ResonaLyricsBlur.hideBelow) 0f else 1f },
+                                        isPlayerExpanded = state.isExpanded,
+                                    )
+                                }
+
+                                enrichedMetadata?.let {
+                                    controlsContent(it, false)
+                                }
+
+                                Spacer(Modifier.height(30.dp))
+                            }
                         }
                     }
+                    QueueFooter(
+                        playerBottomSheetState = state,
+                        navController = navController,
+                        viewModel = queueViewModel,
+                        peekHeight = dynamicQueuePeekHeight,
+                        onExpandQueue = openQueue,
+                        onShowLyrics = { isLyricsScreenVisible = true },
+                        TextBackgroundColor = TextBackgroundColor,
+                        textButtonColor = textButtonColor,
+                        iconButtonColor = iconButtonColor,
+                        onAddToPlaylistClick = { showChoosePlaylistDialog = true },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
                 }
-                QueueFooter(
-                    playerBottomSheetState = state,
-                    navController = navController,
-                    viewModel = queueViewModel,
-                    peekHeight = dynamicQueuePeekHeight,
-                    onExpandQueue = openQueue,
-                    onShowLyrics = { isLyricsScreenVisible = true },
-                    TextBackgroundColor = TextBackgroundColor,
-                    textButtonColor = textButtonColor,
-                    iconButtonColor = iconButtonColor,
-                    onAddToPlaylistClick = { showChoosePlaylistDialog = true },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
             }
 
             mediaMetadata?.let { metadata ->

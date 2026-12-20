@@ -106,3 +106,60 @@ fun Modifier.resonaLiquidSurface(
         onDrawSurface = { drawRect(tint.copy(alpha = ResonaLiquid.TINT_OPACITY)) },
     )
 }
+
+/**
+ * The full player's own background (glow, gradient or blurred cover), recorded
+ * so the player's and the lyrics' buttons can be Liquid Glass over it (look after
+ * DrizL Music, own implementation). Null outside the open player.
+ */
+val LocalResonaPlayerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+/** Glass for the buttons and pills inside the full player and the lyrics screen. */
+object ResonaPlayerGlass {
+    val BLUR = 2.dp
+    /** Smaller lens than the floating bars: the buttons are only 44-56 dp. */
+    val LENS_HEIGHT = 12.dp
+    val LENS_AMOUNT = 18.dp
+    /** White wash like the old 10-15 % button fills, a bit lighter so the glass shows. */
+    const val TINT_OPACITY = 0.10f
+    const val TINT_OPACITY_SELECTED = 0.24f
+    val shadow: Shadow = Shadow(radius = 10.dp, color = Color.Black.copy(alpha = 0.22f))
+    val edgeShadow: InnerShadow = InnerShadow(radius = 6.dp, alpha = 0.4f)
+}
+
+/** True inside the open player/lyrics when Liquid Glass is on (Android 13+). */
+@Composable
+fun resonaPlayerGlassActive(): Boolean = LocalResonaPlayerBackdrop.current != null && resonaLiquidActive
+
+/** Fill for a player button: transparent when the glass draws the surface, else [fallback]. */
+@Composable
+fun resonaPlayerGlassColor(fallback: Color): Color = if (resonaPlayerGlassActive()) Color.Transparent else fallback
+
+/**
+ * Liquid Glass surface for a button or pill in the full player or lyrics: the
+ * player background refracted at the edges, chromatic fringe, rim light, soft
+ * shadow and a light [tint] wash. Unchanged modifier when Liquid Glass is off.
+ */
+@Composable
+fun Modifier.resonaPlayerGlass(
+    shape: androidx.compose.ui.graphics.Shape,
+    tint: Color = Color.White,
+    selected: Boolean = false,
+): Modifier {
+    val backdrop = LocalResonaPlayerBackdrop.current ?: return this
+    if (!resonaLiquidActive) return this
+    val alpha = if (selected) ResonaPlayerGlass.TINT_OPACITY_SELECTED else ResonaPlayerGlass.TINT_OPACITY
+    return this.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            blur(ResonaPlayerGlass.BLUR.toPx())
+            lens(ResonaPlayerGlass.LENS_HEIGHT.toPx(), ResonaPlayerGlass.LENS_AMOUNT.toPx(), depthEffect = true, chromaticAberration = true)
+        },
+        highlight = { ResonaLiquid.rim },
+        shadow = { ResonaPlayerGlass.shadow },
+        innerShadow = { ResonaPlayerGlass.edgeShadow },
+        onDrawSurface = { drawRect(tint.copy(alpha = alpha)) },
+    )
+}
