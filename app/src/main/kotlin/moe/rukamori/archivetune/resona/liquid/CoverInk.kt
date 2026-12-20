@@ -18,12 +18,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import kotlin.random.Random
 
@@ -49,57 +52,93 @@ fun ResonaCoverInkOverlay(
     contentScale: ContentScale = ContentScale.Crop,
 ) {
     val animationsDisabled = LocalAnimationsDisabled.current
-    var lastKey by remember { mutableStateOf(key) }
-    var lastUrl by remember { mutableStateOf(imageUrl) }
-    var oldUrl by remember { mutableStateOf<String?>(null) }
-    var seed by remember { mutableStateOf(0f) }
+    val holder = remember { CoverInkHolder(key, imageUrl) }
     val progress = remember { Animatable(1f) }
+    // Bumped on every song change so the effect below restarts.
+    var generation by remember { mutableStateOf(0) }
 
-    // Same song, URL upgraded (e.g. higher resolution): just remember it.
-    if (key == lastKey && imageUrl != lastUrl && imageUrl != null) lastUrl = imageUrl
-
-    LaunchedEffect(key) {
-        if (key == lastKey) return@LaunchedEffect
-        val previous = lastUrl
-        lastKey = key
-        lastUrl = imageUrl
-        if (animationsDisabled || previous == null || previous == imageUrl) {
-            oldUrl = null
-            return@LaunchedEffect
+    // Detect the song change during composition, so this very frame already draws the
+    // old cover on top (Pixel test 2: a LaunchedEffect let the new cover flash for 2-6 frames).
+    if (key != holder.key) {
+        val previous = holder.url
+        holder.key = key
+        holder.url = imageUrl
+        if (!animationsDisabled && previous != null) {
+            holder.oldUrl = previous
+            holder.seed = Random.nextFloat() * 50f
+            holder.loadedUrl = null
+            generation++
         }
-        oldUrl = previous
-        seed = Random.nextFloat() * 50f
+    } else if (imageUrl != null && imageUrl != holder.url) {
+        // Same song, URL arrives late or is upgraded (thumbnail swap): follow it.
+        holder.url = imageUrl
+    }
+
+    LaunchedEffect(generation) {
+        if (holder.oldUrl == null) return@LaunchedEffect
         progress.snapTo(0f)
+        // Wait (up to 1.2 s) until the new cover is loaded, so the blots never open onto
+        // an empty box (Pixel test 2).
+        withTimeoutOrNull(CoverInk.LOAD_TIMEOUT_MS) {
+            snapshotFlow { holder.url == holder.oldUrl || (holder.loadedUrl != null && holder.loadedUrl == holder.url) }
+                .first { it }
+        }
+        delay(CoverInk.HOLD_MS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            delay(CoverInk.HOLD_MS)
             progress.animateTo(1f, tween(CoverInk.DURATION_MS, easing = FastOutSlowInEasing))
         } else {
             progress.animateTo(1f, tween(CoverInk.FALLBACK_DURATION_MS))
         }
-        oldUrl = null
+        holder.oldUrl = null
     }
 
-    val url = oldUrl ?: return
     val shader = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(CoverInk.AGSL) else null }
-    AsyncImage(
-        model = url,
-        contentDescription = null,
-        contentScale = contentScale,
-        modifier =
-            modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val p = progress.value
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
-                        shader.setFloatUniform("size", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
-                        shader.setFloatUniform("progress", p)
-                        shader.setFloatUniform("seed", seed)
-                        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
-                    } else {
-                        alpha = 1f - p
-                    }
-                },
-    )
+    val oldUrl = holder.oldUrl
+    val currentUrl = holder.url
+    // Both images stay composed by URL: the current one invisibly, so it is already loaded
+    // when it becomes the old cover on the next change, and its load tells when to start.
+    for (url in listOfNotNull(oldUrl, currentUrl.takeIf { it != oldUrl })) {
+        androidx.compose.runtime.key(url) {
+            val isOld = url == oldUrl
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = contentScale,
+                onSuccess = { if (url == holder.url) holder.loadedUrl = url },
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            if (!isOld) {
+                                alpha = 0f
+                                renderEffect = null
+                                return@graphicsLayer
+                            }
+                            val p = progress.value
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
+                                alpha = 1f
+                                shader.setFloatUniform("size", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
+                                shader.setFloatUniform("progress", p)
+                                shader.setFloatUniform("seed", holder.seed)
+                                renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+                            } else {
+                                alpha = 1f - p
+                            }
+                        },
+            )
+        }
+    }
+}
+
+/** Plain state of one cover box; Compose state where the UI must follow it. */
+private class CoverInkHolder(
+    var key: Any?,
+    url: String?,
+) {
+    var url by mutableStateOf(url)
+    var oldUrl by mutableStateOf<String?>(null)
+    var loadedUrl by mutableStateOf<String?>(null)
+    var seed by mutableStateOf(0f)
 }
 
 private object CoverInk {
@@ -107,6 +146,7 @@ private object CoverInk {
     /** Time for the new cover to load before the blots open. */
     const val HOLD_MS = 90L
     const val FALLBACK_DURATION_MS = 320
+    const val LOAD_TIMEOUT_MS = 1200L
 
     const val AGSL = """
 uniform shader content;

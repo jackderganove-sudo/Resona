@@ -588,6 +588,8 @@ private fun ImmersiveBackdrop(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            // Resona: ink-blot cover change (look after DrizL Music).
+            moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
             Box(
                 modifier =
                     Modifier
