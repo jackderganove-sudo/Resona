@@ -65,6 +65,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.graphics.shapes.RoundedPolygon
 import kotlinx.coroutines.coroutineScope
@@ -512,10 +514,20 @@ private fun WhatsNewActions(
                     modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
                 )
                 Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(buttonHeight)))
+                // Resona (Pixel 20.12.2026): "Versionshinweise" broke mid-word over two lines.
+                // Keep it on one line and shrink the text a bit if the button is narrow.
+                val releaseNotesStyle = ButtonDefaults.textStyleFor(buttonHeight)
                 Text(
                     text = stringResource(R.string.release_notes),
-                    style = ButtonDefaults.textStyleFor(buttonHeight),
+                    style = releaseNotesStyle,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize =
+                        androidx.compose.foundation.text.TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = releaseNotesStyle.fontSize.takeIf { it.isSpecified } ?: 16.sp,
+                        ),
                 )
             }
             Button(
