@@ -7,7 +7,6 @@
 
 package moe.rukamori.archivetune.ui.player
 
-import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -360,8 +359,7 @@ fun Thumbnail(
                     rows = GridCells.Fixed(1),
                     flingBehavior = rememberSnapFlingBehavior(thumbnailSnapLayoutInfoProvider),
                     userScrollEnabled = swipeThumbnail && isPlayerExpanded, // Only allow swipe when player is expanded
-                    // Resona: ink-blot cover change (look after DrizL Music).
-                    modifier = Modifier.fillMaxSize().resonaCoverInk(currentMediaItem?.mediaId),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     items(
                         items = thumbnailPages,
@@ -548,6 +546,25 @@ fun Thumbnail(
                                 }
                             }
                         }
+                    }
+                }
+
+                // Resona: ink-blot cover change over the centred cover (look after DrizL Music).
+                if (!hidePlayerThumbnail) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .size(artworkSize)
+                                .clip(RoundedCornerShape(thumbnailCornerRadius.dp)),
+                    ) {
+                        moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(
+                            key = currentMediaItem?.mediaId,
+                            imageUrl =
+                                currentMediaItem?.metadata?.thumbnailUrl?.highRes()
+                                    ?: currentMediaItem?.mediaMetadata?.artworkUri?.toString(),
+                            contentScale = if (cropThumbnailToSquare) ContentScale.Crop else ContentScale.Fit,
+                        )
                     }
                 }
             }

@@ -11,36 +11,96 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.node.requireGraphicsContext
-import androidx.compose.ui.platform.InspectorInfo
-import kotlinx.coroutines.Job
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import kotlin.random.Random
 
 /**
- * Cover change "ink" transition (look after DrizL Music, own implementation):
- * when [key] (the playing song) changes, the last frame of the old cover stays on
- * top and dissolves in organic ink blots that grow from left to right; the blots
- * darken first and then open onto the new cover. Works on any cover container,
- * whatever it draws (pager, AsyncImage, canvas), because it freezes the drawn frame.
+ * Cover change "ink" transition (look after DrizL Music, own implementation).
+ * Put it as the last child of a (clipped) cover box: when [key] (the playing
+ * song) changes, the previous cover image is drawn on top and dissolves in
+ * organic ink blots that grow from left to right; the blots darken first and
+ * then open onto the new cover underneath.
  *
- * Android 13+ (AGSL); older devices get a short crossfade. Off when the app's
+ * The old cover is drawn again from its URL (Coil's memory cache), not frozen
+ * from the screen: freezing a recorded frame kept references to live children
+ * and broke the animated (video) covers (Pixel test 1, 20.12.).
+ *
+ * Android 13+ (AGSL); older devices get a short fade. Nothing when the app's
  * animations are disabled.
  */
 @Composable
-fun Modifier.resonaCoverInk(key: Any?): Modifier =
-    this then CoverInkElement(key = key, enabled = !LocalAnimationsDisabled.current)
+fun ResonaCoverInkOverlay(
+    key: Any?,
+    imageUrl: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    val animationsDisabled = LocalAnimationsDisabled.current
+    var lastKey by remember { mutableStateOf(key) }
+    var lastUrl by remember { mutableStateOf(imageUrl) }
+    var oldUrl by remember { mutableStateOf<String?>(null) }
+    var seed by remember { mutableStateOf(0f) }
+    val progress = remember { Animatable(1f) }
+
+    // Same song, URL upgraded (e.g. higher resolution): just remember it.
+    if (key == lastKey && imageUrl != lastUrl && imageUrl != null) lastUrl = imageUrl
+
+    LaunchedEffect(key) {
+        if (key == lastKey) return@LaunchedEffect
+        val previous = lastUrl
+        lastKey = key
+        lastUrl = imageUrl
+        if (animationsDisabled || previous == null || previous == imageUrl) {
+            oldUrl = null
+            return@LaunchedEffect
+        }
+        oldUrl = previous
+        seed = Random.nextFloat() * 50f
+        progress.snapTo(0f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            delay(CoverInk.HOLD_MS)
+            progress.animateTo(1f, tween(CoverInk.DURATION_MS, easing = FastOutSlowInEasing))
+        } else {
+            progress.animateTo(1f, tween(CoverInk.FALLBACK_DURATION_MS))
+        }
+        oldUrl = null
+    }
+
+    val url = oldUrl ?: return
+    val shader = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(CoverInk.AGSL) else null }
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = contentScale,
+        modifier =
+            modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = progress.value
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
+                        shader.setFloatUniform("size", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
+                        shader.setFloatUniform("progress", p)
+                        shader.setFloatUniform("seed", seed)
+                        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+                    } else {
+                        alpha = 1f - p
+                    }
+                },
+    )
+}
 
 private object CoverInk {
     const val DURATION_MS = 950
@@ -96,118 +156,4 @@ half4 main(float2 coord) {
     return half4(rgb * half(keep), old.a * half(keep));
 }
 """
-}
-
-private data class CoverInkElement(
-    val key: Any?,
-    val enabled: Boolean,
-) : ModifierNodeElement<CoverInkNode>() {
-    override fun create() = CoverInkNode(key, enabled)
-
-    override fun update(node: CoverInkNode) {
-        node.key = key
-        node.enabled = enabled
-        node.invalidateDraw()
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "resonaCoverInk"
-        properties["key"] = key
-    }
-}
-
-private class CoverInkNode(
-    var key: Any?,
-    var enabled: Boolean,
-) : Modifier.Node(),
-    DrawModifierNode {
-    private var live: GraphicsLayer? = null
-    private var frozen: GraphicsLayer? = null
-    private var hasLiveFrame = false
-    private var drawnKey: Any? = null
-    private var progress = Animatable(1f)
-    private var seed = 0f
-    private var job: Job? = null
-    private var shader: RuntimeShader? = null
-
-    override fun onAttach() {
-        val context = requireGraphicsContext()
-        live = context.createGraphicsLayer()
-        frozen = context.createGraphicsLayer()
-        hasLiveFrame = false
-        drawnKey = key
-    }
-
-    override fun onDetach() {
-        job?.cancel()
-        val context = requireGraphicsContext()
-        live?.let(context::releaseGraphicsLayer)
-        frozen?.let(context::releaseGraphicsLayer)
-        live = null
-        frozen = null
-        hasLiveFrame = false
-    }
-
-    override fun ContentDrawScope.draw() {
-        val current = live
-        val old = frozen
-        if (current == null || old == null || size.width <= 0f || size.height <= 0f) {
-            drawContent()
-            return
-        }
-
-        if (key != drawnKey) {
-            if (enabled && hasLiveFrame) {
-                // The live layer still holds the last frame of the old song: freeze it.
-                live = old
-                frozen = current
-                seed = Random.nextFloat() * 50f
-                startTransition()
-            }
-            drawnKey = key
-        }
-
-        val target = live ?: return
-        target.record { this@draw.drawContent() }
-        hasLiveFrame = true
-        drawLayer(target)
-
-        val p = progress.value
-        val oldFrame = frozen
-        if (p < 1f && oldFrame != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                oldFrame.alpha = 1f
-                oldFrame.renderEffect = inkEffect(p)
-            } else {
-                oldFrame.renderEffect = null
-                oldFrame.alpha = 1f - p
-            }
-            drawLayer(oldFrame)
-        }
-    }
-
-    private fun startTransition() {
-        job?.cancel()
-        // A fresh Animatable at 0 so this very frame already draws the old cover on top.
-        val anim = Animatable(0f)
-        progress = anim
-        job =
-            coroutineScope.launch {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    delay(CoverInk.HOLD_MS)
-                    anim.animateTo(1f, tween(CoverInk.DURATION_MS, easing = FastOutSlowInEasing))
-                } else {
-                    anim.animateTo(1f, tween(CoverInk.FALLBACK_DURATION_MS))
-                }
-            }
-    }
-
-    private fun ContentDrawScope.inkEffect(p: Float): androidx.compose.ui.graphics.RenderEffect? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-        val s = shader ?: RuntimeShader(CoverInk.AGSL).also { shader = it }
-        s.setFloatUniform("size", size.width, size.height)
-        s.setFloatUniform("progress", p)
-        s.setFloatUniform("seed", seed)
-        return RenderEffect.createRuntimeShaderEffect(s, "content").asComposeRenderEffect()
-    }
 }

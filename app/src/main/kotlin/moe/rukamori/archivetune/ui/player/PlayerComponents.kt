@@ -10,7 +10,6 @@
 package moe.rukamori.archivetune.ui.player
 
 import moe.rukamori.archivetune.resona.liquid.resonaMixGlow
-import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
@@ -2787,7 +2786,6 @@ private fun V8Artwork(
                     cornerRadius = 8.dp,
                     imageUrl = artworkUrl,
                 ).clip(RoundedCornerShape(8.dp))
-                .resonaCoverInk(artworkUrl)
                 .background(Color.White.copy(alpha = 0.08f)),
     ) {
         AsyncImage(
@@ -2807,6 +2805,7 @@ private fun V8Artwork(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
     }
 }
 
@@ -3874,7 +3873,6 @@ private fun V9Artwork(
                     cornerRadius = 36.dp,
                     imageUrl = artworkUrl,
                 ).clip(RoundedCornerShape(36.dp))
-                .resonaCoverInk(artworkUrl)
                 .background(placeholderColor),
     ) {
         AsyncImage(
@@ -3894,6 +3892,7 @@ private fun V9Artwork(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
     }
 }
 
@@ -5230,7 +5229,6 @@ private fun EditorialDieCutArt(
                     imageUrl = artworkUrl,
                 )
                 .clip(dieCutShape)
-                .resonaCoverInk(artworkUrl)
                 .background(accent),
             contentAlignment = Alignment.Center
         ) {
@@ -5241,6 +5239,7 @@ private fun EditorialDieCutArt(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
+                moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
             } else {
                 Icon(
                     painter = painterResource(R.drawable.music_note),

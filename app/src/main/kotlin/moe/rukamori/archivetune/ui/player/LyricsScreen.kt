@@ -9,7 +9,6 @@
 
 package moe.rukamori.archivetune.ui.player
 
-import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1009,7 +1008,6 @@ private fun AppleMusicTrackHeader(
                             }
                     }.lyricsHeaderArtworkMorph(morph, HeaderArtworkCornerRadius)
                     .clip(RoundedCornerShape(HeaderArtworkCornerRadius))
-                    .resonaCoverInk(mediaMetadata.id)
                     .background(foregroundColor.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -1019,6 +1017,7 @@ private fun AppleMusicTrackHeader(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = mediaMetadata.id, imageUrl = mediaMetadata.thumbnailUrl)
             if (mediaMetadata.thumbnailUrl == null) {
                 Icon(
                     painter = painterResource(R.drawable.music_note),

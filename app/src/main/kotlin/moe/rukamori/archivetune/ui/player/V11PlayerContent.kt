@@ -9,7 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
-import moe.rukamori.archivetune.resona.liquid.resonaCoverInk
+import androidx.compose.ui.draw.clip
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -548,7 +548,6 @@ private fun V11ArtworkStage(
             targetState = frame,
             contentKey = { it.key.id },
             // Resona: button/auto changes use the ink-blot cover change; a swipe keeps the card slide.
-            modifier = Modifier.resonaCoverInk(frame.key.id),
             transitionSpec = {
                 val swipe = swipeState.direction
                 if (swipe == 0 && !animationsDisabled) {
@@ -687,6 +686,15 @@ private fun V11ArtworkStage(
                     )
                 }
             }
+        }
+        // Resona: ink-blot cover change over the card (look after DrizL Music).
+        Box(
+            modifier =
+                Modifier
+                    .size(artSize)
+                    .then(Modifier.clip(RoundedCornerShape(cardCorner))),
+        ) {
+            moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = frame.key.id, imageUrl = frame.artworkUrl)
         }
     }
 }
