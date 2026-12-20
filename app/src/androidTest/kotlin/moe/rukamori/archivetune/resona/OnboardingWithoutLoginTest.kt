@@ -89,7 +89,13 @@ class OnboardingWithoutLoginTest {
 
     private fun assertInAccessibilityTree(what: String, selector: BySelector) {
         val found = device.wait(Until.findObject(selector), 10_000)
-        val visible = device.findObjects(By.pkg(context.packageName)).mapNotNull { it.text ?: it.contentDescription }.distinct().take(30)
+        if (found != null) return
+        // Only for the failure message; nodes can go stale while the page is still updating.
+        val visible =
+            device.findObjects(By.pkg(context.packageName))
+                .mapNotNull { node -> runCatching { node.text ?: node.contentDescription }.getOrNull() }
+                .distinct()
+                .take(30)
         assertNotNull("$what missing from the accessibility tree; TalkBack sees: $visible", found)
     }
 
