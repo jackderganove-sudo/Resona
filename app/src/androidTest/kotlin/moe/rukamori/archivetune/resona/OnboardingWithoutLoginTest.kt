@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -74,6 +75,21 @@ class OnboardingWithoutLoginTest {
             Thread.sleep(2_000)
             assertAppAlive("opening tab ${context.getString(tab)}")
         }
+
+        // TalkBack (and UiAutomator, which reads the same accessibility tree) must see the
+        // pages, not only the navigation bar and mini player. Until 1.0.42 the player sheet
+        // claimed the whole screen in the tree and hid everything behind it.
+        assertInAccessibilityTree("top bar on Home", By.desc(context.getString(R.string.more_options)))
+        tap(R.string.filter_library)
+        Thread.sleep(2_000)
+        assertInAccessibilityTree("top bar on Library", By.desc(context.getString(R.string.more_options)))
+        assertInAccessibilityTree("Albums filter on Library", By.text(context.getString(R.string.albums)))
+    }
+
+    private fun assertInAccessibilityTree(what: String, selector: BySelector) {
+        val found = device.wait(Until.findObject(selector), 10_000)
+        val visible = device.findObjects(By.pkg(context.packageName)).mapNotNull { it.text ?: it.contentDescription }.distinct().take(30)
+        assertNotNull("$what missing from the accessibility tree; TalkBack sees: $visible", found)
     }
 
     private companion object {
