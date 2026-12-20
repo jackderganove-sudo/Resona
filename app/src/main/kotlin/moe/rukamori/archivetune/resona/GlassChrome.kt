@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
@@ -101,10 +102,13 @@ fun Scaffold(
             contentColor = contentColor,
             contentWindowInsets = contentWindowInsets,
         ) { padding ->
+            // The screen's background is part of the blur source: without it
+            // the bar blurred only transparent pixels and showed its opaque base.
             Box(
                 Modifier
                     .fillMaxSize()
-                    .hazeSource(haze),
+                    .hazeSource(haze)
+                    .background(containerColor),
             ) {
                 content(padding)
             }
