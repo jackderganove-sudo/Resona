@@ -83,7 +83,8 @@ class OnboardingWithoutLoginTest {
         tap(R.string.filter_library)
         Thread.sleep(2_000)
         assertInAccessibilityTree("top bar on Library", By.desc(context.getString(R.string.more_options)))
-        assertInAccessibilityTree("Albums filter on Library", By.text(context.getString(R.string.albums)))
+        assertInAccessibilityTree("Playlists filter on Library", By.text(context.getString(R.string.playlists)))
+        assertInAccessibilityTree("Liked songs on Library", By.text(context.getString(R.string.liked_songs)))
     }
 
     private fun assertInAccessibilityTree(what: String, selector: BySelector) {
