@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.menu
 
+import moe.rukamori.archivetune.resona.similar.navigateToSimilarSongs
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.widget.Toast
@@ -479,6 +480,17 @@ fun YouTubeSongMenu(
         }
 
         MenuSection(title = stringResource(R.string.menu_section_go_to)) {
+            if (moe.rukamori.archivetune.resona.similar.SimilarSongsRoutes.supports(song.id)) {
+                action(
+                    title = stringResource(R.string.resona_similar_songs),
+                    icon = R.drawable.radio,
+                    navigates = true,
+                    onClick = {
+                        onDismiss()
+                        navController.navigateToSimilarSongs(song.id, song.title)
+                    },
+                )
+            }
             if (splitArtists.isNotEmpty()) {
                 action(
                     title = stringResource(R.string.view_artist),
