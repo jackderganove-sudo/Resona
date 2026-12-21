@@ -9,7 +9,7 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -112,7 +112,7 @@ fun ResonaCoverInkOverlay(
         }
         delay(CoverInk.HOLD_MS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            progress.animateTo(1f, tween(CoverInk.DURATION_MS, easing = FastOutSlowInEasing))
+            progress.animateTo(1f, tween(CoverInk.DURATION_MS, easing = LinearOutSlowInEasing))
         } else {
             progress.animateTo(1f, tween(CoverInk.FALLBACK_DURATION_MS))
         }
@@ -218,25 +218,24 @@ half4 main(float2 coord) {
     float2 uv = coord / max(size, float2(1.0));
     // Distance to the nearest blot centre, in that blot's own (wobbly) radius.
     float d = 100.0;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 9; i++) {
         float fi = float(i);
         float2 c = float2(rnd(fi * 3.1 + 1.0), rnd(fi * 5.7 + 2.0));
         float r = 0.16 + 0.14 * rnd(fi * 7.3 + 3.0);
         float2 v = uv - c;
         float a = atan(v.y, v.x);
         // Round blots with an organic edge (test 9: shared sine wobble made diagonal streaks).
-        float w = 1.0 + 0.14 * sin(a * 5.0 + fi * 1.7 + seed) + 0.07 * sin(a * 9.0 - fi * 2.3 + seed);
+        float w = 1.0 + 0.07 * sin(a * 3.0 + fi * 1.7 + seed) + 0.035 * sin(a * 7.0 - fi * 2.3 + seed);
         d = min(d, length(v) / (r * w));
     }
     // Starts below zero, so nothing opens before the blots grow (test 9: early specks).
-    float radius = progress * 4.0 - 0.05;
+    // Grows evenly over the whole animation (test 10: it filled the cover in 1-2 frames).
+    float radius = progress * 2.6 - 0.05;
     // Narrow edge: no grey see-through seam or double exposure (test 9).
-    float keep = smoothstep(radius, radius + 0.07, d);
+    float keep = smoothstep(radius, radius + 0.04, d);
     keep *= 1.0 - smoothstep(0.86, 1.0, progress);
-    // Slight ink shade on the still opaque old cover just outside each blot.
-    float ink = 1.0 - smoothstep(radius + 0.07, radius + 0.45, d);
-    half3 rgb = old.rgb * half(1.0 - 0.22 * ink * step(0.001, progress));
-    return half4(rgb * half(keep), old.a * half(keep));
+    // No ink shade (test 10: it read as a grey halo on light covers).
+    return half4(old.rgb * half(keep), old.a * half(keep));
 }
 """
 }
