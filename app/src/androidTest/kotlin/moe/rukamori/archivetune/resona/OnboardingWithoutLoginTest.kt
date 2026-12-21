@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -16,6 +17,7 @@ import moe.rukamori.archivetune.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -66,15 +68,37 @@ class OnboardingWithoutLoginTest {
         // An older build lands on the optional update screen first; it must offer "Later".
         find(R.string.later, 15_000)?.click()
         val home = find(R.string.home, 45_000)
-        val visible = device.findObjects(By.textContains("")).mapNotNull { it.text }.take(20)
-        assertNotNull("Home tab missing after the onboarding; on screen: $visible", home)
+        if (home == null) fail("Home tab missing after the onboarding; on screen: ${visibleTexts()}")
         for (tab in listOf(R.string.search, R.string.filter_library, R.string.home)) {
             tap(tab)
             device.waitForIdle()
             Thread.sleep(2_000)
             assertAppAlive("opening tab ${context.getString(tab)}")
         }
+
+        // TalkBack (and UiAutomator, which reads the same accessibility tree) must see the
+        // pages, not only the navigation bar and mini player. Until 1.0.42 the player sheet
+        // claimed the whole screen in the tree and hid everything behind it.
+        assertInAccessibilityTree("top bar on Home", By.desc(context.getString(R.string.more_options)))
+        tap(R.string.filter_library)
+        Thread.sleep(2_000)
+        assertInAccessibilityTree("top bar on Library", By.desc(context.getString(R.string.more_options)))
+        assertInAccessibilityTree("Playlists filter on Library", By.text(context.getString(R.string.playlists)))
+        assertInAccessibilityTree("Liked songs on Library", By.text(context.getString(R.string.liked_songs)))
     }
+
+    private fun assertInAccessibilityTree(what: String, selector: BySelector) {
+        val found = device.wait(Until.findObject(selector), 10_000)
+        if (found == null) fail("$what missing from the accessibility tree; TalkBack sees: ${visibleTexts()}")
+    }
+
+    // Only for failure messages. Nodes go stale while a page is still loading (the home feed),
+    // so a node that disappears between listing and reading is skipped instead of failing.
+    private fun visibleTexts(): List<String> =
+        device.findObjects(By.pkg(context.packageName))
+            .mapNotNull { node -> runCatching { node.text ?: node.contentDescription }.getOrNull() }
+            .distinct()
+            .take(30)
 
     private companion object {
         const val TIMEOUT = 30_000L
