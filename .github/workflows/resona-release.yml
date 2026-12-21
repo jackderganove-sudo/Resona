@@ -18,6 +18,11 @@ on:
       - 'desktop/**'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: 'Vorab-Release (Testversion, GitHub Pre-Release, nicht auf main)'
+        type: boolean
+        default: false
 
 concurrency:
   group: resona-release-${{ github.ref }}
@@ -49,6 +54,9 @@ jobs:
             IFS=. read -r major minor patch <<< "${last#v}"
             next="$major.$minor.$((patch + 1))"
           fi
+          # Pre-release: v1.0.n-test.<run>. The updater only takes stable versions as
+          # "latest", so stable users are never offered it; 1.0.n stable is newer.
+          if [ "${{ inputs.prerelease }}" = "true" ]; then next="$next-test.${{ github.run_number }}"; fi
           echo "name=$next" >> "$GITHUB_OUTPUT"
           echo "code=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
           echo "last=$last" >> "$GITHUB_OUTPUT"
@@ -404,7 +412,7 @@ jobs:
 
   release:
     # wip: arm64 APK and unit tests only (APK as artifact for the Pixel).
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || inputs.prerelease
     needs: [build, smoke, tests]
     runs-on: ubuntu-latest
     permissions:
@@ -428,6 +436,11 @@ jobs:
           if [ -n "$last" ]; then range="$last..HEAD"; else range="HEAD~30..HEAD"; fi
           git log "$range" --no-merges --pretty='- %s' | grep -v -i 'skip ci' | head -60 > notes.md || true
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
+          if [ "${{ inputs.prerelease }}" = "true" ]; then
+            { echo "**Testversion (Vorab-Release), kann Fehler haben.** Wird in der App nicht automatisch angeboten."; echo; cat notes.md; } > n2.md && mv n2.md notes.md
+            gh release create "$tag" out/*.apk --target "$GITHUB_SHA" --title "Resona Android $tag (Testversion)" --notes-file notes.md --prerelease --latest=false
+            exit 0
+          fi
           gh release create "$tag" out/*.apk --target "$GITHUB_SHA" --title "Resona Android $tag" --notes-file notes.md
           # Resona Desktop packages of the newest desktop-v* release next to the APK (Round 19).
           desk=$(gh release list --limit 30 --json tagName --jq '[.[] | select(.tagName | startswith("desktop-v"))][0].tagName')
