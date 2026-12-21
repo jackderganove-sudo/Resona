@@ -72,6 +72,9 @@ val ResonaViceThemeFromIconKey = booleanKey("resonaViceThemeFromIcon")
 val ResonaGlassStyleKey = stringKey("resonaGlassStyle")
 
 enum class ResonaGlassStyle { FROSTED, LIQUID }
+
+// Resona: mini player tinted with a gradient of the cover's main colours (on by default).
+val ResonaMiniPlayerCoverColorsKey = booleanKey("resonaMiniPlayerCoverColors")
 val DisableAnimationsKey = booleanKey("disableAnimations")
 val ForceHighRefreshRateKey = booleanKey("forceHighRefreshRate")
 val WallpaperExtractionFailedKey = booleanKey("wallpaperExtractionFailed")

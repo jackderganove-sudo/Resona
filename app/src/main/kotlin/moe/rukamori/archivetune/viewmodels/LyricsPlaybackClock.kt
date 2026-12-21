@@ -37,10 +37,14 @@ internal class LyricsPlaybackClock {
         val source = sourcePositionMs.coerceAtLeast(0L)
         val previousTime = previousSampleNanos
         val advancing = isAdvancing && speed.isFinite() && speed > 0f
+        // Resona: a small step back of the reported position (audio clock jitter) is not a
+        // seek. Snapping back to it made word-synced lyrics flicker: a word that had just
+        // finished became active again for a frame (Emil 21.12.). Only a real jump resets.
+        val jitterBack = source < previousSourcePositionMs && previousSourcePositionMs - source <= SEEK_THRESHOLD_MS
         if (
             previousTime == Long.MIN_VALUE || sampleTimeNanos <= previousTime ||
             !advancing || !wasAdvancing || speed != previousSpeed ||
-            source < previousSourcePositionMs
+            (source < previousSourcePositionMs && !jitterBack)
         ) {
             positionMs = source.toDouble()
         } else {
@@ -49,9 +53,11 @@ internal class LyricsPlaybackClock {
             positionMs =
                 if (source != previousSourcePositionMs) {
                     val errorMs = source - projectedPosition
-                    if (abs(errorMs) > MAX_PHASE_ERROR_MS) {
+                    if (abs(errorMs) > SEEK_THRESHOLD_MS) {
                         source.toDouble()
                     } else {
+                        // Pull towards the reported position smoothly and never backwards,
+                        // so the lyrics never step back while the song keeps playing.
                         val correction = errorMs * (1.0 - exp(-elapsedMs / CORRECTION_TIME_MS))
                         (projectedPosition + correction).coerceAtLeast(positionMs)
                     }
@@ -70,7 +76,8 @@ internal class LyricsPlaybackClock {
 
     private companion object {
         const val NANOS_PER_MILLISECOND = 1_000_000.0
-        const val MAX_PHASE_ERROR_MS = 32.0
+        /** Larger differences are a seek or a stall and are followed at once (was 32 ms). */
+        const val SEEK_THRESHOLD_MS = 400L
         const val CORRECTION_TIME_MS = 60.0
     }
 }

@@ -118,9 +118,13 @@ private fun NewMiniPlayer(
             }
         }
     val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
-    val shouldUseArtworkBackground =
-        miniPlayerBackgroundStyle == MiniPlayerBackgroundStyle.GRADIENT ||
-            miniPlayerBackgroundStyle == MiniPlayerBackgroundStyle.GLOW
+    val miniPlayerCoverColors by rememberPreference(
+        moe.rukamori.archivetune.constants.ResonaMiniPlayerCoverColorsKey,
+        defaultValue = true,
+    )
+    // Resona: the mini player is always glass; with "cover colours" on, the cover's
+    // main colours are laid over it as a gradient.
+    val shouldUseArtworkBackground = miniPlayerCoverColors
 
     LaunchedEffect(
         mediaMetadata?.id,
@@ -241,6 +245,12 @@ private fun NewMiniPlayer(
                 shape = miniPlayerShape,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (shouldUseArtworkBackground && gradientColors.isNotEmpty()) {
+                MiniPlayerCoverColors(
+                    colors = gradientColors,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             NewMiniPlayerContent(
                 position = position,
                 duration = duration,
@@ -415,6 +425,38 @@ private fun MiniPlayerBackground(
             )
         }
     }
+}
+
+/**
+ * Resona: all main colours of the cover as a soft horizontal gradient over the
+ * mini player's glass, with a dark veil so the white text stays readable.
+ */
+@Composable
+private fun MiniPlayerCoverColors(
+    colors: List<Color>,
+    modifier: Modifier = Modifier,
+) {
+    // Always four stops (repeating when the cover has fewer colours), so the colour
+    // animations stay stable between songs.
+    val stops = List(4) { colors[it % colors.size] }
+    val animated =
+        stops.mapIndexed { index, color ->
+            androidx.compose.animation.animateColorAsState(
+                targetValue = color,
+                animationSpec = androidx.compose.animation.core.tween(600),
+                label = "miniPlayerCoverColor$index",
+            ).value
+        }
+    Box(
+        modifier =
+            modifier.drawWithCache {
+                val brush = Brush.horizontalGradient(animated)
+                onDrawBehind {
+                    drawRect(brush, alpha = 0.78f)
+                    drawRect(Color.Black.copy(alpha = 0.28f))
+                }
+            },
+    )
 }
 
 @Immutable
