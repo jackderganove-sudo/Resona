@@ -791,6 +791,9 @@ class MainActivity : ComponentActivity() {
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
             val enableAlbumArtDynamicTheme by rememberPreference(DynamicAlbumArtThemeKey, defaultValue = true)
+            // Resona: all main colours of the cover instead of one, for the whole app
+            // (switch "Cover-Farben" in Appearance, also drives the mini player, 21.12.).
+            val multiCoverColors by rememberPreference(moe.rukamori.archivetune.constants.ResonaMiniPlayerCoverColorsKey, defaultValue = true)
             val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
             val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
             val defaultDisableAnimations = remember(this@MainActivity) { applicationContext.isLowRamDevice() }
@@ -857,6 +860,13 @@ class MainActivity : ComponentActivity() {
                     dataStore[moe.rukamori.archivetune.constants.ResonaLastCoverColorKey]?.let { Color(it) },
                 )
             }
+            var albumArtColors by remember {
+                mutableStateOf(
+                    moe.rukamori.archivetune.resona.ResonaCoverColors.decode(
+                        dataStore[moe.rukamori.archivetune.constants.ResonaLastCoverColorsKey],
+                    ),
+                )
+            }
             var wallpaperThemeColor by rememberSaveable(stateSaver = NullableColorSaver) {
                 mutableStateOf<Color?>(null)
             }
@@ -869,16 +879,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(playerConnection, enableAlbumArtDynamicTheme) {
+            LaunchedEffect(playerConnection, enableAlbumArtDynamicTheme, multiCoverColors) {
                 val playerConnection = playerConnection
                 if (!enableAlbumArtDynamicTheme) {
                     albumArtThemeColor = null
+                    albumArtColors = emptyList()
                     return@LaunchedEffect
                 }
                 // Not bound yet: keep the remembered cover colour until the service is there.
                 if (playerConnection == null) return@LaunchedEffect
                 playerConnection.service.currentMediaMetadata.collectLatest { song ->
                     if (song != null) {
+                        var extractedColors: List<Color>? = null
                         val extractedColor =
                             withContext(Dispatchers.Default) {
                                 try {
@@ -890,7 +902,13 @@ class MainActivity : ComponentActivity() {
                                                 .allowHardware(false)
                                                 .build(),
                                         )
-                                    result.image?.toBitmap()?.extractThemeColor()
+                                    val bitmap = result.image?.toBitmap()
+                                    if (bitmap != null && multiCoverColors) {
+                                        extractedColors =
+                                            moe.rukamori.archivetune.resona.ResonaCoverColors
+                                                .extract(bitmap, DefaultThemeColor.toArgb())
+                                    }
+                                    bitmap?.extractThemeColor()
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
@@ -899,8 +917,12 @@ class MainActivity : ComponentActivity() {
                             }
                         if (extractedColor != null) {
                             albumArtThemeColor = extractedColor
+                            val colors = extractedColors.orEmpty()
+                            albumArtColors = colors
                             dataStore.edit {
                                 it[moe.rukamori.archivetune.constants.ResonaLastCoverColorKey] = extractedColor.toArgb()
+                                it[moe.rukamori.archivetune.constants.ResonaLastCoverColorsKey] =
+                                    moe.rukamori.archivetune.resona.ResonaCoverColors.encode(colors)
                             }
                         }
                     }
@@ -942,8 +964,19 @@ class MainActivity : ComponentActivity() {
             val useSystemDynamicColor =
                 activeAlbumArtColor == null && enableDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val resolvedThemeColor = activeAlbumArtColor ?: activeWallpaperColor ?: customThemeColor
+            // Resona: with "All cover colours" every main colour of the cover joins the theme.
+            val activeAlbumArtColors =
+                if (activeAlbumArtColor != null && multiCoverColors && !viceTheme) albumArtColors else emptyList()
+            val albumArtSeedPalette =
+                remember(activeAlbumArtColor, activeAlbumArtColors) {
+                    activeAlbumArtColor?.let {
+                        moe.rukamori.archivetune.resona.ResonaCoverColors.seedPalette(it, activeAlbumArtColors)
+                    }
+                }
             val resolvedSeedPalette =
-                if (activeAlbumArtColor == null && activeWallpaperColor == null && !useSystemDynamicColor) {
+                if (albumArtSeedPalette != null) {
+                    albumArtSeedPalette
+                } else if (activeAlbumArtColor == null && activeWallpaperColor == null && !useSystemDynamicColor) {
                     customThemeSeedPalette
                 } else {
                     null
@@ -955,6 +988,9 @@ class MainActivity : ComponentActivity() {
                     glassStyle == moe.rukamori.archivetune.constants.ResonaGlassStyle.LIQUID
                 moe.rukamori.archivetune.resona.ResonaGlass.coverColor =
                     if (viceTheme) moe.rukamori.archivetune.resona.ViceTheme.Pink else resolvedThemeColor.takeUnless { it == DefaultThemeColor }
+                // Only when the cover really has several hues (else the extractor's filler colours would show).
+                moe.rukamori.archivetune.resona.ResonaGlass.coverColors =
+                    if (albumArtSeedPalette != null) activeAlbumArtColors else emptyList()
             }
             ArchiveTuneTheme(
                 darkTheme = useDarkTheme || viceTheme,

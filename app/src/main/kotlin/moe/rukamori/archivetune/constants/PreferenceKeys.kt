@@ -59,6 +59,8 @@ val DynamicThemeKey = booleanKey("dynamicTheme")
 val DynamicAlbumArtThemeKey = booleanKey("dynamicAlbumArtTheme")
 /** Resona: last cover theme colour (ARGB), so the theme is there from the first frame. */
 val ResonaLastCoverColorKey = intPreferencesKey("resonaLastCoverColor")
+/** Resona: last cover's main colours (ARGB, comma separated), restored at startup. */
+val ResonaLastCoverColorsKey = stringPreferencesKey("resonaLastCoverColors")
 val CustomThemeColorKey = stringKey("customThemeColor")
 val RandomThemeOnStartupKey = booleanKey("randomThemeOnStartup")
 val DarkModeKey = stringKey("darkMode")
@@ -73,7 +75,9 @@ val ResonaGlassStyleKey = stringKey("resonaGlassStyle")
 
 enum class ResonaGlassStyle { FROSTED, LIQUID }
 
-// Resona: mini player tinted with a gradient of the cover's main colours (on by default).
+// Resona: the cover's main colours for the whole app (theme, glass bars) and as a gradient
+// in the mini player, not only one colour (on by default). Key name kept from the first,
+// mini-player-only version.
 val ResonaMiniPlayerCoverColorsKey = booleanKey("resonaMiniPlayerCoverColors")
 val DisableAnimationsKey = booleanKey("disableAnimations")
 val ForceHighRefreshRateKey = booleanKey("forceHighRefreshRate")

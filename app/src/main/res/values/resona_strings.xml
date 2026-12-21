@@ -390,6 +390,6 @@
     <string name="resona_volume_boost_value" translatable="false">+%1$d dB</string>
     <string name="resona_volume_boost_desc">Makes Resona louder than the maximum system volume. The system limiter keeps loud passages from distorting; at high levels the music sounds more compressed.</string>
     <string name="resona_mix_glow_label">Mixing</string>
-    <string name="resona_mini_player_cover_colors">Mini player in cover colours</string>
-    <string name="resona_mini_player_cover_colors_desc">Gradient of the main colours of the current cover behind the mini player</string>
+    <string name="resona_mini_player_cover_colors">All cover colours</string>
+    <string name="resona_mini_player_cover_colors_desc">The whole app (colours, glass bars) and the mini player use all main colours of the current cover as a gradient, like the big player. Off: only one colour.</string>
 </resources>
