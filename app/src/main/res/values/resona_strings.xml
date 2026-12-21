@@ -392,4 +392,24 @@
     <string name="resona_mix_glow_label">Mixing</string>
     <string name="resona_mini_player_cover_colors">All cover colours</string>
     <string name="resona_mini_player_cover_colors_desc">The whole app (colours, glass bars) and the mini player use all main colours of the current cover as a gradient, like the big player. Off: only one colour.</string>
+
+    <!-- Bugtest 19.12.: formerly hardcoded English texts -->
+    <string name="resona_lyrics_anim_tuning">Animation tuning</string>
+    <string name="resona_lyrics_line_bounce">Line bounce effect</string>
+    <string name="resona_lyrics_line_bounce_desc">Enable bounce animation for line-synced (LRC) lyrics</string>
+    <string name="resona_lyrics_bounce_amp">Bounce amplitude</string>
+    <string name="resona_lyrics_bounce_amp_desc">Adjust the bounce effect when a word is sung (%1$d%%)</string>
+    <string name="resona_lyrics_glow">Glow intensity</string>
+    <string name="resona_lyrics_glow_desc">Adjust the glow brightness of the sung word (%1$d%%)</string>
+    <string name="resona_lyrics_fill">Fill transition smoothness</string>
+    <string name="resona_lyrics_fill_desc">Adjust the gradient edge width of the liquid fill effect (%1$d dp)</string>
+    <string name="resona_edit_title">Edit %1$s</string>
+    <string name="resona_no_internet">No internet connection</string>
+    <string name="resona_back_online">Back online</string>
+    <string name="resona_copied_title">Title copied</string>
+    <string name="resona_copied_artist">Artist copied</string>
+    <string name="resona_redownloading">Re-downloading %1$d offline songs…</string>
+    <string name="resona_queue_cached_songs">Cached songs</string>
+    <string name="resona_queue_selection">Selection</string>
+    <string name="resona_queue_mix_from_playlist">Mix from playlist</string>
 </resources>

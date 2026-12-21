@@ -80,13 +80,13 @@ fun rememberPlayerTitleActions(
                 clipboardManager.setPrimaryClip(
                     ClipData.newPlainText("Copied Title", mediaMetadata.title)
                 )
-                Toast.makeText(context, "Copied Title", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(moe.rukamori.archivetune.R.string.resona_copied_title), Toast.LENGTH_SHORT).show()
             },
             onCopyArtists = {
                 clipboardManager.setPrimaryClip(
                     ClipData.newPlainText("Copied Artist", artistLine)
                 )
-                Toast.makeText(context, "Copied Artist", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(moe.rukamori.archivetune.R.string.resona_copied_artist), Toast.LENGTH_SHORT).show()
             },
         )
     }

@@ -226,7 +226,7 @@ class StorageLocationRepository
 
         private fun measureUsage(): StorageUsage =
             StorageUsage(
-                downloadsBytes = downloadCache.measuredSize(StorageFolderKind.DOWNLOADS),
+                downloadsBytes = measuredDownloadsBytes(),
                 songCacheBytes = playerCache.measuredSize(StorageFolderKind.SONG_CACHE),
                 imageCacheBytes =
                     runCatching { context.imageLoader.diskCache?.size }
@@ -234,6 +234,22 @@ class StorageLocationRepository
                         ?: cacheDirectory(context, StorageFolderKind.IMAGE_CACHE).directorySizeBytes(),
                 canvasCacheBytes = cacheDirectory(context, StorageFolderKind.CANVAS_CACHE).directorySizeBytes(),
             )
+
+        /**
+         * Resona (Pixel test 19.12.2026): the download cache's index/folder could read 0 B while
+         * the Downloads page listed 274 songs / 817 MB. The Downloads page sums the completed
+         * downloads' bytes, so take the largest of the three measurements.
+         */
+        private fun measuredDownloadsBytes(): Long {
+            val fromCache = downloadCache.measuredSize(StorageFolderKind.DOWNLOADS)
+            val fromIndex =
+                runCatching {
+                    downloadUtil.downloads.value.values
+                        .filter { it.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED }
+                        .sumOf { it.bytesDownloaded.coerceAtLeast(0L) }
+                }.getOrDefault(0L)
+            return maxOf(fromCache, fromIndex)
+        }
 
         private fun Cache.measuredSize(kind: StorageFolderKind): Long {
             val cacheSpace = runCatching { cacheSpace }.getOrDefault(0L)

@@ -152,6 +152,7 @@ fun PlayerMenu(
         }
     val activityResultLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val playingMetadata by playerConnection.mediaMetadata.collectAsState()
     val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
     var dropSeconds by remember(mediaMetadata.id) { mutableStateOf<Double?>(null) }
     androidx.compose.runtime.LaunchedEffect(mediaMetadata.id) {
@@ -539,7 +540,13 @@ fun PlayerMenu(
                 style = MenuArtworkStyle.Song,
                 thumbnails = playerThumbnails,
                 placeholderIcon = R.drawable.music_note,
-                overline = stringResource(R.string.now_playing),
+                // Resona: a queue song's menu only says "Now playing" for the song that plays.
+                overline =
+                    if (isQueueTrigger != true || playingMetadata?.id == mediaMetadata.id) {
+                        stringResource(R.string.now_playing)
+                    } else {
+                        stringResource(R.string.queue)
+                    },
                 subtitle = nowPlayingSubtitle,
                 meta = mediaMetadata.album?.title,
             )

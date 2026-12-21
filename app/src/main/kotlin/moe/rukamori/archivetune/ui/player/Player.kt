@@ -287,10 +287,16 @@ fun BottomSheetPlayer(
             playerDesignStyle == PlayerDesignStyle.V9 ||
             playerDesignStyle == PlayerDesignStyle.V10 ||
             playerDesignStyle == PlayerDesignStyle.V11
-    // Resona: the player background is always the colour gradient (all designs).
+    // Resona: the player background follows Resona's picker (App.kt maps it onto
+    // PlayerBackgroundStyleKey): ArchiveTune's animated glow, or else the colour gradient.
     @Suppress("UNUSED_VARIABLE")
-    val ignoredStoredBackground = storedPlayerBackground to playerUsesFixedBackground
-    val playerBackground = PlayerBackgroundStyle.GRADIENT
+    val ignoredFixedBackground = playerUsesFixedBackground
+    val playerBackground =
+        if (storedPlayerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
+            PlayerBackgroundStyle.GLOW_ANIMATED
+        } else {
+            PlayerBackgroundStyle.GRADIENT
+        }
 
     // Custom background preferences (image + effects)
     val (playerCustomImageUri) = rememberPreference(PlayerCustomImageUriKey, "")
@@ -1041,7 +1047,18 @@ fun BottomSheetPlayer(
                         if (!state.isCollapsed) {
                             expandedPlayerHeldFocus = focusState.hasFocus
                         }
-                    }.then(if (isTvDevice) Modifier.focusGroup() else Modifier.focusable())
+                    }.then(
+                        when {
+                            isTvDevice -> Modifier.focusGroup()
+                            // Only while the player opens: focusable() gives this node accessibility
+                            // semantics, and it sits before BottomSheet's offset, so its bounds are the
+                            // whole screen even when the sheet is collapsed or hidden. TalkBack then
+                            // treated everything behind it (pages, top bar) as covered and skipped it.
+                            // The key handling below only acts on the open player anyway.
+                            state.isExpandedOrExpanding -> Modifier.focusable()
+                            else -> Modifier
+                        },
+                    )
                     .onKeyEvent { keyEvent ->
                         if (keyEvent.type != KeyEventType.KeyDown || state.isCollapsed) return@onKeyEvent false
                         val isDirectionalKey =
@@ -2509,7 +2526,7 @@ private fun LittlePlayerContent(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.expand_more),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.player_collapse),
                     tint = textColor.copy(alpha = 0.8f),
                     modifier =
                         Modifier
@@ -2525,7 +2542,7 @@ private fun LittlePlayerContent(
 
                 Icon(
                     painter = painterResource(if (liked) R.drawable.favorite else R.drawable.favorite_border),
-                    contentDescription = null,
+                    contentDescription = stringResource(if (liked) R.string.action_remove_like else R.string.action_like),
                     tint =
                         if (liked) {
                             MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
@@ -2546,7 +2563,7 @@ private fun LittlePlayerContent(
 
                 Icon(
                     painter = painterResource(R.drawable.queue_music),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.queue),
                     tint = textColor.copy(alpha = 0.78f),
                     modifier =
                         Modifier
@@ -2562,7 +2579,7 @@ private fun LittlePlayerContent(
 
                 Icon(
                     painter = painterResource(R.drawable.more_vert),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.more_options),
                     tint = textColor.copy(alpha = 0.78f),
                     modifier =
                         Modifier

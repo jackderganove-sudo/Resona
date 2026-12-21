@@ -86,6 +86,7 @@ fun SelectionSongMenu(
     onRemoveFromCache: ((List<Song>) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val selectionTitle = androidx.compose.ui.res.stringResource(R.string.resona_queue_selection)
     val database = LocalDatabase.current
     val downloadUtil = LocalDownloadUtil.current
     val coroutineScope = rememberCoroutineScope()
@@ -256,7 +257,7 @@ fun SelectionSongMenu(
                                     onDismiss()
                                     playerConnection.playQueue(
                                         ListQueue(
-                                            title = "Selection",
+                                            title = selectionTitle,
                                             items = songSelection.map { it.toMediaItem() },
                                         ),
                                     )
@@ -277,7 +278,7 @@ fun SelectionSongMenu(
                                     onDismiss()
                                     playerConnection.playQueue(
                                         ListQueue(
-                                            title = "Selection",
+                                            title = selectionTitle,
                                             items = songSelection.shuffled().map { it.toMediaItem() },
                                         ),
                                     )
@@ -647,6 +648,7 @@ fun SelectionMediaMetadataMenu(
     onRemoveFromHistory: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val selectionTitle = androidx.compose.ui.res.stringResource(R.string.resona_queue_selection)
     val database = LocalDatabase.current
     val downloadUtil = LocalDownloadUtil.current
     val coroutineScope = rememberCoroutineScope()
@@ -805,7 +807,7 @@ fun SelectionMediaMetadataMenu(
                                     onDismiss()
                                     playerConnection.playQueue(
                                         ListQueue(
-                                            title = "Selection",
+                                            title = selectionTitle,
                                             items = songSelection.map { it.toMediaItem() },
                                         ),
                                     )
@@ -826,7 +828,7 @@ fun SelectionMediaMetadataMenu(
                                     onDismiss()
                                     playerConnection.playQueue(
                                         ListQueue(
-                                            title = "Selection",
+                                            title = selectionTitle,
                                             items = songSelection.shuffled().map { it.toMediaItem() },
                                         ),
                                     )

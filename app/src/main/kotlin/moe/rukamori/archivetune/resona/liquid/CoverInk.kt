@@ -77,11 +77,20 @@ fun ResonaCoverInkOverlay(
     LaunchedEffect(generation) {
         if (holder.oldUrl == null) return@LaunchedEffect
         progress.snapTo(0f)
-        // Wait (up to 1.2 s) until the new cover is loaded, so the blots never open onto
+        // Wait (up to 0.65 s; Pixel test 4: 1.2 s left the old cover too long) until the new cover is loaded, so the blots never open onto
         // an empty box (Pixel test 2).
-        withTimeoutOrNull(CoverInk.LOAD_TIMEOUT_MS) {
-            snapshotFlow { holder.url == holder.oldUrl || (holder.loadedUrl != null && holder.loadedUrl == holder.url) }
-                .first { it }
+        // The mini player's URL arrives a frame after the song id (Pixel test 4: blots
+        // opened onto an empty circle), so wait for a URL that differs from the old one.
+        val ready =
+            withTimeoutOrNull(CoverInk.LOAD_TIMEOUT_MS) {
+                snapshotFlow { holder.url != holder.oldUrl && holder.loadedUrl != null && holder.loadedUrl == holder.url }
+                    .first { it }
+            }
+        if (ready == null && holder.url == holder.oldUrl) {
+            // Same cover on the next song: nothing to reveal.
+            holder.oldUrl = null
+            progress.snapTo(1f)
+            return@LaunchedEffect
         }
         delay(CoverInk.HOLD_MS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -144,9 +153,9 @@ private class CoverInkHolder(
 private object CoverInk {
     const val DURATION_MS = 950
     /** Time for the new cover to load before the blots open. */
-    const val HOLD_MS = 90L
+    const val HOLD_MS = 40L
     const val FALLBACK_DURATION_MS = 320
-    const val LOAD_TIMEOUT_MS = 1200L
+    const val LOAD_TIMEOUT_MS = 650L
 
     const val AGSL = """
 uniform shader content;

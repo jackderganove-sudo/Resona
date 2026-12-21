@@ -93,6 +93,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.Morph
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.LocalAnimationsDisabled
@@ -443,10 +445,12 @@ internal fun <T> LibraryFilterGroup(
                         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     }
                 }
+                // Resona: long German labels ("Heruntergeladen") shrink a little before "…".
                 Text(
                     text = label(option),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = androidx.compose.material3.LocalTextStyle.current.fontSize.takeIf { it.isSpecified } ?: 14.sp),
                 )
             }
         }
@@ -506,6 +510,7 @@ internal fun LibrarySortButton(
                         text = label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = androidx.compose.material3.LocalTextStyle.current.fontSize.takeIf { it.isSpecified } ?: 14.sp),
                     )
                 }
             },
