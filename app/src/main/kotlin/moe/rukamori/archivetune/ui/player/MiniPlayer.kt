@@ -428,7 +428,7 @@ private fun MiniPlayerBackground(
 }
 
 /**
- * Resona: all main colours of the cover as a soft horizontal gradient over the
+ * Resona: the cover's two main colours as a soft horizontal gradient over the
  * mini player's glass, with a dark veil so the white text stays readable.
  */
 @Composable
@@ -436,9 +436,9 @@ private fun MiniPlayerCoverColors(
     colors: List<Color>,
     modifier: Modifier = Modifier,
 ) {
-    // Always four stops (repeating when the cover has fewer colours), so the colour
+    // The cover's two main colours (Emil 21.12.); always two stops, so the colour
     // animations stay stable between songs.
-    val stops = List(4) { colors[it % colors.size] }
+    val stops = List(2) { colors[it % colors.size] }
     val animated =
         stops.mapIndexed { index, color ->
             androidx.compose.animation.animateColorAsState(

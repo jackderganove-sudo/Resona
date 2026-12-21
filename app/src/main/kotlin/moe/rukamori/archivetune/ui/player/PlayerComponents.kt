@@ -4101,6 +4101,9 @@ fun PlayerBackground(
     // stops moving (and the bass pulse stops measuring) behind it.
     covered: Boolean = false,
 ) {
+    // Resona (Emil 21.12.): the full player shows at most the cover's three main colours.
+    @Suppress("NAME_SHADOWING")
+    val gradientColors = gradientColors.take(3)
     val effectiveBlurRadius = blurRadius.coerceIn(0f, PlayerBackgroundMaxBlurRadius)
     val shouldApplyBlur = !disableBlur && effectiveBlurRadius > 0f
 
