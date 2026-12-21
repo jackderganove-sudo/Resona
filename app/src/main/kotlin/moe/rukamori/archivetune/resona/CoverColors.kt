@@ -27,8 +27,8 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * "All cover colours" (Emil, 21.12.): with the switch on, the app takes every
- * main colour of the playing cover, not only one. The colours come from the
+ * "All cover colours" (Emil, 21.12.): with the switch on, the app takes the two
+ * main colours of the playing cover, not only one. The colours come from the
  * same extractor as the big player's gradient (PlayerColorExtractor), so the
  * app, the mini player and the player show the same set.
  *
@@ -37,11 +37,11 @@ import kotlin.math.min
  * - Glass bars (top bars, nav bar, mini player, sheets): a soft gradient wash
  *   over all colours ([ResonaCoverWash]).
  * - Mini player: its own gradient (MiniPlayerCoverColors), same switch
- *   (ResonaMiniPlayerCoverColorsKey).
+ *   (ResonaMiniPlayerCoverColorsKey), also two colours. The big player keeps up to three.
  */
 object ResonaCoverColors {
-    /** Max colours used for the gradients (the big player also shows about four). */
-    const val MAX_COLORS = 4
+    /** Emil 21.12.: the app takes the cover's two main colours (calmer, better readable). */
+    const val MAX_COLORS = 2
 
     /** Opacity of the colour wash on glass surfaces. */
     const val WASH_OPACITY = 0.24f

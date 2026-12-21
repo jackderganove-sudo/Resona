@@ -862,8 +862,8 @@
     <string name="resona_volume_boost">Lautstärke-Booster</string>
     <string name="resona_volume_boost_desc">Macht Resona lauter als die maximale Systemlautstärke. Der System-Begrenzer verhindert, dass laute Stellen verzerren; bei hohen Stufen klingt die Musik stärker komprimiert.</string>
     <string name="resona_mix_glow_label">Mixing</string>
-    <string name="resona_mini_player_cover_colors">Alle Cover-Farben</string>
-    <string name="resona_mini_player_cover_colors_desc">Die ganze App (Farben, Glas-Leisten) und der Mini-Player nutzen alle Hauptfarben des aktuellen Covers als Verlauf, wie der große Player. Aus: nur eine Farbe.</string>
+    <string name="resona_mini_player_cover_colors">Cover-Farben</string>
+    <string name="resona_mini_player_cover_colors_desc">Die ganze App (Farben, Glas-Leisten) und der Mini-Player nutzen die zwei Hauptfarben des aktuellen Covers als Verlauf. Aus: nur eine Farbe.</string>
 
     <!-- Bugtest 19.12.: formerly hardcoded English texts -->
     <string name="resona_lyrics_anim_tuning">Animation feinjustieren</string>

@@ -438,7 +438,9 @@ private fun MiniPlayerCoverColors(
 ) {
     // Always four stops (repeating when the cover has fewer colours), so the colour
     // animations stay stable between songs.
-    val stops = List(4) { colors[it % colors.size] }
+    // Emil 21.12.: only the two main colours in the mini player (big player up to three).
+    val main = colors.take(2)
+    val stops = List(4) { main[(it * main.size / 4).coerceAtMost(main.size - 1)] }
     val animated =
         stops.mapIndexed { index, color ->
             androidx.compose.animation.animateColorAsState(
