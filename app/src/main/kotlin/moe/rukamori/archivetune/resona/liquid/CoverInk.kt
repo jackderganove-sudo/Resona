@@ -216,25 +216,26 @@ float rnd(float n) {
 half4 main(float2 coord) {
     half4 old = content.eval(coord);
     float2 uv = coord / max(size, float2(1.0));
-    // Distance to the nearest blot centre, measured in that blot's own radius.
+    // Distance to the nearest blot centre, in that blot's own (wobbly) radius.
     float d = 100.0;
     for (int i = 0; i < 7; i++) {
         float fi = float(i);
         float2 c = float2(rnd(fi * 3.1 + 1.0), rnd(fi * 5.7 + 2.0));
         float r = 0.16 + 0.14 * rnd(fi * 7.3 + 3.0);
-        d = min(d, length(uv - c) / r);
+        float2 v = uv - c;
+        float a = atan(v.y, v.x);
+        // Round blots with an organic edge (test 9: shared sine wobble made diagonal streaks).
+        float w = 1.0 + 0.14 * sin(a * 5.0 + fi * 1.7 + seed) + 0.07 * sin(a * 9.0 - fi * 2.3 + seed);
+        d = min(d, length(v) / (r * w));
     }
-    // Wobbly, organic edge.
-    float wobble = 0.22 * sin(uv.x * 23.0 + seed) * sin(uv.y * 19.0 - seed * 0.7)
-        + 0.12 * sin((uv.x + uv.y) * 41.0 + seed * 1.3);
-    float e = d + wobble;
-    float radius = progress * 4.2;
-    // 0 inside the grown blots (new cover shows), 1 where the old cover remains.
-    float keep = smoothstep(radius - 0.12, radius + 0.12, e);
-    keep *= 1.0 - smoothstep(0.82, 1.0, progress);
-    // Soft ink rim just outside each blot.
-    float ink = 1.0 - smoothstep(radius, radius + 0.7, e);
-    half3 rgb = old.rgb * half(1.0 - 0.45 * ink * step(0.001, progress));
+    // Starts below zero, so nothing opens before the blots grow (test 9: early specks).
+    float radius = progress * 4.0 - 0.05;
+    // Narrow edge: no grey see-through seam or double exposure (test 9).
+    float keep = smoothstep(radius, radius + 0.07, d);
+    keep *= 1.0 - smoothstep(0.86, 1.0, progress);
+    // Slight ink shade on the still opaque old cover just outside each blot.
+    float ink = 1.0 - smoothstep(radius + 0.07, radius + 0.45, d);
+    half3 rgb = old.rgb * half(1.0 - 0.22 * ink * step(0.001, progress));
     return half4(rgb * half(keep), old.a * half(keep));
 }
 """
