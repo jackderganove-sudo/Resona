@@ -34,7 +34,7 @@ import kotlin.random.Random
  * Cover change "ink" transition (look after DrizL Music, own implementation).
  * Put it as the last child of a (clipped) cover box: when [key] (the playing
  * song) changes, the previous cover image is drawn on top and dissolves in
- * organic ink blots that grow from left to right; the blots darken first and
+ * organic ink blots that grow from random spots; the blots darken first and
  * then open onto the new cover underneath.
  *
  * The old cover is drawn again from its URL (Coil's memory cache), not frozen
@@ -121,7 +121,15 @@ fun ResonaCoverInkOverlay(
         currentAlpha.animateTo(0f, tween(CoverInk.AFTER_FADE_MS))
     }
 
-    val shader = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(CoverInk.AGSL) else null }
+    val shader =
+        remember {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // A shader that fails to compile falls back to the plain fade instead of crashing.
+                runCatching { RuntimeShader(CoverInk.AGSL) }.getOrNull()
+            } else {
+                null
+            }
+        }
     val oldUrl = holder.oldUrl
     val currentUrl = holder.url
     // Both images stay composed by URL: the current one invisibly, so it is already loaded
@@ -192,52 +200,41 @@ private object CoverInk {
     const val AFTER_HOLD_MS = 450L
     const val AFTER_FADE_MS = 220
 
+    // Ink blots: a few round blots at random spots grow with wobbly edges until they
+    // cover the whole cover. No lattice noise (Pixel test 8: value noise showed hard
+    // vertical edges on the device GPU).
     const val AGSL = """
 uniform shader content;
 uniform float2 size;
 uniform float progress;
 uniform float seed;
 
-float hash(float2 p) {
-    p = fract(p * float2(123.34, 456.21) + seed);
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float noise(float2 p) {
-    float2 i = floor(p);
-    float2 f = fract(p);
-    float2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + float2(1.0, 0.0));
-    float c = hash(i + float2(0.0, 1.0));
-    float d = hash(i + float2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-float fbm(float2 p) {
-    float v = 0.0;
-    float amp = 0.5;
-    for (int i = 0; i < 4; i++) {
-        v += amp * noise(p);
-        p *= 2.03;
-        amp *= 0.5;
-    }
-    return v;
+float rnd(float n) {
+    return fract(sin(n * 12.9898 + seed * 78.233) * 43758.5453);
 }
 
 half4 main(float2 coord) {
     half4 old = content.eval(coord);
-    float2 uv = coord / max(size.x, 1.0);
-    // Blot field: noise plus a left-to-right sweep, so the blots travel across the cover.
-    float field = fbm(uv * 3.2) * 0.62 + (coord.x / max(size.x, 1.0)) * 0.38;
-    float front = progress * 1.32 - 0.08;
-    // 0 inside the opened holes (new cover shows), 1 where the old cover remains.
-    float keep = smoothstep(front - 0.20, front - 0.08, field);
-    // Soft ink just behind the front, before the hole opens (Pixel test 8: the old
-    // 0.88 darkening read as black shadows with hard edges).
-    float ink = 1.0 - smoothstep(front - 0.10, front + 0.06, field);
-    half3 rgb = old.rgb * half(1.0 - 0.45 * ink);
+    float2 uv = coord / max(size, float2(1.0));
+    // Distance to the nearest blot centre, measured in that blot's own radius.
+    float d = 100.0;
+    for (int i = 0; i < 7; i++) {
+        float fi = float(i);
+        float2 c = float2(rnd(fi * 3.1 + 1.0), rnd(fi * 5.7 + 2.0));
+        float r = 0.16 + 0.14 * rnd(fi * 7.3 + 3.0);
+        d = min(d, length(uv - c) / r);
+    }
+    // Wobbly, organic edge.
+    float wobble = 0.22 * sin(uv.x * 23.0 + seed) * sin(uv.y * 19.0 - seed * 0.7)
+        + 0.12 * sin((uv.x + uv.y) * 41.0 + seed * 1.3);
+    float e = d + wobble;
+    float radius = progress * 4.2;
+    // 0 inside the grown blots (new cover shows), 1 where the old cover remains.
+    float keep = smoothstep(radius - 0.12, radius + 0.12, e);
+    keep *= 1.0 - smoothstep(0.82, 1.0, progress);
+    // Soft ink rim just outside each blot.
+    float ink = 1.0 - smoothstep(radius, radius + 0.7, e);
+    half3 rgb = old.rgb * half(1.0 - 0.45 * ink * step(0.001, progress));
     return half4(rgb * half(keep), old.a * half(keep));
 }
 """
