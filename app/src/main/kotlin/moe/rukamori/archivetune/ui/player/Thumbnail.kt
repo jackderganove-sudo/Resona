@@ -558,11 +558,24 @@ fun Thumbnail(
                                 .size(artworkSize)
                                 .clip(RoundedCornerShape(thumbnailCornerRadius.dp)),
                     ) {
+                        // Keyed on the player's own current item: the pager's page keys change
+                        // with the player index before mediaMetadata follows, so keying on the
+                        // metadata let the jumping pager show through for a few frames (Pixel test 6).
+                        val playerCurrentItem =
+                            remember(currentIndex, timeline, currentMediaItem?.mediaId) {
+                                runCatching { playerConnection.player.getMediaItemAt(currentIndex) }.getOrNull()
+                            }
+                        val inkItem =
+                            if (playerCurrentItem == null || playerCurrentItem.mediaId == currentMediaItem?.mediaId) {
+                                currentMediaItem
+                            } else {
+                                playerCurrentItem
+                            }
                         moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(
-                            key = currentMediaItem?.mediaId,
+                            key = inkItem?.mediaId,
                             imageUrl =
-                                currentMediaItem?.metadata?.thumbnailUrl?.highRes()
-                                    ?: currentMediaItem?.mediaMetadata?.artworkUri?.toString(),
+                                inkItem?.metadata?.thumbnailUrl?.highRes()
+                                    ?: inkItem?.mediaMetadata?.artworkUri?.toString(),
                             contentScale = if (cropThumbnailToSquare) ContentScale.Crop else ContentScale.Fit,
                         )
                     }

@@ -54,6 +54,10 @@ fun ResonaCoverInkOverlay(
     val animationsDisabled = LocalAnimationsDisabled.current
     val holder = remember { CoverInkHolder(key, imageUrl) }
     val progress = remember { Animatable(1f) }
+    // The new cover is drawn by the overlay itself during the change and a little after
+    // it, so a pager that is still jumping/scrolling underneath never shows through
+    // (Pixel test 6: blank frames and blots opening onto an empty area in the big player).
+    val currentAlpha = remember { Animatable(0f) }
     // Bumped on every song change so the effect below restarts.
     var generation by remember { mutableStateOf(0) }
 
@@ -77,6 +81,7 @@ fun ResonaCoverInkOverlay(
     LaunchedEffect(generation) {
         if (holder.oldUrl == null) return@LaunchedEffect
         progress.snapTo(0f)
+        currentAlpha.snapTo(1f)
         // Wait (up to 0.65 s; Pixel test 4: 1.2 s left the old cover too long) until the new cover is loaded, so the blots never open onto
         // an empty box (Pixel test 2).
         // The mini player's URL arrives a frame after the song id (Pixel test 4: blots
@@ -90,6 +95,7 @@ fun ResonaCoverInkOverlay(
             // Same cover on the next song: nothing to reveal.
             holder.oldUrl = null
             progress.snapTo(1f)
+            currentAlpha.snapTo(0f)
             return@LaunchedEffect
         }
         delay(CoverInk.HOLD_MS)
@@ -99,6 +105,8 @@ fun ResonaCoverInkOverlay(
             progress.animateTo(1f, tween(CoverInk.FALLBACK_DURATION_MS))
         }
         holder.oldUrl = null
+        delay(CoverInk.AFTER_HOLD_MS)
+        currentAlpha.animateTo(0f, tween(CoverInk.AFTER_FADE_MS))
     }
 
     val shader = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(CoverInk.AGSL) else null }
@@ -106,7 +114,8 @@ fun ResonaCoverInkOverlay(
     val currentUrl = holder.url
     // Both images stay composed by URL: the current one invisibly, so it is already loaded
     // when it becomes the old cover on the next change, and its load tells when to start.
-    for (url in listOfNotNull(oldUrl, currentUrl.takeIf { it != oldUrl })) {
+    // The new cover first, the old cover with the blots on top of it.
+    for (url in listOfNotNull(currentUrl.takeIf { it != oldUrl }, oldUrl)) {
         androidx.compose.runtime.key(url) {
             val isOld = url == oldUrl
             AsyncImage(
@@ -119,7 +128,7 @@ fun ResonaCoverInkOverlay(
                         .fillMaxSize()
                         .graphicsLayer {
                             if (!isOld) {
-                                alpha = 0f
+                                alpha = currentAlpha.value
                                 renderEffect = null
                                 return@graphicsLayer
                             }
@@ -156,6 +165,9 @@ private object CoverInk {
     const val HOLD_MS = 40L
     const val FALLBACK_DURATION_MS = 320
     const val LOAD_TIMEOUT_MS = 650L
+    /** How long the overlay keeps showing the new cover after the blots, then fades out. */
+    const val AFTER_HOLD_MS = 450L
+    const val AFTER_FADE_MS = 220
 
     const val AGSL = """
 uniform shader content;
