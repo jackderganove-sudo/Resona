@@ -244,6 +244,7 @@ fun LibraryArtistsScreen(
                         onSelect = { option -> filter = option },
                     )
                     Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -266,7 +267,6 @@ fun LibraryArtistsScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                         LibraryViewModeToggle(
                             isGrid = isGridView,
                             onGridChange = { grid -> viewType = if (grid) LibraryViewType.GRID else LibraryViewType.LIST },

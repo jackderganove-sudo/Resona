@@ -106,6 +106,7 @@ fun CachePlaylistScreen(
     val playerConnection = LocalPlayerConnection.current ?: return
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val cachedSongsTitle = androidx.compose.ui.res.stringResource(R.string.resona_queue_cached_songs)
 
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -270,7 +271,7 @@ fun CachePlaylistScreen(
                             onShuffle = {
                                 playerConnection.playQueue(
                                     ListQueue(
-                                        title = "Cache Songs",
+                                        title = cachedSongsTitle,
                                         items = filteredSongs.shuffled().map { it.item.toMediaItem() },
                                     ),
                                 )
@@ -278,7 +279,7 @@ fun CachePlaylistScreen(
                             onPlay = {
                                 playerConnection.playQueue(
                                     ListQueue(
-                                        title = "Cache Songs",
+                                        title = cachedSongsTitle,
                                         items = filteredSongs.map { it.item.toMediaItem() },
                                     ),
                                 )
@@ -351,7 +352,7 @@ fun CachePlaylistScreen(
                                             } else {
                                                 playerConnection.playQueue(
                                                     ListQueue(
-                                                        title = "Cache Songs",
+                                                        title = cachedSongsTitle,
                                                         items = cachedSongs.map { it.toMediaItem() },
                                                         startIndex = cachedSongs.indexOfFirst { it.id == songWrapper.item.id },
                                                     ),

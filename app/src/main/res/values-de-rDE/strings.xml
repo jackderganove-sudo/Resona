@@ -276,7 +276,7 @@
     <string name="audio_normalization">Audionormalisierung</string>
     <string name="auto_skip_next_on_error">Automatisches Springen zum nächsten Song, wenn ein Fehler auftritt</string>
     <string name="auto_skip_next_on_error_desc">Für ein kontinuierliches Wiedergabeerlebnis sorgen</string>
-    <string name="stop_music_on_task_clear">Stoppen Sie die Musik bei der Aufgabe</string>
+    <string name="stop_music_on_task_clear">Musik stoppen, wenn die App aus den letzten Apps entfernt wird</string>
     <string name="artist_separators">Künstler-Trennzeichen</string>
     <string name="add_symbol">Symbol hinzufügen</string>
     <string name="enter_symbol">Symbol eingeben</string>
@@ -480,7 +480,7 @@
     <string name="blur_intensity_value">%1$d dp</string>
     <string name="slider_style_standard">Standard</string>
     <string name="onboarding_permission_audio_settings_title">Audioeinstellungen und Vibration</string>
-    <string name="instant_playback">Sofortige Wiedergabe</string>
+    <string name="instant_playback">Ohne Laden</string>
     <string name="internet_warning_doh">DNS über HTTPS funktioniert nur, wenn dein Land YouTube blockiert. Sollte YouTube aktiv deine Region blockieren, nutze bitte einen Proxy oder VPN.</string>
     <string name="internet_warning_proxy">Bitte nutze nur Proxies, bei denen du sicher bist, dass sie sicher sind. Kostenlose Proxies sind bequem, aber nicht immer sicher. Sei also vorsichtig. Du wurdest gewarnt, wir sind nicht für deine Sicherheit verantwortlich.</string>
     <string name="proxy_host">Proxy Host (IP)</string>
@@ -518,7 +518,7 @@
     <string name="lyrics_mode">Songtextmodus</string>
     <string name="lyrics_mode_enhanced">Erweitert</string>
     <string name="lyrics_animation_style_v2_only">Nur verfügbar in V2 Songtextmodus</string>
-    <string name="lyrics_line_spacing">Songtext Zeilenabstand</string>
+    <string name="lyrics_line_spacing">Songtext-Zeilenabstand</string>
     <string name="internet">Internet</string>
     <string name="internet_warning_title">Sicherheits- und Nutzungswarnung</string>
     <string name="dns_over_https">DNS über HTTPS</string>

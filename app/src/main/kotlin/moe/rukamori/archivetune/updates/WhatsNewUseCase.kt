@@ -54,90 +54,6 @@ class WhatsNewUseCase @Inject constructor(
         }
     }
 
-    private fun extractHighlights(markdown: String): ImmutableList<WhatsNewSection> {
-        val headings = mutableListOf<ReleaseHeading>()
-        val changes = WhatsNewCategory.entries.associateWith { linkedMapOf<String, String>() }
-
-        fun addChange(text: String) {
-            val heading = headings.lastOrNull()
-            if (heading?.excluded == true || text.isBlank() || metadata.containsMatchIn(text)) return
-            val category = heading?.category ?: changeCategory(text)
-                ?: if (heading?.inHighlights == true) WhatsNewCategory.FEATURES else return
-            changes.getValue(category).putIfAbsent(text.lowercase(Locale.ROOT), text)
-        }
-
-        Parser.builder().build().parse(markdown).accept(object : AbstractVisitor() {
-            override fun visit(heading: Heading) {
-                while (headings.isNotEmpty() && headings.last().level >= heading.level) headings.removeAt(headings.lastIndex)
-                val title = plainText(heading).lowercase(Locale.ROOT)
-                headings.add(
-                    ReleaseHeading(
-                        level = heading.level,
-                        category = headingCategory(title) ?: headings.lastOrNull()?.category,
-                        excluded = headings.lastOrNull()?.excluded == true || excludedSection.containsMatchIn(title),
-                        inHighlights = highlightsHeading.containsMatchIn(title) || headings.lastOrNull()?.inHighlights == true,
-                    ),
-                )
-            }
-
-            override fun visit(item: ListItem) {
-                val paragraphs = mutableListOf<String>()
-                var child = item.firstChild
-                while (child != null) {
-                    if (child is Paragraph) {
-                        val text = plainText(child)
-                        if (text.isNotBlank() && !metadata.containsMatchIn(text)) paragraphs.add(text)
-                    }
-                    child = child.next
-                }
-                addChange(paragraphs.joinToString("\n\n"))
-                visitChildren(item)
-            }
-
-            override fun visit(paragraph: Paragraph) {
-                var ancestor = paragraph.parent
-                while (ancestor != null) {
-                    if (ancestor is ListItem) return
-                    ancestor = ancestor.parent
-                }
-                addChange(plainText(paragraph))
-            }
-        })
-
-        return ImmutableList.copyOf(
-            WhatsNewCategory.entries.mapNotNull { category ->
-                val entries = changes.getValue(category).values
-                if (entries.isEmpty()) null else WhatsNewSection(category, ImmutableList.copyOf(entries))
-            },
-        )
-    }
-
-    private fun plainText(node: Node): String {
-        val text = StringBuilder()
-        node.accept(object : AbstractVisitor() {
-            override fun visit(node: Text) { text.append(node.literal) }
-            override fun visit(node: Code) { text.append(node.literal) }
-            override fun visit(node: SoftLineBreak) { text.append(' ') }
-            override fun visit(node: HardLineBreak) { text.append(' ') }
-            override fun visit(node: Image) = Unit
-        })
-        return whitespace.replace(text, " ").trim()
-    }
-
-    private fun headingCategory(title: String): WhatsNewCategory? = when {
-        fixHeading.containsMatchIn(title) -> WhatsNewCategory.FIXES
-        improvementHeading.containsMatchIn(title) -> WhatsNewCategory.IMPROVEMENTS
-        featureHeading.containsMatchIn(title) -> WhatsNewCategory.FEATURES
-        else -> null
-    }
-
-    private fun changeCategory(text: String): WhatsNewCategory? = when {
-        fixChange.containsMatchIn(text) -> WhatsNewCategory.FIXES
-        improvementChange.containsMatchIn(text) -> WhatsNewCategory.IMPROVEMENTS
-        featureChange.containsMatchIn(text) -> WhatsNewCategory.FEATURES
-        else -> null
-    }
-
     private data class ReleaseHeading(
         val level: Int,
         val category: WhatsNewCategory?,
@@ -145,16 +61,103 @@ class WhatsNewUseCase @Inject constructor(
         val inHighlights: Boolean,
     )
 
-    private companion object {
-        val whitespace = Regex("\\s+")
-        val excludedSection = Regex("\\b(contributors?|credits?|acknowledg\\w*|dependencies|internal|refactors?|maintenance|workflows?|assets|pull requests?|referenced issues|resolved and referenced issues)\\b|full changelog|download links?")
-        val metadata = Regex("^(contributors?|related|pull requests?|issues?|https?://|#\\d+\\b)", RegexOption.IGNORE_CASE)
-        val fixHeading = Regex("\\b(fix(?:es|ed)?|bugs?|resolved)\\b")
-        val improvementHeading = Regex("\\b(improvements?|enhancements?|performance|stability|optimizations?)\\b")
-        val featureHeading = Regex("\\b(features?|additions?)\\b")
-        val highlightsHeading = Regex("\\bhighlights\\b|what[’']s new")
-        val fixChange = Regex("^(fix(?:ed|es)?|correct(?:ed|s)?|resolve[ds]?|prevent(?:ed|s)?|eliminate[ds]?|repair(?:ed|s)?|restore[ds]?)\\b", RegexOption.IGNORE_CASE)
-        val improvementChange = Regex("^(improve[ds]?|enhance[ds]?|optimize[ds]?|refine[ds]?|update[ds]?|reduce[ds]?|simplif(?:y|ied)|unif(?:y|ied)|harden(?:ed)?|rework(?:ed)?)\\b", RegexOption.IGNORE_CASE)
-        val featureChange = Regex("^(add(?:ed|s)?|introduce[ds]?|integrate[ds]?|enable[ds]?|new|support(?:ed|s)?)\\b", RegexOption.IGNORE_CASE)
+    internal companion object {
+        /** Internal for tests. */
+        internal fun extractHighlights(markdown: String): ImmutableList<WhatsNewSection> {
+            val headings = mutableListOf<ReleaseHeading>()
+            val changes = WhatsNewCategory.entries.associateWith { linkedMapOf<String, String>() }
+
+            fun addChange(text: String, listItem: Boolean = false) {
+                val heading = headings.lastOrNull()
+                if (heading?.excluded == true || text.isBlank() || metadata.containsMatchIn(text)) return
+                // Resona: its release notes are plain German bullet lists without headings or
+                // English verbs ("- Songtext: zeigt …"); such bullets are this version's news.
+                val category = heading?.category ?: changeCategory(text)
+                    ?: if (heading?.inHighlights == true || (heading == null && listItem)) WhatsNewCategory.FEATURES else return
+                changes.getValue(category).putIfAbsent(text.lowercase(Locale.ROOT), text)
+            }
+
+            Parser.builder().build().parse(markdown).accept(object : AbstractVisitor() {
+                override fun visit(heading: Heading) {
+                    while (headings.isNotEmpty() && headings.last().level >= heading.level) headings.removeAt(headings.lastIndex)
+                    val title = plainText(heading).lowercase(Locale.ROOT)
+                    headings.add(
+                        ReleaseHeading(
+                            level = heading.level,
+                            category = headingCategory(title) ?: headings.lastOrNull()?.category,
+                            excluded = headings.lastOrNull()?.excluded == true || excludedSection.containsMatchIn(title),
+                            inHighlights = highlightsHeading.containsMatchIn(title) || headings.lastOrNull()?.inHighlights == true,
+                        ),
+                    )
+                }
+
+                override fun visit(item: ListItem) {
+                    val paragraphs = mutableListOf<String>()
+                    var child = item.firstChild
+                    while (child != null) {
+                        if (child is Paragraph) {
+                            val text = plainText(child)
+                            if (text.isNotBlank() && !metadata.containsMatchIn(text)) paragraphs.add(text)
+                        }
+                        child = child.next
+                    }
+                    addChange(paragraphs.joinToString("\n\n"), listItem = true)
+                    visitChildren(item)
+                }
+
+                override fun visit(paragraph: Paragraph) {
+                    var ancestor = paragraph.parent
+                    while (ancestor != null) {
+                        if (ancestor is ListItem) return
+                        ancestor = ancestor.parent
+                    }
+                    addChange(plainText(paragraph))
+                }
+            })
+
+            return ImmutableList.copyOf(
+                WhatsNewCategory.entries.mapNotNull { category ->
+                    val entries = changes.getValue(category).values
+                    if (entries.isEmpty()) null else WhatsNewSection(category, ImmutableList.copyOf(entries))
+                },
+            )
+        }
+
+        private fun plainText(node: Node): String {
+            val text = StringBuilder()
+            node.accept(object : AbstractVisitor() {
+                override fun visit(node: Text) { text.append(node.literal) }
+                override fun visit(node: Code) { text.append(node.literal) }
+                override fun visit(node: SoftLineBreak) { text.append(' ') }
+                override fun visit(node: HardLineBreak) { text.append(' ') }
+                override fun visit(node: Image) = Unit
+            })
+            return whitespace.replace(text, " ").trim()
+        }
+
+        private fun headingCategory(title: String): WhatsNewCategory? = when {
+            fixHeading.containsMatchIn(title) -> WhatsNewCategory.FIXES
+            improvementHeading.containsMatchIn(title) -> WhatsNewCategory.IMPROVEMENTS
+            featureHeading.containsMatchIn(title) -> WhatsNewCategory.FEATURES
+            else -> null
+        }
+
+        private fun changeCategory(text: String): WhatsNewCategory? = when {
+            fixChange.containsMatchIn(text) -> WhatsNewCategory.FIXES
+            improvementChange.containsMatchIn(text) -> WhatsNewCategory.IMPROVEMENTS
+            featureChange.containsMatchIn(text) -> WhatsNewCategory.FEATURES
+            else -> null
+        }
+
+        private val whitespace = Regex("\\s+")
+        private val excludedSection = Regex("\\b(contributors?|credits?|acknowledg\\w*|dependencies|internal|refactors?|maintenance|workflows?|assets|pull requests?|referenced issues|resolved and referenced issues)\\b|full changelog|download links?")
+        private val metadata = Regex("^(contributors?|related|pull requests?|issues?|https?://|#\\d+\\b)", RegexOption.IGNORE_CASE)
+        private val fixHeading = Regex("\\b(fix(?:es|ed)?|bugs?|resolved)\\b")
+        private val improvementHeading = Regex("\\b(improvements?|enhancements?|performance|stability|optimizations?)\\b")
+        private val featureHeading = Regex("\\b(features?|additions?)\\b")
+        private val highlightsHeading = Regex("\\bhighlights\\b|what[’']s new")
+        private val fixChange = Regex("^(fix(?:ed|es)?|correct(?:ed|s)?|resolve[ds]?|prevent(?:ed|s)?|eliminate[ds]?|repair(?:ed|s)?|restore[ds]?)\\b", RegexOption.IGNORE_CASE)
+        private val improvementChange = Regex("^(improve[ds]?|enhance[ds]?|optimize[ds]?|refine[ds]?|update[ds]?|reduce[ds]?|simplif(?:y|ied)|unif(?:y|ied)|harden(?:ed)?|rework(?:ed)?)\\b", RegexOption.IGNORE_CASE)
+        private val featureChange = Regex("^(add(?:ed|s)?|introduce[ds]?|integrate[ds]?|enable[ds]?|new|support(?:ed|s)?)\\b", RegexOption.IGNORE_CASE)
     }
 }
