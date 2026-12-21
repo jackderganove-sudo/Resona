@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.menu
 
+import moe.rukamori.archivetune.resona.similar.navigateToSimilarSongs
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -589,6 +590,18 @@ fun PlayerMenu(
         }
 
         MenuSection(title = stringResource(R.string.menu_section_go_to)) {
+            if (moe.rukamori.archivetune.resona.similar.SimilarSongsRoutes.supports(mediaMetadata.id) && !isLocalMedia) {
+                action(
+                    title = stringResource(R.string.resona_similar_songs),
+                    icon = R.drawable.radio,
+                    navigates = true,
+                    onClick = {
+                        onDismiss()
+                        playerBottomSheetState.collapseSoft()
+                        navController.navigateToSimilarSongs(mediaMetadata.id, mediaMetadata.title)
+                    },
+                )
+            }
             if (splitArtists.isNotEmpty()) {
                 action(
                     title = stringResource(R.string.view_artist),

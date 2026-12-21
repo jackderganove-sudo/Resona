@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.menu
 
+import moe.rukamori.archivetune.resona.similar.navigateToSimilarSongs
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
@@ -622,6 +623,17 @@ fun SongMenu(
         }
 
         MenuSection(title = stringResource(R.string.menu_section_go_to)) {
+            if (moe.rukamori.archivetune.resona.similar.SimilarSongsRoutes.supports(song.id) && !isLocalSong) {
+                action(
+                    title = stringResource(R.string.resona_similar_songs),
+                    icon = R.drawable.radio,
+                    navigates = true,
+                    onClick = {
+                        onDismiss()
+                        navController.navigateToSimilarSongs(song.id, song.title)
+                    },
+                )
+            }
             action(
                 title = stringResource(R.string.view_artist),
                 icon = R.drawable.artist,

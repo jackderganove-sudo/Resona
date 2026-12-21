@@ -992,4 +992,8 @@
     <string name="resona_glass_frosted">Frosted (matte Unschärfe)</string>
     <string name="resona_glass_liquid">Liquid Glass (Lichtbrechung, heller Rand)</string>
     <string name="resona_glass_liquid_unavailable">Liquid Glass (ab Android 13, hier Frosted)</string>
+    <string name="resona_similar_songs">Ähnliche Songs</string>
+    <string name="resona_similar_title">Ähnlich wie %1$s</string>
+    <string name="resona_similar_empty">Keine ähnlichen Songs gefunden.</string>
+    <string name="resona_similar_failed">Ähnliche Songs konnten nicht geladen werden.</string>
 </resources>
