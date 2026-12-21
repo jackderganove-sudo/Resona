@@ -166,9 +166,13 @@ object OutputEq {
                 launch { watcher.current.collect { onOutput(it) } }
                 launch { ctx.dataStore.data.map(::snapshot).distinctUntilChanged().collect { onEq(it) } }
                 // Round 16: the AutoEq profile in the preferences drives every player's AutoEq processor.
+                // Pixel test 19.12.2026: a headphone profile (e.g. Soundcore Q35) also reached the
+                // phone's own speaker; AutoEq now only runs on external outputs.
                 launch {
-                    ctx.dataStore.data
-                        .map { (it[ResonaAutoEqProfileKey].orEmpty()) to (it[ResonaAutoEqStrengthKey] ?: 100) }
+                    kotlinx.coroutines.flow.combine(
+                        ctx.dataStore.data.map { (it[ResonaAutoEqProfileKey].orEmpty()) to (it[ResonaAutoEqStrengthKey] ?: 100) },
+                        _output.map { it.isExternal },
+                    ) { setting, external -> if (external) setting else "" to 0 }
                         .distinctUntilChanged()
                         .collect { (line, strength) -> ResonaAutoEq.set(AutoEqProfile.parseLine(line), strength) }
                 }

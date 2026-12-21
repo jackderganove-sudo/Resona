@@ -133,6 +133,13 @@ fun ResonaGlassBackground(
      * behind the bar (it showed the opaque tint only).
      */
     allSources: Boolean = false,
+    /**
+     * Allow the refracting Liquid Glass. Off for glass that lives in its own popup window
+     * (overflow menu): there the lens sampled the page at the wrong place and showed the
+     * home chips sharp and magnified across the menu items (Pixel test 20.12.2026).
+     * It then gets the frosted blur plus the Liquid rim.
+     */
+    liquid: Boolean = true,
 ) {
     val tint = resonaGlassTint()
     val blurred = hazeState != null && ResonaGlass.blurAvailable
@@ -153,7 +160,7 @@ fun ResonaGlassBackground(
     val input = remember(hazeState, allSources) {
         hazeState?.let { if (allSources) HazeInput.Sources(it, selection = HazeSourceSelection.All) else HazeInput.Sources(it) }
     }
-    if (blurred && input != null && ResonaGlass.liquid && ResonaGlass.liquidAvailable) {
+    if (liquid && blurred && input != null && ResonaGlass.liquid && ResonaGlass.liquidAvailable) {
         ResonaLiquidGlass(input = input, tint = tint, shape = shape, modifier = modifier, edge = edge)
         return
     }

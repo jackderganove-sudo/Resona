@@ -251,7 +251,19 @@ class StatsViewModel
                                 totalTimeListened = listening.totals.totalTimeListened,
                                 uniqueSongsCount = primary.rankedSongs.size,
                                 uniqueArtistsCount = primary.artists.size,
-                                uniqueAlbumsCount = primary.albums.size,
+                                // Resona (Pixel test 19.12.): album rows only exist for albums that
+                                // were opened/saved, so streamed songs barely counted ("1" album for
+                                // 67 songs). Also count the songs' own album ids/names.
+                                uniqueAlbumsCount =
+                                    maxOf(
+                                        primary.albums.size,
+                                        primary.songs
+                                            .mapNotNull { song ->
+                                                song.song.albumId?.takeIf { it.isNotBlank() }
+                                                    ?: song.song.albumName?.takeIf { it.isNotBlank() }?.lowercase()
+                                            }.distinct()
+                                            .size,
+                                    ),
                             )
                         if (listening.firstEvent == null && summary.totalPlayCount == 0 && primary.rankedSongs.isEmpty()) {
                             StatsScreenState.Empty
