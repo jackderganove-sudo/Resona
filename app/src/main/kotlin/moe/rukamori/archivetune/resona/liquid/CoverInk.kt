@@ -9,7 +9,7 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -112,7 +112,7 @@ fun ResonaCoverInkOverlay(
         }
         delay(CoverInk.HOLD_MS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            progress.animateTo(1f, tween(CoverInk.DURATION_MS, easing = LinearOutSlowInEasing))
+            progress.animateTo(1f, tween(CoverInk.DURATION_MS, easing = LinearEasing))
         } else {
             progress.animateTo(1f, tween(CoverInk.FALLBACK_DURATION_MS))
         }
@@ -191,7 +191,7 @@ private class CoverInkHolder(
 }
 
 private object CoverInk {
-    const val DURATION_MS = 950
+    const val DURATION_MS = 800
     /** Time for the new cover to load before the blots open. */
     const val HOLD_MS = 40L
     const val FALLBACK_DURATION_MS = 320
@@ -230,10 +230,12 @@ half4 main(float2 coord) {
     }
     // Starts below zero, so nothing opens before the blots grow (test 9: early specks).
     // Grows evenly over the whole animation (test 10: it filled the cover in 1-2 frames).
-    float radius = progress * 2.6 - 0.05;
+    // Linear time, radius scaled so the blots meet at ~85 % (test 11: an ease-out curve
+    // and a larger radius covered the cover within ~150 ms, then a corner lingered).
+    float radius = progress * 1.45 - 0.05;
     // Narrow edge: no grey see-through seam or double exposure (test 9).
     float keep = smoothstep(radius, radius + 0.04, d);
-    keep *= 1.0 - smoothstep(0.86, 1.0, progress);
+    keep *= 1.0 - smoothstep(0.88, 1.0, progress);
     // No ink shade (test 10: it read as a grey halo on light covers).
     return half4(old.rgb * half(keep), old.a * half(keep));
 }
