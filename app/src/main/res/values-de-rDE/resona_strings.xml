@@ -610,7 +610,7 @@
     <string name="resona_eq_custom">Eigene</string>
     <!-- Round 12: PS5 covers, lyrics blur -->
     <string name="resona_stick_no_covers">Die PS5 zeigt bei USB-Musik keine Cover an.</string>
-    <string name="resona_lyrics_blur">Lyrics-Unschärfe</string>
+    <string name="resona_lyrics_blur">Songtext-Unschärfe</string>
     <string name="resona_lyrics_blur_desc">Zeilen abseits der aktuellen werden leicht unscharf, wie auf dem iPad (ab Android 12)</string>
     <!-- Round 12: progress with remaining time -->
     <string name="resona_eta_minutes">noch ca. %1$d min</string>
@@ -622,11 +622,11 @@
     <string name="enable_amll_lyrics">AMLL-TTML-DB aktivieren (silbengenau, CC0)</string>
     <string name="lyrics_word_style">Wort-Animation</string>
     <string name="lyrics_word_style_description">Zeilen-synchrone Texte bekommen geschätzte Wortzeiten; echte Wortzeiten haben immer Vorrang</string>
-    <string name="lyrics_word_style_enhanced_only">Nur im erweiterten Lyrics-Modus</string>
+    <string name="lyrics_word_style_enhanced_only">Nur im erweiterten Songtext-Modus</string>
     <string name="lyrics_word_style_fill">Füllen</string>
-    <string name="lyrics_word_style_glow">Glow</string>
-    <string name="lyrics_word_style_bounce">Bounce</string>
-    <string name="lyrics_word_style_wave">Wave</string>
+    <string name="lyrics_word_style_glow">Leuchten</string>
+    <string name="lyrics_word_style_bounce">Hüpfen</string>
+    <string name="lyrics_word_style_wave">Welle</string>
     <string name="lyrics_word_style_off">Aus (nur Zeile)</string>
     <string name="lyrics_word_timing_estimated">Wortzeiten geschätzt</string>
     <string name="lyrics_editor_title">Songtext bearbeiten</string>
@@ -692,15 +692,15 @@
     <string name="resona_autoeq_not_now">Nicht jetzt</string>
     <string name="resona_autoeq_never">Nie für dieses Gerät</string>
     <string name="resona_autoeq_credit">Profile: AutoEq von Jaakko Pasanen (MIT)</string>
-    <string name="resona_live_lyrics_group">Lyrics außerhalb der App</string>
-    <string name="resona_lock_screen_lyrics">Lyrics auf dem Sperrbildschirm</string>
+    <string name="resona_live_lyrics_group">Songtext außerhalb der App</string>
+    <string name="resona_lock_screen_lyrics">Songtext auf dem Sperrbildschirm</string>
     <string name="resona_lock_screen_lyrics_desc">Während Musik läuft: aktuelle Zeile mit Wort-Hervorhebung und Steuerung bei gesperrtem Bildschirm</string>
     <string name="resona_lock_screen_lyrics_permission">Braucht „Vollbild-Benachrichtigungen“ für Resona – tippen zum Erlauben</string>
-    <string name="resona_floating_lyrics">Schwebende Lyrics</string>
+    <string name="resona_floating_lyrics">Schwebender Songtext</string>
     <string name="resona_floating_lyrics_desc">Aktuelle und nächste Zeile über anderen Apps. Ziehen verschiebt, Tippen öffnet Resona, seitlich Wischen blendet sie bis zum nächsten Song aus</string>
     <string name="resona_floating_lyrics_permission">Braucht „Über anderen Apps einblenden“ – tippen zum Erlauben</string>
-    <string name="resona_floating_lyrics_size">Größe der schwebenden Lyrics</string>
-    <string name="resona_floating_lyrics_opacity">Deckkraft der schwebenden Lyrics</string>
+    <string name="resona_floating_lyrics_size">Größe des schwebenden Songtexts</string>
+    <string name="resona_floating_lyrics_opacity">Deckkraft des schwebenden Songtexts</string>
     <string name="resona_live_lyrics_swipe_hint">Nach oben wischen zum Schließen</string>
     <string name="resona_live_lyrics_previous">Zurück</string>
     <string name="resona_live_lyrics_next">Weiter</string>

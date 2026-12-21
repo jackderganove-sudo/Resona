@@ -522,7 +522,6 @@ private fun WhatsNewActions(
                     style = releaseNotesStyle,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    softWrap = false,
                     autoSize =
                         androidx.compose.foundation.text.TextAutoSize.StepBased(
                             minFontSize = 10.sp,

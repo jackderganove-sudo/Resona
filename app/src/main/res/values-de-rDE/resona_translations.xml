@@ -280,7 +280,7 @@
     <string name="search_type_episode">Folge</string>
     <string name="search_type_video">Video</string>
     <string name="search_pause">Pause</string>
-    <string name="search_suggested_songs">Songs für dich</string>
+    <string name="search_suggested_songs">Für dich</string>
     <string name="search_suggested_artists">Künstler zum Entdecken</string>
     <string name="search_trending_albums">Angesagte Alben</string>
     <string name="search_results_loading">YouTube Music wird durchsucht…</string>
@@ -310,7 +310,7 @@
     <string name="search_action_open">Öffnen</string>
     <string name="search_queued_next">Als Nächstes</string>
     <string name="search_explicit">Explizit</string>
-    <string name="settings_media_notification_title">Benachrichtigung &amp; Mediensteuerung</string>
+    <string name="settings_media_notification_title">Mediensteuerung</string>
     <string name="settings_media_notification_subtitle">Benachrichtigungsknöpfe, Steuerung und Systemstatus</string>
     <string name="media_notification_preview_title">Live-Vorschau</string>
     <string name="media_notification_preview_empty">Nichts wird abgespielt</string>
@@ -339,7 +339,7 @@
     <string name="media_notification_action_close_desc">Wiedergabe stoppen und Benachrichtigung schließen, die Warteschlange bleibt</string>
     <string name="media_notification_navigation_title">Navigationsknöpfe</string>
     <string name="media_notification_navigation_desc">Wähle, was die Knöpfe neben Wiedergabe und Pause tun</string>
-    <string name="media_notification_navigation_tracks">Titel überspringen</string>
+    <string name="media_notification_navigation_tracks">Titelwechsel</string>
     <string name="media_notification_navigation_seek">Spulen</string>
     <string name="media_notification_seek_increment">Spulweite</string>
     <plurals name="media_notification_seek_back">
@@ -489,7 +489,7 @@
     <string name="sleep_timer_duration">Timer-Dauer</string>
     <string name="sleep_timer_minutes_short">Min.</string>
     <string name="sleep_timer_minutes_compact">%d Min.</string>
-    <string name="sleep_timer_hours_compact">%d Std.</string>
+    <string name="sleep_timer_hours_compact">%d h</string>
     <string name="sleep_timer_finish_song">Aktuellen Song zu Ende spielen</string>
     <string name="sleep_timer_finish_song_description">Nicht mitten im Titel abbrechen</string>
     <string name="sleep_timer_fade_out">Ausblenden</string>

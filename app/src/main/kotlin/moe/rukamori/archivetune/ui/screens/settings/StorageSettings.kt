@@ -677,7 +677,7 @@ private fun StorageLegendItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -948,7 +948,8 @@ private fun StorageCategoryCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                // Resona: the limit button may use all the free width ("Grenz…" in German).
+                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (onLimitClick != null && limitMegabytes != null) {
@@ -969,8 +970,10 @@ private fun StorageCategoryCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    Spacer(Modifier.width(8.dp))
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
-                Spacer(Modifier.weight(1f))
                 FilledTonalButton(
                     onClick = onClear,
                     enabled = sizeBytes != 0L,

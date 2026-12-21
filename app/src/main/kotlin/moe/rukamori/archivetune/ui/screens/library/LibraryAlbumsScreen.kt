@@ -238,6 +238,8 @@ fun LibraryAlbumsScreen(
                         onSelect = { option -> filter = option },
                     )
                     Row(
+                        // Resona: the sort label may use all the free width ("Ne…" in German).
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -260,7 +262,6 @@ fun LibraryAlbumsScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                         LibraryViewModeToggle(
                             isGrid = isGridView,
                             onGridChange = { grid -> viewType = if (grid) LibraryViewType.GRID else LibraryViewType.LIST },
