@@ -191,7 +191,7 @@ private class CoverInkHolder(
 }
 
 private object CoverInk {
-    const val DURATION_MS = 800
+    const val DURATION_MS = 900
     /** Time for the new cover to load before the blots open. */
     const val HOLD_MS = 40L
     const val FALLBACK_DURATION_MS = 320
@@ -220,8 +220,14 @@ half4 main(float2 coord) {
     float d = 100.0;
     for (int i = 0; i < 9; i++) {
         float fi = float(i);
-        float2 c = float2(rnd(fi * 3.1 + 1.0), rnd(fi * 5.7 + 2.0));
-        float r = 0.16 + 0.14 * rnd(fi * 7.3 + 3.0);
+        // One blot per cell of a jittered 3x3 grid, so no corner is left far from a blot
+        // (test 12: random spots left a corner that only faded out at the end).
+        float gx = mod(fi, 3.0);
+        float gy = floor(fi / 3.0);
+        float2 c = float2(
+            (gx + 0.5 + (rnd(fi * 3.1 + 1.0) - 0.5) * 0.7) / 3.0,
+            (gy + 0.5 + (rnd(fi * 5.7 + 2.0) - 0.5) * 0.7) / 3.0);
+        float r = 0.20 + 0.08 * rnd(fi * 7.3 + 3.0);
         float2 v = uv - c;
         float a = atan(v.y, v.x);
         // Round blots with an organic edge (test 9: shared sine wobble made diagonal streaks).
@@ -232,10 +238,11 @@ half4 main(float2 coord) {
     // Grows evenly over the whole animation (test 10: it filled the cover in 1-2 frames).
     // Linear time, radius scaled so the blots meet at ~85 % (test 11: an ease-out curve
     // and a larger radius covered the cover within ~150 ms, then a corner lingered).
-    float radius = progress * 1.45 - 0.05;
+    // Covers ~5 / 20 / 63 / 95 % of the cover at 10 / 20 / 40 / 60 % of the time.
+    float radius = progress * 1.85 - 0.05;
     // Narrow edge: no grey see-through seam or double exposure (test 9).
     float keep = smoothstep(radius, radius + 0.04, d);
-    keep *= 1.0 - smoothstep(0.88, 1.0, progress);
+    keep *= 1.0 - smoothstep(0.92, 1.0, progress);
     // No ink shade (test 10: it read as a grey halo on light covers).
     return half4(old.rgb * half(keep), old.a * half(keep));
 }
