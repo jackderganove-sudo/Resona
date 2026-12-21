@@ -50,6 +50,14 @@ fun ResonaCoverInkOverlay(
     imageUrl: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    // Keep drawing the current cover opaque, also outside a change, so a pager that jumps
+    // underneath on "next" never shows through (big player, Pixel test 7). Off while the
+    // user drags the pager and when an animated canvas cover plays underneath.
+    holdCurrent: Boolean = false,
+    // The user swiped to the new cover himself: no blots, the pager already showed it.
+    skipTransition: Boolean = false,
+    // Loaded invisibly ahead of time (next song's cover), so the blots can start at once.
+    preloadUrl: String? = null,
 ) {
     val animationsDisabled = LocalAnimationsDisabled.current
     val holder = remember { CoverInkHolder(key, imageUrl) }
@@ -67,7 +75,7 @@ fun ResonaCoverInkOverlay(
         val previous = holder.url
         holder.key = key
         holder.url = imageUrl
-        if (!animationsDisabled && previous != null) {
+        if (!animationsDisabled && !skipTransition && previous != null) {
             holder.oldUrl = previous
             holder.seed = Random.nextFloat() * 50f
             holder.loadedUrl = null
@@ -114,6 +122,16 @@ fun ResonaCoverInkOverlay(
     val currentUrl = holder.url
     // Both images stay composed by URL: the current one invisibly, so it is already loaded
     // when it becomes the old cover on the next change, and its load tells when to start.
+    if (preloadUrl != null && preloadUrl != currentUrl && preloadUrl != oldUrl) {
+        androidx.compose.runtime.key("preload", preloadUrl) {
+            AsyncImage(
+                model = preloadUrl,
+                contentDescription = null,
+                contentScale = contentScale,
+                modifier = modifier.fillMaxSize().graphicsLayer { alpha = 0f },
+            )
+        }
+    }
     // The new cover first, the old cover with the blots on top of it.
     for (url in listOfNotNull(currentUrl.takeIf { it != oldUrl }, oldUrl)) {
         androidx.compose.runtime.key(url) {
@@ -128,7 +146,7 @@ fun ResonaCoverInkOverlay(
                         .fillMaxSize()
                         .graphicsLayer {
                             if (!isOld) {
-                                alpha = currentAlpha.value
+                                alpha = if (holdCurrent) 1f else currentAlpha.value
                                 renderEffect = null
                                 return@graphicsLayer
                             }

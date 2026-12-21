@@ -560,11 +560,13 @@ fun BottomSheetPlayer(
                         } else {
                             gradientColors = defaultGradientColors
                         }
-                    } else {
+                    } else if (gradientColors.isEmpty()) {
                         gradientColors = defaultGradientColors
                     }
                 }
-            } else {
+            } else if (gradientColors.isEmpty()) {
+                // Resona (Pixel test 7): the cover URL is briefly null on a song change; keep
+                // the current colours instead of flashing to the dark default for a frame.
                 gradientColors = defaultGradientColors
             }
         } else {

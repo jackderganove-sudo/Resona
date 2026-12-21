@@ -9,6 +9,9 @@ package moe.rukamori.archivetune.ui.player
 
 import android.graphics.Bitmap
 import android.os.Build
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -571,8 +574,25 @@ fun Thumbnail(
                             } else {
                                 playerCurrentItem
                             }
+                        val pagerDragged by thumbnailLazyGridState.interactionSource.collectIsDraggedAsState()
+                        // Counts as "swiped" from the drag until the pager has settled again.
+                        var swipedRecently by remember { mutableStateOf(false) }
+                        LaunchedEffect(pagerDragged) {
+                            if (pagerDragged) {
+                                swipedRecently = true
+                            } else if (swipedRecently) {
+                                snapshotFlow { thumbnailLazyGridState.isScrollInProgress }.first { !it }
+                                kotlinx.coroutines.delay(900)
+                                swipedRecently = false
+                            }
+                        }
                         moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(
                             key = inkItem?.mediaId,
+                            holdCurrent = canvas == null && !pagerDragged && !swipedRecently,
+                            skipTransition = pagerDragged || swipedRecently,
+                            preloadUrl =
+                                nextMediaMetadata?.metadata?.thumbnailUrl?.highRes()
+                                    ?: nextMediaMetadata?.mediaMetadata?.artworkUri?.toString(),
                             imageUrl =
                                 inkItem?.metadata?.thumbnailUrl?.highRes()
                                     ?: inkItem?.mediaMetadata?.artworkUri?.toString(),
