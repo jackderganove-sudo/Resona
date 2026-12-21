@@ -79,6 +79,9 @@ fun ResonaCoverInkOverlay(
             holder.oldUrl = previous
             holder.seed = Random.nextFloat() * 50f
             holder.loadedUrl = null
+            // Until the effect below has reset the progress, draw the old cover whole
+            // (Pixel test 8: the new cover flashed for ~3 frames on every "next").
+            holder.starting = true
             generation++
         }
     } else if (imageUrl != null && imageUrl != holder.url) {
@@ -90,6 +93,7 @@ fun ResonaCoverInkOverlay(
         if (holder.oldUrl == null) return@LaunchedEffect
         progress.snapTo(0f)
         currentAlpha.snapTo(1f)
+        holder.starting = false
         // Wait (up to 0.65 s; Pixel test 4: 1.2 s left the old cover too long) until the new cover is loaded, so the blots never open onto
         // an empty box (Pixel test 2).
         // The mini player's URL arrives a frame after the song id (Pixel test 4: blots
@@ -150,7 +154,7 @@ fun ResonaCoverInkOverlay(
                                 renderEffect = null
                                 return@graphicsLayer
                             }
-                            val p = progress.value
+                            val p = if (holder.starting) 0f else progress.value
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
                                 alpha = 1f
                                 shader.setFloatUniform("size", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
@@ -175,6 +179,7 @@ private class CoverInkHolder(
     var oldUrl by mutableStateOf<String?>(null)
     var loadedUrl by mutableStateOf<String?>(null)
     var seed by mutableStateOf(0f)
+    var starting by mutableStateOf(false)
 }
 
 private object CoverInk {
@@ -228,10 +233,11 @@ half4 main(float2 coord) {
     float field = fbm(uv * 3.2) * 0.62 + (coord.x / max(size.x, 1.0)) * 0.38;
     float front = progress * 1.32 - 0.08;
     // 0 inside the opened holes (new cover shows), 1 where the old cover remains.
-    float keep = smoothstep(front - 0.17, front - 0.10, field);
-    // Dark ink just behind the front, before the hole opens.
-    float ink = 1.0 - smoothstep(front - 0.05, front + 0.02, field);
-    half3 rgb = old.rgb * half(1.0 - 0.88 * ink);
+    float keep = smoothstep(front - 0.20, front - 0.08, field);
+    // Soft ink just behind the front, before the hole opens (Pixel test 8: the old
+    // 0.88 darkening read as black shadows with hard edges).
+    float ink = 1.0 - smoothstep(front - 0.10, front + 0.06, field);
+    half3 rgb = old.rgb * half(1.0 - 0.45 * ink);
     return half4(rgb * half(keep), old.a * half(keep));
 }
 """

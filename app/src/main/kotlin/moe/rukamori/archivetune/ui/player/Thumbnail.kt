@@ -577,8 +577,10 @@ fun Thumbnail(
                         val pagerDragged by thumbnailLazyGridState.interactionSource.collectIsDraggedAsState()
                         // Counts as "swiped" from the drag until the pager has settled again.
                         var swipedRecently by remember { mutableStateOf(false) }
+                        var swipeStartId by remember { mutableStateOf<String?>(null) }
                         LaunchedEffect(pagerDragged) {
                             if (pagerDragged) {
+                                if (!swipedRecently) swipeStartId = inkItem?.mediaId
                                 swipedRecently = true
                             } else if (swipedRecently) {
                                 snapshotFlow { thumbnailLazyGridState.isScrollInProgress }.first { !it }
@@ -588,7 +590,10 @@ fun Thumbnail(
                         }
                         moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(
                             key = inkItem?.mediaId,
-                            holdCurrent = canvas == null && !pagerDragged && !swipedRecently,
+                            // After a swipe the overlay takes over again as soon as the new song is
+                            // current, so the pager's page jump does not blank the cover (test 8).
+                            holdCurrent = canvas == null && !pagerDragged &&
+                                !(swipedRecently && inkItem?.mediaId == swipeStartId),
                             skipTransition = pagerDragged || swipedRecently,
                             preloadUrl =
                                 nextMediaMetadata?.metadata?.thumbnailUrl?.highRes()
