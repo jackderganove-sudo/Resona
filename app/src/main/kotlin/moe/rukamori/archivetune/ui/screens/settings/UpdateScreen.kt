@@ -411,8 +411,6 @@ fun UpdateScreen(
                                 controlsEnabled = updateSettingsControlsEnabled,
                                 onAutomaticUpdateChecksChange = onAutomaticUpdateChecksChange,
                                 onUpdateNotificationChange = onUpdateNotificationChange,
-                        testVersionsEnabled = testVersionsEnabled,
-                        onTestVersionsChange = onTestVersionsChange,
                                 testVersionsEnabled = testVersionsEnabled,
                                 onTestVersionsChange = onTestVersionsChange,
                             )
@@ -438,6 +436,8 @@ fun UpdateScreen(
                         controlsEnabled = updateSettingsControlsEnabled,
                         onAutomaticUpdateChecksChange = onAutomaticUpdateChecksChange,
                         onUpdateNotificationChange = onUpdateNotificationChange,
+                        testVersionsEnabled = testVersionsEnabled,
+                        onTestVersionsChange = onTestVersionsChange,
                         modifier = contentModifier.entranceReveal(rememberEntranceProgress(order = 1)),
                     )
                 }
