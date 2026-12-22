@@ -18,6 +18,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import java.io.Closeable
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteOrder
 import java.nio.MappedByteBuffer
@@ -34,6 +35,11 @@ internal class PlayerMediaDataSource(
     private var next = 0L
     private var length = -1L
 
+    /** The song could not be loaded (network, blocked stream); it may work later. */
+    @Volatile
+    var loadFailed = false
+        private set
+
     override fun getSize(): Long {
         if (source == null && length < 0) open(0)
         return length
@@ -43,7 +49,7 @@ internal class PlayerMediaDataSource(
         if (size == 0) return 0
         if (length in 0..position) return -1
         if (source == null || position != next) open(position)
-        val read = source?.read(buffer, offset, size) ?: return -1
+        val read = loading { source?.read(buffer, offset, size) } ?: return -1
         if (read == C.RESULT_END_OF_INPUT) return -1
         next += read
         return read
@@ -53,10 +59,18 @@ internal class PlayerMediaDataSource(
         close()
         val created = factory.createDataSource()
         source = created
-        val remaining = created.open(DataSpec.Builder().setUri(uri.toUri()).setPosition(position).setKey(key).build())
+        val remaining = loading { created.open(DataSpec.Builder().setUri(uri.toUri()).setPosition(position).setKey(key).build()) }
         if (remaining != C.LENGTH_UNSET.toLong()) length = position + remaining
         next = position
     }
+
+    private inline fun <T> loading(block: () -> T): T =
+        try {
+            block()
+        } catch (e: IOException) {
+            loadFailed = true
+            throw e
+        }
 
     override fun close() {
         source?.let { runCatching { it.close() } }
@@ -195,16 +209,18 @@ internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: I
 
     override fun read(start: Long, left: FloatArray, right: FloatArray) {
         val source = data ?: return
-        for (i in left.indices) {
-            val frame = start + i
-            if (frame in 0 until decoded) {
-                val at = (frame * 4).toInt()
-                left[i] = source.getShort(at) / 32_768f
-                right[i] = source.getShort(at + 2) / 32_768f
-            } else {
-                left[i] = 0f
-                right[i] = 0f
-            }
+        left.fill(0f)
+        right.fill(0f)
+        val from = start.coerceIn(0, decoded)
+        val to = (start + left.size).coerceIn(from, decoded)
+        val samples = ShortArray(((to - from) * 2).toInt())
+        val view = source.duplicate().order(ByteOrder.nativeOrder())
+        view.position((from * 4).toInt())
+        view.asShortBuffer().get(samples)
+        val offset = (from - start).toInt()
+        for (i in 0 until samples.size / 2) {
+            left[offset + i] = samples[2 * i] / 32_768f
+            right[offset + i] = samples[2 * i + 1] / 32_768f
         }
     }
 

@@ -29,7 +29,7 @@ whose licence matters for how Resona uses them.
 
 | Model | Used for | Licence | Notes |
 |---|---|---|---|
-| [UVR_MDXNET_9482](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) from [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) | Karaoke (Android): separates the vocals on the device | MIT, with credit to UVR and its developers (UVR README) | Downloaded from the UVR model repository on first use, not bundled. Resona shortens its time axis from 256 to 128 frames after the download. Thanks to Anjok07, aufr33 and the UVR community. |
+| [UVR_MDXNET_9482](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) from [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) | Karaoke (Android): separates the vocals on the device | MIT, with credit to UVR and its developers (UVR README) | Bundled, converted for [ncnn](https://github.com/Tencent/ncnn) (BSD-3-Clause) with 16-bit weights and a time axis of 128 instead of 256 frames. Thanks to Anjok07, aufr33 and the UVR community. |
 
 ## Vendored code
 

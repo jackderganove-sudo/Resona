@@ -7,23 +7,24 @@ package moe.rukamori.archivetune.resona.karaoke
 
 import java.io.File
 
-/** Puts the separation on the fastest cores: 2.8x instead of 1.7x real time on a Pixel 11 Pro. */
+/**
+ * Keeps the separation off the slowest cores, where one lagging thread holds up the other. It may
+ * use all others: on the two fastest alone it competed with the renderer of the lyrics screen.
+ */
 internal object KaraokeCpu {
-    private val available = runCatching { System.loadLibrary("resona_cpu") }.isSuccess
+    private val available = runCatching { System.loadLibrary("resona_karaoke") }.isSuccess
 
     /** Pins the current thread and all threads it starts later; without success everything still works. */
-    fun pinToFastest(count: Int): Boolean {
+    fun avoidSlowCores(): Boolean {
         if (!available) return false
-        val cores = fastest(frequencies(), count)
+        val cores = faster(frequencies())
         return cores.isNotEmpty() && runCatching { pinThread(cores.toIntArray()) }.getOrDefault(false)
     }
 
-    /** The [count] fastest cores, or none if all are equal (nothing to gain then). */
-    fun fastest(frequencies: Map<Int, Long>, count: Int): List<Int> {
-        if (frequencies.size <= count || frequencies.values.distinct().size < 2) return emptyList()
-        return frequencies.entries.sortedWith(compareByDescending<Map.Entry<Int, Long>> { it.value }.thenByDescending { it.key })
-            .take(count)
-            .map { it.key }
+    /** All cores above the slowest kind, or none if that leaves no real choice. */
+    fun faster(frequencies: Map<Int, Long>): List<Int> {
+        val slowest = frequencies.values.minOrNull() ?: return emptyList()
+        return frequencies.filterValues { it > slowest }.keys.sorted().takeIf { it.size >= 2 }.orEmpty()
     }
 
     private fun frequencies(): Map<Int, Long> =

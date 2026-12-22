@@ -116,7 +116,17 @@ target_link_options(archivetune_usb PRIVATE
 set_property(TARGET archivetune_usb APPEND PROPERTY LINK_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/bitperfect/exports.map")
 
-# Resona karaoke: thread affinity (the separation runs 1.6x faster on the two fastest cores).
-add_library(resona_cpu SHARED cpu_jni.cpp)
-target_compile_options(resona_cpu PRIVATE -O2 -fvisibility=hidden)
-target_link_options(resona_cpu PRIVATE "-Wl,-z,max-page-size=16384")
+# Resona karaoke: vocal separation with ncnn (BSD-3-Clause), prebuilt static library.
+FetchContent_Declare(ncnn_android
+    URL https://github.com/Tencent/ncnn/releases/download/20261020/ncnn-20261020-android.zip
+    URL_HASH SHA256=62a9edb493ceb42a5c9cbf2d3a79b3f44bff06c625134ffb64d183dcc42c25fc)
+FetchContent_GetProperties(ncnn_android)
+if (NOT ncnn_android_POPULATED)
+    FetchContent_Populate(ncnn_android)
+endif ()
+add_library(resona_karaoke SHARED karaoke_jni.cpp)
+target_include_directories(resona_karaoke PRIVATE ${ncnn_android_SOURCE_DIR}/${ANDROID_ABI}/include/ncnn)
+target_compile_options(resona_karaoke PRIVATE -O2 -fopenmp -fno-rtti -fno-exceptions -fvisibility=hidden)
+target_link_libraries(resona_karaoke PRIVATE ${ncnn_android_SOURCE_DIR}/${ANDROID_ABI}/lib/libncnn.a ${LOG_LIB} android jnigraphics)
+target_link_options(resona_karaoke PRIVATE -fopenmp -static-openmp
+    "-Wl,-z,max-page-size=16384" "-Wl,--gc-sections" "-Wl,--exclude-libs,ALL")

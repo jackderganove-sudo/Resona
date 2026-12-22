@@ -163,3 +163,7 @@
 
 # Resona MP3 (LAME): JNI symbols are bound to this class and its method names.
 -keep class moe.rukamori.archivetune.resona.files.Mp3Native { *; }
+
+# Resona karaoke: JNI symbols are bound to these classes and their method names.
+-keep class moe.rukamori.archivetune.resona.karaoke.NcnnVocalNetwork { *; }
+-keep class moe.rukamori.archivetune.resona.karaoke.KaraokeCpu { *; }

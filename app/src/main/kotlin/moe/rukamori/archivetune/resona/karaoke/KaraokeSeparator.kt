@@ -5,47 +5,44 @@
 
 package moe.rukamori.archivetune.resona.karaoke
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
+import android.content.res.AssetManager
 import java.io.Closeable
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
 import kotlin.math.PI
 import kotlin.math.cos
 
-/** The network alone: spectrogram [1, 4, BINS, FRAMES] in, vocal spectrogram of the same shape out. */
+/** The network alone: spectrogram [4, BINS, FRAMES] in, vocal spectrogram of the same shape out. */
 internal fun interface VocalNetwork {
-    /** [output] receives the result; both buffers hold 4 · BINS · FRAMES floats. */
-    fun run(input: FloatBuffer, output: FloatArray)
+    /** Both arrays hold 4 · BINS · FRAMES floats; [output] receives the result. */
+    fun run(input: FloatArray, output: FloatArray)
 }
 
-/** The ONNX model on the CPU (measured on a Pixel: faster than NNAPI and XNNPACK). */
-internal class OnnxVocalNetwork(modelPath: String) : VocalNetwork, Closeable {
-    private val environment = OrtEnvironment.getEnvironment()
-    private val session: OrtSession =
-        OrtSession.SessionOptions().use { options ->
-            // Two threads on the fastest cores beat four or six; see KaraokeCpu.
-            options.setIntraOpNumThreads(2)
-            // Without ONNX Runtime's arena the peak is about 40 % lower at the same speed.
-            options.setCPUArenaAllocator(false)
-            options.setMemoryPatternOptimization(false)
-            environment.createSession(modelPath, options)
-        }
-    private val inputName = session.inputNames.first()
+/**
+ * UVR_MDXNET_9482 (Ultimate Vocal Remover) on the CPU with ncnn. The model in the assets is the
+ * original converted to 16-bit floats, with a time axis of [KaraokeGrid.FRAMES] instead of 256.
+ */
+internal class NcnnVocalNetwork(assets: AssetManager, threads: Int) : VocalNetwork, Closeable {
+    private var handle: Long
 
-    override fun run(input: FloatBuffer, output: FloatArray) {
-        input.rewind()
-        val shape = longArrayOf(1, 4, KaraokeGrid.BINS.toLong(), KaraokeGrid.FRAMES.toLong())
-        OnnxTensor.createTensor(environment, input, shape).use { tensor ->
-            session.run(mapOf(inputName to tensor)).use { result ->
-                (result[0] as OnnxTensor).floatBuffer.get(output)
-            }
-        }
+    init {
+        System.loadLibrary("resona_karaoke")
+        handle = create(assets, "karaoke/uvr-mdxnet-9482", threads)
+        check(handle != 0L) { "model could not be loaded" }
     }
 
-    override fun close() = session.close()
+    override fun run(input: FloatArray, output: FloatArray) {
+        check(infer(handle, input, output, KaraokeGrid.BINS, KaraokeGrid.FRAMES)) { "separation failed" }
+    }
+
+    override fun close() {
+        if (handle != 0L) destroy(handle)
+        handle = 0L
+    }
+
+    private external fun create(assets: AssetManager, name: String, threads: Int): Long
+
+    private external fun infer(handle: Long, input: FloatArray, output: FloatArray, bins: Int, frames: Int): Boolean
+
+    private external fun destroy(handle: Long)
 }
 
 /** STFT → network → inverse STFT for one chunk (MDX-Net). Not thread-safe. */
@@ -53,8 +50,12 @@ internal class KaraokeSeparator(private val network: VocalNetwork) {
     private val fft = KaraokeFft(KaraokeGrid.FFT)
     private val window = FloatArray(KaraokeGrid.FFT) { (0.5 - 0.5 * cos(2.0 * PI * it / KaraokeGrid.FFT)).toFloat() }
     private val spectrum = 4 * KaraokeGrid.BINS * KaraokeGrid.FRAMES
-    private val input: FloatBuffer = ByteBuffer.allocateDirect(spectrum * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    private val input = FloatArray(spectrum)
     private val output = FloatArray(spectrum)
+
+    /** Seconds the network alone took for the last chunk. */
+    var networkSeconds = 0.0
+        private set
     private val re = FloatArray(KaraokeGrid.FFT)
     private val im = FloatArray(KaraokeGrid.FFT)
     private val windowSum = FloatArray(KaraokeGrid.INPUT + KaraokeGrid.FFT).also { sum ->
@@ -81,13 +82,15 @@ internal class KaraokeSeparator(private val network: VocalNetwork) {
                 // The model was trained with the three lowest bins set to zero.
                 val mirror = if (k == 0) 0 else n - k
                 val keep = if (k < 3) 0f else 0.5f
-                input.put(k * frames + t, (re[k] + re[mirror]) * keep)
-                input.put((bins + k) * frames + t, (im[k] - im[mirror]) * keep)
-                input.put((2 * bins + k) * frames + t, (im[k] + im[mirror]) * keep)
-                input.put((3 * bins + k) * frames + t, (re[mirror] - re[k]) * keep)
+                input[k * frames + t] = (re[k] + re[mirror]) * keep
+                input[(bins + k) * frames + t] = (im[k] - im[mirror]) * keep
+                input[(2 * bins + k) * frames + t] = (im[k] + im[mirror]) * keep
+                input[(3 * bins + k) * frames + t] = (re[mirror] - re[k]) * keep
             }
         }
+        val started = System.nanoTime()
         network.run(input, output)
+        networkSeconds = (System.nanoTime() - started) / 1e9
         val outLeft = FloatArray(windowSum.size)
         val outRight = FloatArray(windowSum.size)
         for (t in 0 until frames) {
@@ -152,6 +155,7 @@ internal class SeparatedChunk(
 
 internal class ChunkSeparator(network: VocalNetwork) {
     private val separator = KaraokeSeparator(network)
+    val networkSeconds: Double get() = separator.networkSeconds
     private var down: Pair<Int, SincInterpolator>? = null
     private var up: Pair<Int, SincInterpolator>? = null
 

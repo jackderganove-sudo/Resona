@@ -47,9 +47,6 @@ import kotlin.math.roundToInt
 private fun karaokeMessage(status: KaraokeStatus): String? =
     when (status) {
         KaraokeStatus.Off, KaraokeStatus.Active -> null
-        is KaraokeStatus.Downloading ->
-            stringResource(R.string.resona_karaoke_downloading, (status.progress * 100).roundToInt())
-        KaraokeStatus.DownloadFailed -> stringResource(R.string.resona_karaoke_failed)
         KaraokeStatus.Preparing -> stringResource(R.string.resona_karaoke_preparing)
         KaraokeStatus.Unsupported -> stringResource(R.string.resona_karaoke_unsupported)
         KaraokeStatus.TooSlow -> stringResource(R.string.resona_karaoke_slow)

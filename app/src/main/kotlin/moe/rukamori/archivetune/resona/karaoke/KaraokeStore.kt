@@ -42,14 +42,18 @@ internal class KaraokeStore(file: File, val rate: Int, val frames: Long) {
 
     fun write(chunk: Int, part: SeparatedChunk) {
         val count = minOf(part.musicLeft.size.toLong(), frames - part.startFrame).toInt()
-        var at = (part.startFrame * FRAME_BYTES).toInt()
+        val samples = ShortArray(count * 4)
+        var at = 0
         for (i in 0 until count) {
-            data.putShort(at, pcm(part.musicLeft[i]))
-            data.putShort(at + 2, pcm(part.musicRight[i]))
-            data.putShort(at + 4, pcm(part.vocalLeft[i]))
-            data.putShort(at + 6, pcm(part.vocalRight[i]))
-            at += FRAME_BYTES
+            samples[at] = pcm(part.musicLeft[i])
+            samples[at + 1] = pcm(part.musicRight[i])
+            samples[at + 2] = pcm(part.vocalLeft[i])
+            samples[at + 3] = pcm(part.vocalRight[i])
+            at += 4
         }
+        val target = data.duplicate().order(ByteOrder.nativeOrder())
+        target.position((part.startFrame * FRAME_BYTES).toInt())
+        target.asShortBuffer().put(samples)
         done.set(chunk, 1)
     }
 

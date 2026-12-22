@@ -864,8 +864,6 @@
     <string name="resona_karaoke">Karaoke</string>
     <string name="resona_karaoke_desc">Macht den Gesang leiser, damit du mitsingen kannst. Das Handy trennt ihn selbst, während der Song läuft; das kostet zusätzlich Akku.</string>
     <string name="resona_karaoke_vocals">Gesang</string>
-    <string name="resona_karaoke_downloading">Modell wird geladen (30 MB, einmalig): %1$d %%</string>
-    <string name="resona_karaoke_failed">Das Modell konnte nicht geladen werden. Schalte Karaoke aus und wieder ein, um es erneut zu versuchen.</string>
     <string name="resona_karaoke_preparing">Gesang wird getrennt …</string>
     <string name="resona_karaoke_unsupported">Bei diesem Titel ist Karaoke nicht möglich.</string>
     <string name="resona_karaoke_slow">Dieses Gerät trennt den Gesang zu langsam für die Wiedergabe.</string>

@@ -5,7 +5,6 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -90,10 +89,7 @@ class KaraokeTest {
     /** With a network that returns its input everything is "vocals": checks STFT, resampling and seams. */
     @Test
     fun separationKeepsTheSignalAtEveryRate() {
-        val separator = ChunkSeparator { input, output ->
-            input.rewind()
-            input.get(output)
-        }
+        val separator = ChunkSeparator { input, output -> input.copyInto(output) }
         for (rate in listOf(44_100, 48_000)) {
             val song = Tone(rate, 440.0)
             for (chunk in 1..2) {
@@ -192,10 +188,10 @@ class KaraokeTest {
     }
 
     @Test
-    fun picksTheFastestCores() {
-        val cores = mapOf(0 to 2_000L, 1 to 2_000L, 2 to 3_000L, 3 to 3_500L, 4 to 4_000L)
-        assertEquals(listOf(4, 3), KaraokeCpu.fastest(cores, 2))
-        assertTrue(KaraokeCpu.fastest(mapOf(0 to 1L, 1 to 1L, 2 to 1L), 2).isEmpty())
-        assertFalse(KaraokeCpu.fastest(cores, 2).contains(0))
+    fun avoidsOnlyTheSlowestCores() {
+        val pixel = mapOf(0 to 2_000L, 1 to 2_000L, 2 to 3_380L, 3 to 3_380L, 4 to 3_380L, 5 to 3_380L, 6 to 4_110L)
+        assertEquals(listOf(2, 3, 4, 5, 6), KaraokeCpu.faster(pixel))
+        assertTrue(KaraokeCpu.faster(mapOf(0 to 1L, 1 to 1L)).isEmpty())
+        assertTrue(KaraokeCpu.faster(mapOf(0 to 1L, 1 to 2L)).isEmpty())
     }
 }

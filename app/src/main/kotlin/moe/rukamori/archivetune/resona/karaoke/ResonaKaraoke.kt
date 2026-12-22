@@ -10,15 +10,9 @@ import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
 import kotlin.math.max
@@ -26,11 +20,6 @@ import kotlin.math.max
 /** What the karaoke card shows. */
 sealed interface KaraokeStatus {
     data object Off : KaraokeStatus
-
-    /** 0 … 1 */
-    data class Downloading(val progress: Float) : KaraokeStatus
-
-    data object DownloadFailed : KaraokeStatus
 
     /** Vocals still play until the separation has caught up. */
     data object Preparing : KaraokeStatus
@@ -66,16 +55,15 @@ internal data class KaraokePlayback(
 object ResonaKaraoke {
     private const val TAG = "ResonaKaraoke"
     private const val MAX_SECONDS = 12 * 60
+    private const val THREADS = 2
     private const val AHEAD_SECONDS = 60
     private const val NEXT_SONG_CHUNKS = 5
     private const val KEEP_FREE_BYTES = 300_000_000L
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _status = MutableStateFlow<KaraokeStatus>(KaraokeStatus.Off)
     val status: StateFlow<KaraokeStatus> = _status.asStateFlow()
 
     private var worker: Worker? = null
-    private var install: Job? = null
 
     @Volatile
     private var playback: KaraokePlayback? = null
@@ -87,33 +75,15 @@ object ResonaKaraoke {
     /** Called by the playback service; [factory] = the player's own data sources. */
     @Synchronized
     internal fun start(context: Context, factory: DataSource.Factory) {
-        if (worker != null || install?.isActive == true) return
-        val app = context.applicationContext
+        if (worker != null) return
         KaraokeMix.enabled = true
-        install = scope.launch {
-            try {
-                if (!KaraokeModel.isInstalled(app)) {
-                    _status.value = KaraokeStatus.Downloading(0f)
-                    KaraokeModel.install(app) { if (KaraokeMix.enabled) _status.value = KaraokeStatus.Downloading(it.toFloat()) }
-                }
-                _status.value = KaraokeStatus.Preparing
-                synchronized(this@ResonaKaraoke) {
-                    if (KaraokeMix.enabled) worker = Worker(app, factory).also { it.start() }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag(TAG).w(e, "model")
-                _status.value = KaraokeStatus.DownloadFailed
-            }
-        }
+        _status.value = KaraokeStatus.Preparing
+        worker = Worker(context.applicationContext, factory).also { it.start() }
     }
 
     @Synchronized
     internal fun stop() {
         KaraokeMix.enabled = false
-        install?.cancel()
-        install = null
         worker?.stopped = true
         worker = null
         playback = null
@@ -140,17 +110,18 @@ object ResonaKaraoke {
         private val songs = LinkedHashMap<String, Song>()
         private val unsupported = HashSet<String>()
         private val failures = HashMap<String, Int>()
+        private val retryAt = HashMap<String, Long>()
 
         /** Seconds one chunk takes; the start value keeps a safe distance to the playhead. */
         private var chunkCost = 1.5
 
         override fun run() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
-            var network: OnnxVocalNetwork? = null
+            var network: NcnnVocalNetwork? = null
             try {
-                // Before the session exists: its threads inherit the cores.
-                val pinned = KaraokeCpu.pinToFastest(2)
-                val loaded = OnnxVocalNetwork(KaraokeModel.file(context).path).also { network = it }
+                // Before the network runs: its threads inherit the cores.
+                val pinned = KaraokeCpu.avoidSlowCores()
+                val loaded = NcnnVocalNetwork(context.assets, THREADS).also { network = it }
                 Timber.tag(TAG).i("model ready, pinned=%s", pinned)
                 val separator = ChunkSeparator(loaded)
                 while (!stopped) if (!work(separator)) sleep(200)
@@ -207,7 +178,7 @@ object ResonaKaraoke {
                 decoder.decodeTo(needed) { !stopped && wanted(song.id) }
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "decode %s", song.id)
-                failed(song.id)
+                failed(song.id, loadFailed = true)
                 return false
             }
             if (!decoder.finished && decoder.decoded < needed && decoder.decoded < decoder.capacity) return false
@@ -218,20 +189,21 @@ object ResonaKaraoke {
             song.store.write(chunk, part)
             val seconds = (System.nanoTime() - started) / 1e9
             chunkCost = chunkCost * 0.6 + seconds * 0.4
-            Timber.tag(TAG).i("%s chunk %d/%d in %.2f s", song.id, chunk, song.count(), seconds)
+            Timber.tag(TAG).i("%s chunk %d/%d in %.2f s (network %.2f s)", song.id, chunk, song.count(), seconds, separator.networkSeconds)
             return true
         }
 
         private fun open(wanted: KaraokeSong): Song? {
             val id = wanted.id
             songs[id]?.let { return it }
-            if (id in unsupported) return null
+            if (id in unsupported || System.nanoTime() < (retryAt[id] ?: Long.MIN_VALUE)) return null
+            val source = PlayerMediaDataSource(factory, wanted.uri, wanted.key)
             var decoder: SongDecoder? = null
             try {
                 val scratch = File(context.cacheDir, "karaoke")
                 val room = context.cacheDir.usableSpace - KEEP_FREE_BYTES
                 if (room < 0) throw SongDecoder.UnsupportedException("storage full")
-                decoder = SongDecoder(PlayerMediaDataSource(factory, wanted.uri, wanted.key), File(scratch, "pcm"), MAX_SECONDS)
+                decoder = SongDecoder(source, File(scratch, "pcm"), MAX_SECONDS)
                 if (decoder.capacity * (4 + KaraokeStore.FRAME_BYTES) > room) throw SongDecoder.UnsupportedException("storage full")
                 val store = KaraokeStore(File(scratch, "parts"), decoder.rate, decoder.capacity)
                 return Song(id, decoder, store).also {
@@ -243,18 +215,19 @@ object ResonaKaraoke {
                 unsupported += id
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "open %s", id)
-                failed(id)
+                failed(id, loadFailed = source.loadFailed)
             }
             decoder?.close()
             return null
         }
 
-        /** Network trouble may pass: three tries, a little apart. */
-        private fun failed(id: String) {
+        /** Loading trouble may pass, so it is tried again after 2, 4, 8 … 30 s; an unreadable format is not. */
+        private fun failed(id: String, loadFailed: Boolean) {
             songs.remove(id)?.close()
             val count = (failures[id] ?: 0) + 1
             failures[id] = count
-            if (count >= 3) unsupported += id else sleep(1_000L * count)
+            if (!loadFailed && count >= 3) unsupported += id
+            retryAt[id] = System.nanoTime() + minOf(30L, 1L shl minOf(count, 5)) * 1_000_000_000L
         }
 
         private fun wanted(id: String): Boolean = playback?.let { it.song.id == id || it.next?.id == id } ?: false
