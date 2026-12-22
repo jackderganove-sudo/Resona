@@ -448,6 +448,7 @@ private fun AppUpdateContent(
                         item(key = "release_notes", contentType = "release_notes") {
                             ReleaseNotesSection(
                                 notes = release.notes,
+                                isTestVersion = release.isTestVersion,
                                 modifier = Modifier.entranceReveal(rememberEntranceProgress(order = 1)),
                             )
                         }
@@ -463,6 +464,7 @@ private fun AppUpdateContent(
                         item(key = "release_notes", contentType = "release_notes") {
                             ReleaseNotesSection(
                                 notes = release.notes,
+                                isTestVersion = release.isTestVersion,
                                 modifier = Modifier.entranceReveal(rememberEntranceProgress(order = 2)),
                             )
                         }
@@ -963,6 +965,7 @@ private fun ReleaseFact(
 @Composable
 private fun ReleaseNotesSection(
     notes: String?,
+    isTestVersion: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -970,6 +973,31 @@ private fun ReleaseNotesSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (isTestVersion) {
+            // Resona: opted-in test version (GitHub pre-release), always with a visible warning.
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = colorScheme.errorContainer,
+                contentColor = colorScheme.onErrorContainer,
+            ) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.experiment),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.resona_test_version_banner),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
         Row(
             modifier = Modifier.padding(start = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

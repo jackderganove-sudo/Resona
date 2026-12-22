@@ -996,4 +996,10 @@
     <string name="resona_similar_title">Ähnlich wie %1$s</string>
     <string name="resona_similar_empty">Keine ähnlichen Songs gefunden.</string>
     <string name="resona_similar_failed">Ähnliche Songs konnten nicht geladen werden.</string>
+    <string name="resona_test_versions">Testversionen</string>
+    <string name="resona_test_versions_desc">Auch Vorab-Versionen zum Testen anbieten. Sie können Fehler haben.</string>
+    <string name="resona_test_versions_warning_title">Testversionen anbieten?</string>
+    <string name="resona_test_versions_warning_text">Testversionen sind noch nicht fertig und können Fehler haben oder abstürzen. Schalte das nur ein, wenn du beim Testen helfen willst. Normale Updates bleiben davon unberührt.</string>
+    <string name="resona_test_versions_warning_confirm">Einschalten</string>
+    <string name="resona_test_version_banner">Das ist eine Testversion (Vorab-Release). Sie kann Fehler haben. Installiere sie nur, wenn du beim Testen helfen willst.</string>
 </resources>

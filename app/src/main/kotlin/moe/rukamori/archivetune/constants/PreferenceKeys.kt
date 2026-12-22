@@ -1052,6 +1052,8 @@ val RemindAfterKey = intKey("remind_after")
 // Update settings
 val AutomaticUpdateCheckKey = booleanKey("automaticUpdateCheck")
 val EnableUpdateNotificationKey = booleanKey("enableUpdateNotification")
+// Resona: offer GitHub pre-releases (test versions) in the in-app updater. Off by default.
+val OfferTestVersionsKey = booleanKey("offerTestVersions")
 val LastUpdateCheckKey = longKey("lastUpdateCheck")
 val LastNotifiedVersionKey = stringKey("lastNotifiedVersion")
 val WhatsNewVersionKey = stringKey("whats_new_version")

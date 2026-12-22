@@ -56,6 +56,7 @@ sealed interface UpdateSettingsScreenState {
 data class UpdateSettingsUiModel(
     val automaticChecksEnabled: Boolean,
     val notificationsEnabled: Boolean,
+    val testVersionsEnabled: Boolean = false,
 )
 
 @Immutable
@@ -91,6 +92,7 @@ sealed interface CommitHistoryState {
 sealed interface UpdateSettingsAction {
     data class SetAutomaticChecksEnabled(val enabled: Boolean) : UpdateSettingsAction
     data class SetNotificationsEnabled(val enabled: Boolean) : UpdateSettingsAction
+    data class SetTestVersionsEnabled(val enabled: Boolean) : UpdateSettingsAction
     data object JoinEarlyAccess : UpdateSettingsAction
     data object EarlyAccessLinkFailed : UpdateSettingsAction
     data object DismissError : UpdateSettingsAction
@@ -123,6 +125,7 @@ class UpdateSettingsViewModel
                     UpdateSettingsUiModel(
                         automaticChecksEnabled = settings.automaticChecksEnabled,
                         notificationsEnabled = settings.notificationsEnabled,
+                        testVersionsEnabled = settings.testVersionsEnabled,
                     )
                 errorRes?.let { UpdateSettingsScreenState.Error(it, model) }
                     ?: UpdateSettingsScreenState.Success(model)
@@ -149,6 +152,7 @@ class UpdateSettingsViewModel
             when (action) {
                 is UpdateSettingsAction.SetAutomaticChecksEnabled -> setAutomaticChecksEnabled(action.enabled)
                 is UpdateSettingsAction.SetNotificationsEnabled -> setNotificationsEnabled(action.enabled)
+                is UpdateSettingsAction.SetTestVersionsEnabled -> launchUpdate { updateSettings.setTestVersionsEnabled(action.enabled) }
                 UpdateSettingsAction.JoinEarlyAccess ->
                     eventChannel.trySend(
                         UpdateSettingsEvent.OpenUri("https://github.com/jackderganove-sudo/Resona-Android/releases"),

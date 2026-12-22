@@ -231,6 +231,14 @@ object Updater {
         return candidates.maxWithOrNull(compareBy({ it.first }, { it.second.publishedAt }))?.second
     }
 
+    /** Newest GitHub pre-release (test version) with a semver pre-release tag, or null. */
+    internal fun findLatestTestRelease(releases: List<ReleaseInfo>): ReleaseInfo? =
+        releases
+            .filter { !it.isDraft && it.isPrerelease && it.publishedAt.isNotBlank() }
+            .mapNotNull { release -> parseReleaseSemVerOrNull(release)?.let { it to release } }
+            .maxWithOrNull(compareBy({ it.first }, { it.second.publishedAt }))
+            ?.second
+
     internal fun newerStableReleaseCount(releases: List<ReleaseInfo>, currentVersion: String): Int {
         val current = parseSemVerOrNull(currentVersion) ?: return 0
         return releases.asSequence()
