@@ -455,7 +455,7 @@ private fun MiniPlayerCoverColors(
                 onDrawBehind {
                     // Only a light colour wash: the Liquid Glass (refraction, rim) stays
                     // visible underneath (Emil 22.12.: same glass, only the colours change).
-                    drawRect(brush, alpha = 0.30f)
+                    drawRect(brush, alpha = 0.18f)
                 }
             },
     )
