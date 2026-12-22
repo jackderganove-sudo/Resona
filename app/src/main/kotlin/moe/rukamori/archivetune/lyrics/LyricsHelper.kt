@@ -59,6 +59,7 @@ import moe.rukamori.archivetune.modules.ModuleContentRepository
 import moe.rukamori.archivetune.utils.GlobalLog
 import moe.rukamori.archivetune.utils.NetworkConnectivityObserver
 import moe.rukamori.archivetune.utils.dataStore
+import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.reportException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -139,9 +140,9 @@ class LyricsHelper
             moe.rukamori.archivetune.resona.editor.OwnLyricsStore.get(mediaMetadata.id)?.let { own ->
                 return@withContext FetchedLyrics(lyrics = own.lyrics, providerName = own.label)
             }
-            // Resona round 17: SoundCloud tracks search lyrics by title/artist only (no YouTube id).
+            // Resona round 17: SoundCloud tracks and imported files search lyrics by title/artist only (no YouTube id).
             val ordered = orderedProviders().let { list ->
-                if (mediaMetadata.id.isOtherSourceMediaId()) {
+                if (mediaMetadata.id.isOtherSourceMediaId() || mediaMetadata.id.isLocalMediaId()) {
                     list.filterNot { it == YouTubeSubtitleLyricsProvider || it == YouTubeLyricsProvider }
                 } else {
                     list

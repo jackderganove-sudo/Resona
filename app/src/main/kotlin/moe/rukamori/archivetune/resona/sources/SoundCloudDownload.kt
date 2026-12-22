@@ -146,6 +146,7 @@ class SoundCloudHlsDownloadDataSource(private val okHttp: OkHttpClient) : BaseDa
 @UnstableApi
 class SourceDownloadAwareMediaSourceFactory(
     private val delegate: MediaSource.Factory,
+    private val onItem: (MediaItem) -> Unit = {},
     private val isDownloaded: (String) -> Boolean,
 ) : MediaSource.Factory {
     override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory {
@@ -161,6 +162,7 @@ class SourceDownloadAwareMediaSourceFactory(
     override fun getSupportedTypes(): IntArray = delegate.supportedTypes
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        onItem(mediaItem)
         val item =
             if (mediaItem.mediaId.isSoundCloudMediaId() && mediaItem.localConfiguration?.mimeType != null && isDownloaded(mediaItem.mediaId)) {
                 mediaItem.buildUpon().setMimeType(null).build()

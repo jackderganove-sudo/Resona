@@ -821,6 +821,7 @@ private fun V11SeekSection(
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     },
             )
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(color = palette.onField)
             Text(
                 text = if (knownDuration) makeTimeString(duration) else "--:--",
                 style = MaterialTheme.typography.labelLarge,

@@ -104,14 +104,14 @@ class LosslessStatusViewModel
             files: List<Song>,
         ): LosslessStatus {
             val byId = files.associateBy { it.id }
-            val index = LosslessMatching.Index(files.map { it.toLocalFile() })
+            val index = LosslessMatching.Index(files.map { it.toLosslessFile() })
             val compared =
                 songs
                     .filter { !it.song.isPodcast && !it.id.isOtherSourceMediaId() }
                     .map { song ->
                         // A playlist can contain the imported file itself.
                         val match =
-                            byId[song.id]?.toLocalFile()?.let { own ->
+                            byId[song.id]?.toLosslessFile()?.let { own ->
                                 LosslessMatching.Match(if (own.lossless) LosslessMatching.State.LOSSLESS else LosslessMatching.State.LOSSY, own.id)
                             } ?: index.match(
                                 LosslessMatching.Wanted(
@@ -125,14 +125,4 @@ class LosslessStatusViewModel
                     }
             return LosslessStatus(compared, hasLocalFiles = files.isNotEmpty())
         }
-
-        private fun Song.toLocalFile() =
-            LosslessMatching.LocalFile(
-                id = id,
-                title = song.title,
-                artists = artists.map { it.name },
-                durationSeconds = song.duration,
-                lossless =
-                    format?.let { LosslessMatching.isLossless(it.mimeType, it.contentLength, song.duration) } == true,
-            )
     }

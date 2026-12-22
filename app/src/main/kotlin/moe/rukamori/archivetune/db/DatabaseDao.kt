@@ -2299,6 +2299,34 @@ interface DatabaseDao {
         remoteSource: String,
     ): Int
 
+    @Query(
+        """
+        UPDATE lyrics
+        SET lyrics = :lyrics, source = :source, updatedAt = :updatedAt, provider = :provider,
+            providerUrl = :providerUrl, providerAuthor = :providerAuthor, providerAuthorUrl = :providerAuthorUrl
+        WHERE id = :id AND source = :embeddedSource
+        """,
+    )
+    fun replaceEmbeddedLyrics(
+        id: String,
+        lyrics: String,
+        source: String,
+        provider: String?,
+        providerUrl: String?,
+        providerAuthor: String?,
+        providerAuthorUrl: String?,
+        updatedAt: Long,
+        embeddedSource: String,
+    ): Int
+
+    @Query("UPDATE lyrics SET provider = :checked, updatedAt = :updatedAt WHERE id = :id AND source = :embeddedSource")
+    fun markEmbeddedLyricsChecked(
+        id: String,
+        updatedAt: Long,
+        embeddedSource: String,
+        checked: String,
+    ): Int
+
     @Transaction
     fun saveFetchedLyrics(
         id: String,
@@ -2336,6 +2364,27 @@ interface DatabaseDao {
                 notFoundLyrics = LyricsEntity.LYRICS_NOT_FOUND,
                 remoteSource = source,
             )
+            // Resona: online lyrics replace those from the audio file; without any the file's stay.
+            if (lyrics == LyricsEntity.LYRICS_NOT_FOUND) {
+                markEmbeddedLyricsChecked(
+                    id = id,
+                    updatedAt = updatedAt,
+                    embeddedSource = LyricsEntity.Source.EMBEDDED.value,
+                    checked = LyricsEntity.EMBEDDED_ONLINE_CHECKED,
+                )
+            } else {
+                replaceEmbeddedLyrics(
+                    id = id,
+                    lyrics = lyrics,
+                    source = source,
+                    provider = provider,
+                    providerUrl = providerUrl,
+                    providerAuthor = providerAuthor,
+                    providerAuthorUrl = providerAuthorUrl,
+                    updatedAt = updatedAt,
+                    embeddedSource = LyricsEntity.Source.EMBEDDED.value,
+                )
+            }
         }
     }
 
