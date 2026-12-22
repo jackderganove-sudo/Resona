@@ -1225,5 +1225,8 @@
   "Conflict “%@”: changed on both devices – merged, all songs kept": "Conflict “%@”: changed on both devices – merged, all songs kept",
   "Conflict for “%@”: liked and unliked at once – newer change (like) wins": "Conflict for “%@”: liked and unliked at once – newer change (like) wins",
   "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins": "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins",
-  "Audio file": "Audio file"
+  "Audio file": "Audio file",
+  "Best quality (lossless)": "Best quality (lossless)",
+  "Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.": "Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.",
+  "Only downloaded or imported songs are copied; download the playlists first.": "Only downloaded or imported songs are copied; download the playlists first."
 }

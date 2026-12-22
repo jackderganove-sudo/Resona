@@ -149,6 +149,7 @@
 "Bass Boost" = "增强低音";
 "Bass Reducer" = "降低低音";
 "Bass pulse" = "Bass pulse";
+"Best quality (lossless)" = "Best quality (lossless)";
 "Better with your own free login (below)" = "Better with your own free login (below)";
 "Bitrate" = "比特率";
 "Block" = "Block";
@@ -692,6 +693,7 @@
 "Only %d %% of the lyrics are sung in this song — maybe a remix or the wrong lyrics?" = "Only %d %% of the lyrics are sung in this song — maybe a remix or the wrong lyrics?";
 "Only %d %% of the words were recognized — not reliable enough." = "Only %d %% of the words were recognized — not reliable enough.";
 "Only a 30-second preview (SoundCloud Go+)." = "Only a 30-second preview (SoundCloud Go+).";
+"Only downloaded or imported songs are copied; download the playlists first." = "Only downloaded or imported songs are copied; download the playlists first.";
 "Only downloaded songs are copied; download the playlists first." = "Only downloaded songs are copied; download the playlists first.";
 "Only sync the matching lines" = "Only sync the matching lines";
 "Open Settings" = "Open Settings";
@@ -948,6 +950,7 @@
 "Song title — e.g. Adele - Hello" = "歌曲名称 — 例如 Adele - Hello";
 "Songs" = "歌曲";
 "Songs that could not be played: time, song ID, YouTube client, HTTP status and error text. No cookies, account data or stream addresses." = "Songs that could not be played: time, song ID, YouTube client, HTTP status and error text. No cookies, account data or stream addresses.";
+"Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync." = "Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.";
 "Songs you like will appear here" = "你喜欢的歌曲会显示在这里";
 "Songs you play will appear here." = "你播放的歌曲会显示在这里。";
 "Songs, albums and playlists offline, kept up to date automatically." = "Songs, albums and playlists offline, kept up to date automatically.";

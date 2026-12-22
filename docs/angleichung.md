@@ -89,6 +89,7 @@ bleiben bewusst.
 | Lyrics importierter Songs (22.12.) | gleich | zuerst aus dem Internet (Titel/Künstler), der Text in der Datei nur als Ersatz; Android fragt nach einem Tag erneut, iPad nach 10 Minuten bzw. Neustart | Branch claude/project-thread-5joogu |
 | Leuchtende Qualitätsanzeige (22.12.) | gleich | zwischen den Zeiten im Player: „Lossless“, sonst Codec und Bitrate („Opus · 149 kbps“); gleiche Regeln und Tests (`PlayingQuality`); Android blendet sie während „Mixing“ aus | Branch claude/project-thread-5joogu |
 | Lossless-Datei statt Stream (22.12.) | gleich | jeder YouTube-Song spielt überall die passende importierte Lossless-Datei (auch Musikvideos, dann ohne Videobild und SponsorBlock); Like, Verlauf, Lyrics und Playlists bleiben am Song; defekte Datei: zurück zum Stream (`LosslessFiles` / `LosslessPlayback`) | Branch claude/project-thread-5joogu |
+| PS5-Stick in bester Qualität (22.12.) | gleich | Schalter „Beste Qualität (Lossless)“ beim PS5-Stick, an: importierte FLAC-Dateien kommen unverändert als `.flac` auf den Stick, sonst der Download; ALAC/WAV/AIFF nicht (stehen nicht auf Sonys Liste für USB-Musik). Umschalten tauscht nur die betroffenen Songs. Desktop kopiert weiter die Downloads |
 
 ## Desktop-Spalte (Runde 19, Abschluss)
 

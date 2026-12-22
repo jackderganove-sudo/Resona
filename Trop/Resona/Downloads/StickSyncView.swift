@@ -14,6 +14,7 @@ struct StickSyncView: View {
     @Environment(\.m3) private var m3
     @State private var playlists: [(id: String, name: String)] = []
     @State private var selected = StickSync.shared.selectedPlaylists
+    @State private var bestQuality = StickSync.shared.bestQuality
     @State private var stickName = StickSync.shared.stickURL?.lastPathComponent
     @State private var picking = false
     @State private var running = false
@@ -42,6 +43,18 @@ struct StickSyncView: View {
             }
 
             M3Section {
+                SettingsToggleRow("Best quality (lossless)", isOn: Binding(
+                    get: { bestQuality },
+                    set: { on in
+                        bestQuality = on
+                        StickSync.shared.bestQuality = on
+                    }
+                ))
+            } footer: {
+                Text("Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.")
+            }
+
+            M3Section {
                 ForEach(playlists, id: \.id) { playlist in
                     SettingsToggleRow(playlist.name, isOn: Binding(
                         get: { selected.contains(playlist.id) },
@@ -54,7 +67,7 @@ struct StickSyncView: View {
             } header: {
                 Text("Playlists")
             } footer: {
-                Text("Only downloaded songs are copied; download the playlists first.")
+                Text("Only downloaded or imported songs are copied; download the playlists first.")
             }
 
             M3Section {

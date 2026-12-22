@@ -77,4 +77,29 @@ final class StickSyncTests: XCTestCase {
         XCTAssertFalse(steps.contains { if case .delete = $0 { return true } else { return false } })
         XCTAssertNil(manifest.folders["p2"])
     }
+
+    func testLosslessFileReplacesTheDownloadAndBack() {
+        let playlists = [StickPlan.Playlist(id: "p1", name: "Eins", songIds: ["a", "c"])]
+        let m4a = "Eins/01 - Platzhalter Band - Erfundener Titel.m4a"
+        let flac = "Eins/01 - Platzhalter Band - Erfundener Titel.flac"
+        func plan(_ old: StickManifest, _ playlists: [StickPlan.Playlist], flac on: Bool) -> ([StickStep], StickManifest) {
+            var (steps, manifest) = StickPlan.plan(old: old, playlists: playlists, info: { id in
+                var info = self.songs[id]
+                if on, id == "a" { info?.ext = "flac" }
+                return info
+            })
+            for key in manifest.songs.keys { manifest.songs[key]?.format = StickManifest.currentFormat }
+            return (steps, manifest)
+        }
+        let (_, first) = plan(StickManifest(), playlists, flac: false)
+        let (on, second) = plan(first, playlists, flac: true)
+        XCTAssertEqual(on, [.delete(songId: "a", path: m4a), .add(songId: "a", path: flac)])
+        XCTAssertEqual(second.songs["p1/a"]?.path, flac)
+        XCTAssertTrue(plan(second, playlists, flac: true).0.isEmpty)
+        XCTAssertEqual(plan(second, playlists, flac: false).0, [.delete(songId: "a", path: flac), .add(songId: "a", path: m4a)])
+        // Renumbered: the FLAC is renamed, not copied again.
+        let (moved, _) = plan(second, [StickPlan.Playlist(id: "p1", name: "Eins", songIds: ["c", "a"])], flac: true)
+        XCTAssertTrue(moved.contains(.move(songId: "a", from: flac, to: "Eins/02 - Platzhalter Band - Erfundener Titel.flac")))
+        XCTAssertFalse(moved.contains { if case .add = $0 { return true } else { return false } })
+    }
 }
