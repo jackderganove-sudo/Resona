@@ -228,6 +228,8 @@ fun AppearanceSettings(navController: NavController) {
             moe.rukamori.archivetune.constants.ResonaGlassStyleKey,
             defaultValue = moe.rukamori.archivetune.constants.ResonaGlassStyle.FROSTED,
         )
+    val (miniPlayerCoverColors, onMiniPlayerCoverColorsChange) =
+        rememberPreference(moe.rukamori.archivetune.constants.ResonaMiniPlayerCoverColorsKey, defaultValue = true)
     val (viceTheme, onViceThemeChange) =
         rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
     val (navigationBarBackground, onNavigationBarBackgroundChange) =
@@ -748,6 +750,17 @@ fun AppearanceSettings(navController: NavController) {
                                     }
                             }
                         },
+                    )
+                }
+
+                // Resona: mini player in the cover's colours (switchable).
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.resona_mini_player_cover_colors)) },
+                        description = stringResource(R.string.resona_mini_player_cover_colors_desc),
+                        icon = { Icon(painterResource(R.drawable.palette), null) },
+                        checked = miniPlayerCoverColors,
+                        onCheckedChange = onMiniPlayerCoverColorsChange,
                     )
                 }
 

@@ -9,6 +9,9 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaMixGlow
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import moe.rukamori.archivetune.resona.viceGlow
 import android.content.Context
@@ -471,9 +474,10 @@ fun PlayerTopActions(
                         context.startActivity(Intent.createChooser(intent, null))
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
+                    color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.12f)),
                     modifier =
                         Modifier
+                            .resonaPlayerGlass(RoundedCornerShape(14.dp))
                             .height(44.dp)
                             .width(44.dp),
                 ) {
@@ -492,13 +496,17 @@ fun PlayerTopActions(
                     shape = RoundedCornerShape(14.dp),
                     color =
                         if (currentSongLiked) {
-                            MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+                            resonaPlayerGlassColor(MaterialTheme.colorScheme.error.copy(alpha = 0.25f))
                         } else {
-                            textBackgroundColor.copy(alpha = 0.12f)
+                            resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.12f))
                         },
                     modifier =
                         Modifier
-                            .height(44.dp)
+                            .resonaPlayerGlass(
+                                RoundedCornerShape(14.dp),
+                                tint = if (currentSongLiked) MaterialTheme.colorScheme.error else Color.White,
+                                selected = currentSongLiked,
+                            ).height(44.dp)
                             .width(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -543,9 +551,10 @@ fun PlayerTopActions(
                         }
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
+                    color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.12f)),
                     modifier =
                         Modifier
+                            .resonaPlayerGlass(RoundedCornerShape(14.dp))
                             .height(44.dp)
                             .width(44.dp),
                 ) {
@@ -777,6 +786,7 @@ fun PlayerSlider(
         activeColor = textButtonColor,
         isPlaying = isPlaying,
         modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
+        glowOnSongChange = true,
     )
 }
 
@@ -791,7 +801,17 @@ fun StyledPlaybackSlider(
     activeColor: Color,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    glowOnSongChange: Boolean = false,
 ) {
+    // Resona: the progress bar glows while Smart Mix crossfades and briefly on a song change (look after DrizL).
+    @Suppress("NAME_SHADOWING")
+    val modifier =
+        if (glowOnSongChange) {
+            val mixGlow = moe.rukamori.archivetune.resona.liquid.rememberResonaMixGlow()
+            modifier.resonaMixGlow({ mixGlow.value })
+        } else {
+            modifier
+        }
     // Resona: with Liquid Glass chosen (Android 13+) every slider style becomes the glass slider.
     if (moe.rukamori.archivetune.resona.liquid.resonaLiquidActive) {
         moe.rukamori.archivetune.resona.liquid.ResonaLiquidSlider(
@@ -960,12 +980,34 @@ fun PlayerTimeLabel(
             modifier = Modifier.align(Alignment.CenterStart),
         )
 
+        // Resona: glowing "Lossless" or codec and bitrate of the playing song.
+        if (centerContent == null) {
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                color = textBackgroundColor,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+
         if (centerContent != null) {
             Box(
                 modifier = Modifier.align(Alignment.Center),
                 contentAlignment = Alignment.Center,
             ) {
                 centerContent()
+            }
+        } else {
+            // Resona: shimmering "Mixing" while Smart Mix crossfades (look after DrizL).
+            androidx.compose.animation.AnimatedVisibility(
+                visible = moe.rukamori.archivetune.resona.liquid.resonaSmartMixing(),
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.Center),
+            ) {
+                moe.rukamori.archivetune.resona.liquid.ResonaShimmerText(
+                    text = stringResource(R.string.resona_mix_glow_label),
+                    color = textBackgroundColor,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                )
             }
         }
 
@@ -1334,10 +1376,15 @@ fun PlayerPlaybackControls(
                             },
                             shape = RoundedCornerShape(smallRadius),
                             color =
-                                textBackgroundColor.copy(
-                                    alpha = if (shuffleModeEnabled) 0.2f else 0.08f,
+                                resonaPlayerGlassColor(
+                                    textBackgroundColor.copy(
+                                        alpha = if (shuffleModeEnabled) 0.2f else 0.08f,
+                                    ),
                                 ),
-                            modifier = Modifier.size(small),
+                            modifier =
+                                Modifier
+                                    .resonaPlayerGlass(RoundedCornerShape(smallRadius), selected = shuffleModeEnabled)
+                                    .size(small),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1364,8 +1411,8 @@ fun PlayerPlaybackControls(
                             },
                             enabled = canSkipPrevious,
                             shape = RoundedCornerShape(largeRadius),
-                            color = textBackgroundColor.copy(alpha = 0.15f),
-                            modifier = Modifier.size(large),
+                            color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.15f)),
+                            modifier = Modifier.resonaPlayerGlass(RoundedCornerShape(largeRadius)).size(large),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1440,8 +1487,8 @@ fun PlayerPlaybackControls(
                             },
                             enabled = canSkipNext,
                             shape = RoundedCornerShape(largeRadius),
-                            color = textBackgroundColor.copy(alpha = 0.15f),
-                            modifier = Modifier.size(large).resonaHoldFastForward(),
+                            color = resonaPlayerGlassColor(textBackgroundColor.copy(alpha = 0.15f)),
+                            modifier = Modifier.resonaPlayerGlass(RoundedCornerShape(largeRadius)).size(large).resonaHoldFastForward(),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1473,10 +1520,17 @@ fun PlayerPlaybackControls(
                             },
                             shape = RoundedCornerShape(smallRadius),
                             color =
-                                textBackgroundColor.copy(
-                                    alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 0.2f else 0.08f,
+                                resonaPlayerGlassColor(
+                                    textBackgroundColor.copy(
+                                        alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 0.2f else 0.08f,
+                                    ),
                                 ),
-                            modifier = Modifier.size(small),
+                            modifier =
+                                Modifier
+                                    .resonaPlayerGlass(
+                                        RoundedCornerShape(smallRadius),
+                                        selected = repeatMode != Player.REPEAT_MODE_OFF,
+                                    ).size(small),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -2002,16 +2056,6 @@ fun PlayerControlsContent(
             centerContent =
                 if (playerDesignStyle == PlayerDesignStyle.V7 && currentFormat != null) {
                     {
-                        val codec = currentFormat.mimeType.substringAfter("/").uppercase()
-                        val label =
-                            when {
-                                codec.contains("FLAC") || codec.contains("ALAC") -> "Lossless"
-                                codec.contains("OPUS") -> codec
-                                codec.contains("AAC") -> codec
-                                codec.contains("MP4A") -> "AAC"
-                                codec.contains("VORBIS") -> "Vorbis"
-                                else -> codec
-                            }
                         Surface(
                             shape = RoundedCornerShape(4.dp),
                             color = textBackgroundColor.copy(alpha = 0.12f),
@@ -2027,10 +2071,10 @@ fun PlayerControlsContent(
                                         tint = textBackgroundColor.copy(alpha = 0.8f),
                                     )
                                     Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = label,
+                                    moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                                        color = textBackgroundColor,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = textBackgroundColor.copy(alpha = 0.8f),
+                                        showWhileMixing = true,
                                     )
                                 }
                             }
@@ -2759,6 +2803,7 @@ private fun V8Artwork(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
     }
 }
 
@@ -2903,7 +2948,6 @@ private fun V8PlaybackProgress(
 
             if (currentFormat != null) {
                 V8QualityChip(
-                    currentFormat = currentFormat,
                     foreground = foreground,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -2923,15 +2967,9 @@ private fun V8PlaybackProgress(
 
 @Composable
 private fun V8QualityChip(
-    currentFormat: FormatEntity,
     foreground: Color,
     modifier: Modifier = Modifier,
 ) {
-    val label =
-        remember(currentFormat.mimeType, currentFormat.codecs) {
-            currentFormat.codecLabel()
-        }
-
     Surface(
         shape = RoundedCornerShape(6.dp),
         color = foreground.copy(alpha = 0.1f),
@@ -2953,11 +2991,10 @@ private fun V8QualityChip(
                 tint = foreground.copy(alpha = 0.72f),
                 modifier = Modifier.size(15.dp),
             )
-            Text(
-                text = label,
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                color = foreground,
                 style = MaterialTheme.typography.labelSmall,
-                color = foreground.copy(alpha = 0.72f),
-                maxLines = 1,
+                showWhileMixing = true,
             )
         }
     }
@@ -3539,6 +3576,11 @@ private fun V9PortraitContent(
                         modifier = Modifier.align(Alignment.CenterStart)
                     )
 
+                    moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                        color = textBackgroundColor,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+
                     Text(
                         text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
                         style = MaterialTheme.typography.titleMedium,
@@ -3845,6 +3887,7 @@ private fun V9Artwork(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
     }
 }
 
@@ -3948,6 +3991,7 @@ private fun V9PlaybackProgress(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(color = textColor)
             Text(
                 text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
                 style = MaterialTheme.typography.titleMedium,
@@ -4053,6 +4097,9 @@ fun PlayerBackground(
     // stops moving (and the bass pulse stops measuring) behind it.
     covered: Boolean = false,
 ) {
+    // Resona (Emil 21.12.): the full player shows at most the cover's three main colours.
+    @Suppress("NAME_SHADOWING")
+    val gradientColors = gradientColors.take(3)
     val effectiveBlurRadius = blurRadius.coerceIn(0f, PlayerBackgroundMaxBlurRadius)
     val shouldApplyBlur = !disableBlur && effectiveBlurRadius > 0f
 
@@ -5191,6 +5238,7 @@ private fun EditorialDieCutArt(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
+                moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
             } else {
                 Icon(
                     painter = painterResource(R.drawable.music_note),

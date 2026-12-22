@@ -65,6 +65,7 @@ import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.db.entities.SongAlbumMap
 import moe.rukamori.archivetune.db.entities.SongArtistMap
 import moe.rukamori.archivetune.db.entities.SongEntity
+import moe.rukamori.archivetune.db.entities.SongPlays
 import moe.rukamori.archivetune.db.entities.SongWithStats
 import moe.rukamori.archivetune.db.entities.TagEntity
 import moe.rukamori.archivetune.extensions.reversed
@@ -677,6 +678,10 @@ interface DatabaseDao {
         previewSize: Int = 6,
     ): Flow<List<Album>>
 
+    /** Full plays per song, imported history included. */
+    @Query("SELECT songId, COUNT(*) AS plays FROM event WHERE skipped = 0 GROUP BY songId")
+    suspend fun playsPerSong(): List<SongPlays>
+
     @Query("SELECT sum(count) from playCount WHERE song = :songId")
     fun getLifetimePlayCount(songId: String?): Flow<Int>
 
@@ -802,6 +807,20 @@ interface DatabaseDao {
     @Transaction
     @Query("SELECT * FROM song WHERE isLocal = 1 ORDER BY title COLLATE NOCASE, id")
     fun localSongs(): Flow<List<Song>>
+
+    /** Whole library for the lossless status: library, liked and songs of the saved playlists. */
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM song
+        WHERE isLocal = 0 AND isPodcast = 0 AND title != ''
+          AND (inLibrary IS NOT NULL OR liked = 1 OR id IN (
+              SELECT songId FROM playlist_song_map
+              WHERE playlistId IN (SELECT id FROM playlist WHERE bookmarkedAt IS NOT NULL)))
+        ORDER BY title COLLATE NOCASE, id
+        """,
+    )
+    fun losslessCandidateSongs(): Flow<List<Song>>
 
     @Query("SELECT id FROM song WHERE isLocal = 1")
     suspend fun localSongIds(): List<String>
@@ -2285,6 +2304,34 @@ interface DatabaseDao {
         remoteSource: String,
     ): Int
 
+    @Query(
+        """
+        UPDATE lyrics
+        SET lyrics = :lyrics, source = :source, updatedAt = :updatedAt, provider = :provider,
+            providerUrl = :providerUrl, providerAuthor = :providerAuthor, providerAuthorUrl = :providerAuthorUrl
+        WHERE id = :id AND source = :embeddedSource
+        """,
+    )
+    fun replaceEmbeddedLyrics(
+        id: String,
+        lyrics: String,
+        source: String,
+        provider: String?,
+        providerUrl: String?,
+        providerAuthor: String?,
+        providerAuthorUrl: String?,
+        updatedAt: Long,
+        embeddedSource: String,
+    ): Int
+
+    @Query("UPDATE lyrics SET provider = :checked, updatedAt = :updatedAt WHERE id = :id AND source = :embeddedSource")
+    fun markEmbeddedLyricsChecked(
+        id: String,
+        updatedAt: Long,
+        embeddedSource: String,
+        checked: String,
+    ): Int
+
     @Transaction
     fun saveFetchedLyrics(
         id: String,
@@ -2322,6 +2369,27 @@ interface DatabaseDao {
                 notFoundLyrics = LyricsEntity.LYRICS_NOT_FOUND,
                 remoteSource = source,
             )
+            // Resona: online lyrics replace those from the audio file; without any the file's stay.
+            if (lyrics == LyricsEntity.LYRICS_NOT_FOUND) {
+                markEmbeddedLyricsChecked(
+                    id = id,
+                    updatedAt = updatedAt,
+                    embeddedSource = LyricsEntity.Source.EMBEDDED.value,
+                    checked = LyricsEntity.EMBEDDED_ONLINE_CHECKED,
+                )
+            } else {
+                replaceEmbeddedLyrics(
+                    id = id,
+                    lyrics = lyrics,
+                    source = source,
+                    provider = provider,
+                    providerUrl = providerUrl,
+                    providerAuthor = providerAuthor,
+                    providerAuthorUrl = providerAuthorUrl,
+                    updatedAt = updatedAt,
+                    embeddedSource = LyricsEntity.Source.EMBEDDED.value,
+                )
+            }
         }
     }
 

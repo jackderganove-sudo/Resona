@@ -581,7 +581,10 @@
     <string name="resona_stick_syncing">PS5-Stick wird synchronisiert</string>
     <string name="resona_stick_loading">Fehlende Songs werden geladen: %1$d von %2$d</string>
     <string name="resona_stick_progress">Song %1$d von %2$d · %3$d MB</string>
-    <string name="resona_stick_done">Fertig. Stick sicher entfernen (Benachrichtigungen → USB-Laufwerk → Auswerfen), dann in die PS5 stecken.</string>
+    <string name="resona_stick_done">Fertig, alles ist geschrieben. Tippe auf „Stick auswerfen“ und stecke ihn dann in die PS5.</string>
+    <string name="resona_stick_eject">Stick auswerfen</string>
+    <string name="resona_stick_eject_desc">Öffnet die Android-Seite des Sticks mit dem Knopf zum Auswerfen. Selbst auswerfen dürfen Apps ihn nicht.</string>
+    <string name="resona_stick_not_plugged_in">Der Stick ist nicht angeschlossen.</string>
     <string name="resona_stick_no_space">Nicht genug Platz auf dem Stick.</string>
     <string name="resona_stick_cancelled">Abgebrochen – der nächste Abgleich macht dort weiter.</string>
     <string name="resona_stick_failed">Der Stick ließ sich nicht beschreiben. Wähl ihn in den Einstellungen neu aus.</string>
@@ -590,6 +593,11 @@
     <string name="resona_stick_drop_text">Diese Ordner sind nicht mehr ausgewählt: %1$s. Gelöscht werden nur Songs, die Resona kopiert hat.</string>
     <string name="resona_stick_drop_yes">Entfernen</string>
     <string name="resona_stick_drop_keep">Behalten</string>
+    <string name="resona_stick_lossless">Beste Qualität (Lossless)</string>
+    <string name="resona_stick_lossless_desc">Songs mit importierter FLAC-Datei kommen als FLAC auf den Stick, alle anderen aus dem Download. Braucht mehr Platz. Umschalten tauscht die betroffenen Songs beim nächsten Abgleich aus.</string>
+    <string name="resona_stick_compress">Bei wenig Platz komprimieren</string>
+    <string name="resona_stick_compress_desc">Passen nicht alle Songs als FLAC auf den Stick, kommen die am wenigsten gehörten komprimiert darauf, nur so viele wie nötig.</string>
+    <string name="resona_stick_compressed">%1$d selten gehörte Songs wurden komprimiert, damit alles passt.</string>
     <string name="resona_stick_mp3">MP3 statt M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR mit ID3v2.3-Tags und Cover – falls die PS5 die M4A-Dateien nicht abspielt. Umschalten schreibt alle Songs auf dem Stick neu.</string>
     <string name="resona_stick_cover_test">Cover-Test-Ordner</string>
@@ -861,6 +869,16 @@
     <!-- Volume booster -->
     <string name="resona_volume_boost">Lautstärke-Booster</string>
     <string name="resona_volume_boost_desc">Macht Resona lauter als die maximale Systemlautstärke. Der System-Begrenzer verhindert, dass laute Stellen verzerren; bei hohen Stufen klingt die Musik stärker komprimiert.</string>
+    <string name="resona_mix_glow_label">Mixing</string>
+    <string name="resona_mini_player_cover_colors">Cover-Farben</string>
+    <string name="resona_mini_player_cover_colors_desc">Die ganze App (Farben, Glas-Leisten) und der Mini-Player nutzen die zwei Hauptfarben des aktuellen Covers als Verlauf. Aus: nur eine Farbe.</string>
+    <string name="resona_karaoke">Karaoke</string>
+    <string name="resona_karaoke_desc">Macht den Gesang leiser, damit du mitsingen kannst. Das Handy trennt ihn selbst, während der Song läuft; das kostet zusätzlich Akku.</string>
+    <string name="resona_karaoke_vocals">Gesang</string>
+    <string name="resona_karaoke_preparing">Gesang wird getrennt …</string>
+    <string name="resona_karaoke_unsupported">Bei diesem Titel ist Karaoke nicht möglich.</string>
+    <string name="resona_karaoke_slow">Dieses Gerät trennt den Gesang zu langsam für die Wiedergabe.</string>
+    <string name="resona_karaoke_bitperfect">Karaoke geht nicht, solange der USB-DAC bitgenau ausgibt.</string>
 
     <!-- Bugtest 19.12.: formerly hardcoded English texts -->
     <string name="resona_lyrics_anim_tuning">Animation feinjustieren</string>
@@ -881,4 +899,21 @@
     <string name="resona_queue_cached_songs">Zwischengespeicherte Songs</string>
     <string name="resona_queue_selection">Auswahl</string>
     <string name="resona_queue_mix_from_playlist">Mix aus der Playlist</string>
+    <string name="resona_merge_hint">Nur Songs, die dort noch fehlen, werden hinzugefügt</string>
+    <string name="resona_merge_running">Playlist wird hinzugefügt …</string>
+    <string name="resona_merge_no_songs">Diese Playlist hat keine Songs zum Hinzufügen</string>
+    <string name="resona_merge_nothing_new">Alle Songs sind schon in „%1$s“</string>
+    <string name="resona_merge_failed">Songs konnten nicht zu „%1$s“ hinzugefügt werden</string>
+    <plurals name="resona_merge_added">
+        <item quantity="one">%1$d Song zu „%2$s“ hinzugefügt</item>
+        <item quantity="other">%1$d Songs zu „%2$s“ hinzugefügt</item>
+    </plurals>
+    <plurals name="resona_merge_skipped">
+        <item quantity="one">%1$d war schon drin</item>
+        <item quantity="other">%1$d waren schon drin</item>
+    </plurals>
+    <plurals name="resona_merge_not_added">
+        <item quantity="one">%1$d ging nicht</item>
+        <item quantity="other">%1$d gingen nicht</item>
+    </plurals>
 </resources>

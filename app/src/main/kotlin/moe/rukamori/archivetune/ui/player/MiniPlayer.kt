@@ -118,9 +118,13 @@ private fun NewMiniPlayer(
             }
         }
     val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
-    val shouldUseArtworkBackground =
-        miniPlayerBackgroundStyle == MiniPlayerBackgroundStyle.GRADIENT ||
-            miniPlayerBackgroundStyle == MiniPlayerBackgroundStyle.GLOW
+    val miniPlayerCoverColors by rememberPreference(
+        moe.rukamori.archivetune.constants.ResonaMiniPlayerCoverColorsKey,
+        defaultValue = true,
+    )
+    // Resona: the mini player is always glass; with "cover colours" on, the cover's
+    // main colours are laid over it as a gradient.
+    val shouldUseArtworkBackground = miniPlayerCoverColors
 
     LaunchedEffect(
         mediaMetadata?.id,
@@ -197,7 +201,8 @@ private fun NewMiniPlayer(
 
     val contentColors =
         rememberMiniPlayerContentColors(
-            useArtworkBackground = shouldUseArtworkBackground && backgroundPalette != null,
+            // Same content colours as without cover colours (Emil 22.12.).
+            useArtworkBackground = false,
         )
     val proximity =
         if (navigationBarMode == NavigationBarMode.CONNECTED) navigationProximityProvider() else 0f
@@ -241,6 +246,12 @@ private fun NewMiniPlayer(
                 shape = miniPlayerShape,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (shouldUseArtworkBackground && gradientColors.isNotEmpty()) {
+                MiniPlayerCoverColors(
+                    colors = gradientColors,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             NewMiniPlayerContent(
                 position = position,
                 duration = duration,
@@ -415,6 +426,39 @@ private fun MiniPlayerBackground(
             )
         }
     }
+}
+
+/**
+ * Resona: the cover's two main colours as a soft horizontal gradient over the
+ * mini player's glass as a light wash, so the Liquid Glass stays visible.
+ */
+@Composable
+private fun MiniPlayerCoverColors(
+    colors: List<Color>,
+    modifier: Modifier = Modifier,
+) {
+    // The cover's two main colours (Emil 21.12.); always two stops, so the colour
+    // animations stay stable between songs.
+    val stops = List(2) { colors[it % colors.size] }
+    val animated =
+        stops.mapIndexed { index, color ->
+            androidx.compose.animation.animateColorAsState(
+                targetValue = color,
+                animationSpec = androidx.compose.animation.core.tween(600),
+                label = "miniPlayerCoverColor$index",
+            ).value
+        }
+    Box(
+        modifier =
+            modifier.drawWithCache {
+                val brush = Brush.horizontalGradient(animated)
+                onDrawBehind {
+                    // Only a light colour wash: the Liquid Glass (refraction, rim) stays
+                    // visible underneath (Emil 22.12.: same glass, only the colours change).
+                    drawRect(brush, alpha = 0.18f)
+                }
+            },
+    )
 }
 
 @Immutable

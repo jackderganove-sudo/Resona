@@ -1532,4 +1532,14 @@
     <string name="resona_glass_frosted">Frosted (matte blur)</string>
     <string name="resona_glass_liquid">Liquid Glass (refraction, light edge)</string>
     <string name="resona_glass_liquid_unavailable">Liquid Glass (needs Android 13, frosted here)</string>
+    <string name="resona_similar_songs">Similar songs</string>
+    <string name="resona_similar_title">Similar to %1$s</string>
+    <string name="resona_similar_empty">No similar songs found.</string>
+    <string name="resona_similar_failed">Could not load similar songs.</string>
+    <string name="resona_test_versions">Test versions</string>
+    <string name="resona_test_versions_desc">Also offer pre-releases for testing. They can contain bugs.</string>
+    <string name="resona_test_versions_warning_title">Offer test versions?</string>
+    <string name="resona_test_versions_warning_text">Test versions are unfinished and can contain bugs or crash. Only switch this on if you want to help testing. Normal updates are not affected.</string>
+    <string name="resona_test_versions_warning_confirm">Switch on</string>
+    <string name="resona_test_version_banner">This is a test version (pre-release). It can contain bugs. Install it only if you want to help testing.</string>
 </resources>

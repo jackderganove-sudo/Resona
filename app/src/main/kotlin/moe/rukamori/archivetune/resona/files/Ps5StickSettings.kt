@@ -6,6 +6,7 @@
 package moe.rukamori.archivetune.resona.files
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -52,6 +53,8 @@ fun Ps5StickSettingsGroup() {
     var stick by remember { mutableStateOf(Ps5Stick.stickName(context)) }
     var selected by remember { mutableStateOf(Ps5Stick.playlists(context)) }
     var flat by remember { mutableStateOf(Ps5Stick.flat(context)) }
+    var lossless by remember { mutableStateOf(Ps5Stick.lossless(context)) }
+    var compress by remember { mutableStateOf(Ps5Stick.compressIfFull(context)) }
     var mp3 by remember { mutableStateOf(Ps5Stick.format(context) == "mp3") }
     var coverTest by remember { mutableStateOf(Ps5Stick.coverTest(context)) }
     var choosing by remember { mutableStateOf(false) }
@@ -72,6 +75,10 @@ fun Ps5StickSettingsGroup() {
 
     fun startSync() {
         info = null
+        if (stick != null && !Ps5Stick.isReachable(context)) {
+            info = context.getString(R.string.resona_stick_not_plugged_in)
+            return
+        }
         scope.launch {
             val preview = Ps5Stick.preview(context)
             when {
@@ -104,6 +111,29 @@ fun Ps5StickSettingsGroup() {
                 description = stringResource(R.string.resona_stick_playlists_count, selected.size),
                 icon = { Icon(painterResource(R.drawable.queue_music), contentDescription = null) },
                 onClick = { choosing = true },
+            )
+        }
+        item {
+            SwitchPreference(
+                title = { Text(stringResource(R.string.resona_stick_lossless)) },
+                description = stringResource(R.string.resona_stick_lossless_desc),
+                checked = lossless,
+                onCheckedChange = {
+                    lossless = it
+                    Ps5Stick.setLossless(context, it)
+                },
+            )
+        }
+        item {
+            SwitchPreference(
+                title = { Text(stringResource(R.string.resona_stick_compress)) },
+                description = stringResource(R.string.resona_stick_compress_desc),
+                checked = compress,
+                onCheckedChange = {
+                    compress = it
+                    Ps5Stick.setCompressIfFull(context, it)
+                },
+                isEnabled = lossless,
             )
         }
         item {
@@ -146,10 +176,13 @@ fun Ps5StickSettingsGroup() {
                 title = { Text(stringResource(if (running) R.string.resona_stick_syncing else R.string.resona_stick_sync_now)) },
                 description =
                     when {
-                        p == null -> info ?: stringResource(R.string.resona_stick_sync_desc)
+                        !running && info != null -> info
+                        p == null -> stringResource(R.string.resona_stick_sync_desc)
                         p.phase == Ps5Stick.Phase.LOADING_MISSING -> stringResource(R.string.resona_stick_loading, p.done, p.total)
                         p.phase == Ps5Stick.Phase.COPYING -> stringResource(R.string.resona_stick_progress, p.done, p.total, p.bytes / (1024 * 1024))
-                        p.phase == Ps5Stick.Phase.DONE -> stringResource(R.string.resona_stick_done)
+                        p.phase == Ps5Stick.Phase.DONE ->
+                            stringResource(R.string.resona_stick_done) +
+                                if (p.compressed > 0) " " + stringResource(R.string.resona_stick_compressed, p.compressed) else ""
                         p.phase == Ps5Stick.Phase.NO_SPACE -> stringResource(R.string.resona_stick_no_space)
                         p.phase == Ps5Stick.Phase.CANCELLED -> stringResource(R.string.resona_stick_cancelled)
                         else -> stringResource(R.string.resona_stick_failed)
@@ -171,6 +204,22 @@ fun Ps5StickSettingsGroup() {
                     },
                 onClick = if (running) null else ({ startSync() }),
                 isEnabled = stick != null && selected.isNotEmpty(),
+            )
+        }
+        item {
+            val running = progress?.phase.let { it == Ps5Stick.Phase.COPYING || it == Ps5Stick.Phase.LOADING_MISSING }
+            PreferenceEntry(
+                title = { Text(stringResource(R.string.resona_stick_eject)) },
+                description = stringResource(R.string.resona_stick_eject_desc),
+                icon = { Icon(painterResource(R.drawable.snippet_folder), contentDescription = null) },
+                onClick = {
+                    if (Ps5Stick.isPluggedIn(context)) {
+                        runCatching { context.startActivity(Ps5Stick.ejectIntent(context)) }
+                    } else {
+                        Toast.makeText(context, R.string.resona_stick_not_plugged_in, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                isEnabled = stick != null && !running,
             )
         }
     }

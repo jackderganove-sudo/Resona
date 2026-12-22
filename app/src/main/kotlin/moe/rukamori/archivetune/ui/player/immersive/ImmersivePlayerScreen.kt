@@ -588,6 +588,8 @@ private fun ImmersiveBackdrop(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            // Resona: ink-blot cover change (look after DrizL Music).
+            moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = artworkUrl, imageUrl = artworkUrl)
             Box(
                 modifier =
                     Modifier
@@ -724,14 +726,13 @@ private fun ProgressSection(
                 tint = ImmersiveContentColor,
                 modifier = Modifier.size(17.dp),
             )
-            Text(
-                text = model.formatDetails.substringBefore(" · "),
-                color = ImmersiveContentColor,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 5.dp),
-            )
-            Spacer(modifier = Modifier.weight(1f))
         }
+        moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+            color = ImmersiveContentColor,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 5.dp),
+        )
+        Spacer(modifier = Modifier.weight(1f))
         Text(
             text = stringResource(R.string.remaining_time, makeTimeString((model.durationMs - displayPosition).coerceAtLeast(0L))),
             color = ImmersiveSecondaryContentColor,

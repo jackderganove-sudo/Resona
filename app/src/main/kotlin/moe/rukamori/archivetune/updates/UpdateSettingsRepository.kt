@@ -13,10 +13,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.constants.AutomaticUpdateCheckKey
 import moe.rukamori.archivetune.constants.EnableUpdateNotificationKey
+import moe.rukamori.archivetune.constants.OfferTestVersionsKey
 import moe.rukamori.archivetune.utils.dataStore
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,6 +26,7 @@ import javax.inject.Singleton
 data class UpdateSettings(
     val automaticChecksEnabled: Boolean,
     val notificationsEnabled: Boolean,
+    val testVersionsEnabled: Boolean = false,
 )
 
 @Singleton
@@ -38,6 +41,7 @@ class UpdateSettingsRepository
                     UpdateSettings(
                         automaticChecksEnabled = preferences[AutomaticUpdateCheckKey] ?: true,
                         notificationsEnabled = preferences[EnableUpdateNotificationKey] ?: false,
+                        testVersionsEnabled = preferences[OfferTestVersionsKey] ?: false,
                     )
                 }.distinctUntilChanged()
 
@@ -45,6 +49,19 @@ class UpdateSettingsRepository
             withContext(Dispatchers.IO) {
                 context.dataStore.edit { preferences ->
                     preferences[AutomaticUpdateCheckKey] = enabled
+                }
+            }
+        }
+
+        suspend fun testVersionsEnabled(): Boolean =
+            withContext(Dispatchers.IO) {
+                context.dataStore.data.first()[OfferTestVersionsKey] ?: false
+            }
+
+        suspend fun setTestVersionsEnabled(enabled: Boolean) {
+            withContext(Dispatchers.IO) {
+                context.dataStore.edit { preferences ->
+                    preferences[OfferTestVersionsKey] = enabled
                 }
             }
         }

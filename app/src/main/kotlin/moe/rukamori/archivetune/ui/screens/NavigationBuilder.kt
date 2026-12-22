@@ -128,6 +128,20 @@ fun NavGraphBuilder.navigationBuilder(
     composable("local_songs") {
         LocalSongScreen(navController)
     }
+    // Resona: which songs are imported as lossless files, which are missing.
+    composable(
+        route = moe.rukamori.archivetune.resona.lossless.LosslessRoutes.STATUS,
+        arguments =
+            listOf(
+                navArgument(moe.rukamori.archivetune.resona.lossless.LosslessRoutes.PLAYLIST) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) {
+        moe.rukamori.archivetune.resona.lossless.LosslessStatusScreen(navController)
+    }
     composable(LocalSongSettingsRoute) { backStackEntry ->
         val localSongsEntry = remember(backStackEntry) { navController.getBackStackEntry("local_songs") }
         LocalSongSettings(navController, hiltViewModel(localSongsEntry))
@@ -254,6 +268,24 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("charts_screen") {
         ChartsScreen(navController)
+    }
+    // Resona: "Ähnlich wie dieser Song" from the song menus and the player menu.
+    composable(
+        route = moe.rukamori.archivetune.resona.similar.SimilarSongsRoutes.ROUTE,
+        arguments =
+            listOf(
+                navArgument("videoId") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+    ) { backStackEntry ->
+        moe.rukamori.archivetune.resona.similar.SimilarSongsScreen(
+            videoId = backStackEntry.arguments?.getString("videoId").orEmpty(),
+            seedTitle = backStackEntry.arguments?.getString("title").orEmpty(),
+            navController = navController,
+        )
     }
     composable(
         route = "browse/{browseId}",

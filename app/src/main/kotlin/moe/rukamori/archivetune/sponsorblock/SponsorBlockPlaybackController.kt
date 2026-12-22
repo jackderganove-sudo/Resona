@@ -32,6 +32,7 @@ class SponsorBlockPlaybackController
     constructor(
         private val observeSettings: ObserveSponsorBlockSettingsUseCase,
         private val getSegments: GetSponsorBlockSegmentsUseCase,
+        private val losslessFiles: moe.rukamori.archivetune.resona.lossless.LosslessFiles,
     ) {
         private val currentMediaId = MutableStateFlow<String?>(null)
         private var attachedPlayer: Player? = null
@@ -125,7 +126,8 @@ class SponsorBlockPlaybackController
                 attachedPlayer === player &&
                 player.currentMediaItem.normalizedMediaId() == mediaId
             ) {
-                if (!player.isPlaying || player.playbackState != Player.STATE_READY) {
+                // Resona: the segments belong to the YouTube video, not to an imported file playing instead.
+                if (!player.isPlaying || player.playbackState != Player.STATE_READY || losslessFiles.isPlaying(mediaId)) {
                     delay(INACTIVE_POLL_INTERVAL_MILLIS)
                     continue
                 }

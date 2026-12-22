@@ -74,7 +74,28 @@ object PlayerColorExtractor {
                     }.toFloat() / totalPopulation.toFloat()
 
             val dominantColor = availableColors.firstOrNull() ?: Color(fallbackColor)
-            val isGreyscaleImage = weightedExtractedSaturation < 0.22f || isNearGray(dominantColor)
+            // Resona: a mostly grey cover with coloured parts (e.g. a red logo on a grey
+            // photo) still gives a gradient of all its colours; only a truly colourless
+            // cover falls back to greys.
+            val colourfulSwatches =
+                rankedSwatches.filter { swatch ->
+                    val hsv = FloatArray(3)
+                    android.graphics.Color.colorToHSV(swatch.rgb, hsv)
+                    hsv[1] >= 0.2f && hsv[2] >= 0.15f
+                }
+            if (colourfulSwatches.isNotEmpty() &&
+                (weightedExtractedSaturation < 0.22f || isNearGray(dominantColor))
+            ) {
+                availableColors.clear()
+                for (swatch in colourfulSwatches) {
+                    val hsv = FloatArray(3)
+                    android.graphics.Color.colorToHSV(swatch.rgb, hsv)
+                    addIfUnique(Color(swatch.rgb), if (hsv[1] > 0.3f) 1.25f else 1.4f)
+                    if (availableColors.size >= 6) break
+                }
+            }
+            val isGreyscaleImage = colourfulSwatches.isEmpty() &&
+                (weightedExtractedSaturation < 0.22f || isNearGray(dominantColor))
 
             if (isGreyscaleImage) {
                 availableColors.clear()

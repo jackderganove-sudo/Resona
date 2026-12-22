@@ -9,6 +9,10 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kyant.backdrop.backdrops.layerBackdrop
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import android.content.res.Configuration
 import android.provider.Settings
@@ -100,8 +104,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -137,6 +143,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.BlurRadiusKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
+import moe.rukamori.archivetune.constants.KaraokeEnabledKey
 import moe.rukamori.archivetune.constants.LyricsBackgroundStyle
 import moe.rukamori.archivetune.constants.LyricsBackgroundStyleKey
 import moe.rukamori.archivetune.constants.LyricsControlsVisibility
@@ -165,6 +172,7 @@ import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.rememberArchiveTuneLyricsFontFamily
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.resona.karaoke.KaraokeLyricsBar
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LyricsRenderScreenState
 import moe.rukamori.archivetune.viewmodels.LyricsRenderViewModel
@@ -501,6 +509,9 @@ fun LyricsScreen(
     BackHandler(enabled = backHandlerEnabled, onBack = onBackClick)
 
     val lyricsBackdropHazeState = rememberHazeState()
+    // Resona: the lyrics background, recorded for the Liquid Glass buttons (look after DrizL Music).
+    val lyricsGlassBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    val lyricsGlassRecorded = moe.rukamori.archivetune.resona.liquid.resonaLiquidActive
 
     Box(
         modifier =
@@ -529,50 +540,154 @@ fun LyricsScreen(
                 Modifier
                     .graphicsLayer {
                         alpha = lyricsStagedProgress(transitionProgress(), BACKGROUND_STAGE_START, BACKGROUND_STAGE_END)
-                    }.hazeSource(lyricsBackdropHazeState),
+                    }.hazeSource(lyricsBackdropHazeState)
+                    .then(
+                        if (lyricsGlassRecorded) {
+                            Modifier.layerBackdrop(lyricsGlassBackdrop)
+                        } else {
+                            Modifier
+                        },
+                    ),
         )
 
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .consumeUnhandledPointerInput(),
-        )
-
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.systemBars),
+        CompositionLocalProvider(
+            moe.rukamori.archivetune.resona.liquid.LocalResonaPlayerBackdrop provides if (lyricsGlassRecorded) lyricsGlassBackdrop else null,
         ) {
-            AppleMusicGrabber(
-                foregroundColor = foregroundColor,
-                onClick = onBackClick,
-                modifier =
-                    Modifier.graphicsLayer {
-                        alpha = lyricsStagedProgress(transitionProgress(), HEADER_STAGE_START, HEADER_STAGE_END)
-                    },
-            )
-            AppleMusicTrackHeader(
-                mediaMetadata = mediaMetadata,
-                foregroundColor = foregroundColor,
-                onMoreClick = showLyricsMenu,
-                transitionProgress = transitionProgress,
+            Box(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
+                        .fillMaxSize()
+                        .consumeUnhandledPointerInput(),
             )
-
-            if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                Row(
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.systemBars),
+            ) {
+                AppleMusicGrabber(
+                    foregroundColor = foregroundColor,
+                    onClick = onBackClick,
+                    modifier =
+                        Modifier.graphicsLayer {
+                            alpha = lyricsStagedProgress(transitionProgress(), HEADER_STAGE_START, HEADER_STAGE_END)
+                        },
+                )
+                AppleMusicTrackHeader(
+                    mediaMetadata = mediaMetadata,
+                    foregroundColor = foregroundColor,
+                    onMoreClick = showLyricsMenu,
+                    transitionProgress = transitionProgress,
                     modifier =
                         Modifier
-                            .weight(1f)
                             .fillMaxWidth()
-                            .padding(horizontal = 36.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                            .padding(horizontal = 24.dp),
+                )
+                KaraokeLyricsBar(
+                    foregroundColor = foregroundColor,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .lyricsStageEntrance(transitionProgress, HEADER_STAGE_START, HEADER_STAGE_END, HeaderTextStageTravel),
+                )
+
+                if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = 36.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppleMusicLyricsPane(
+                            lyricsMode = lyricsMode,
+                            lyricsState = lyricsRenderState,
+                            foregroundColor = foregroundColor,
+                            sliderPositionProvider = { sliderPosition },
+                            sourceLabel = lyricsSourceLabel,
+                            lyricsSyncOffset = lyricsSyncOffset,
+                            backdropHazeState = lyricsBackdropHazeState,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .lyricsStageEntrance(transitionProgress, LYRICS_STAGE_START, LYRICS_STAGE_END, LyricsStageTravel, LYRICS_STAGE_SCALE_FROM),
+                        )
+
+                        AnimatedVisibility(
+                            visible = controlsVisible,
+                            enter =
+                                expandHorizontally(
+                                    animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
+                                    expandFrom = Alignment.Start,
+                                ) +
+                                    slideInHorizontally(
+                                        animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
+                                        initialOffsetX = { it / 4 },
+                                    ) +
+                                    fadeIn(tween(CONTROLS_FADE_IN_MS)),
+                            exit =
+                                shrinkHorizontally(
+                                    animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
+                                    shrinkTowards = Alignment.Start,
+                                ) +
+                                    slideOutHorizontally(
+                                        animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
+                                        targetOffsetX = { it / 4 },
+                                    ) +
+                                    fadeOut(tween(CONTROLS_FADE_OUT_MS)),
+                            label = "lyrics-landscape-controls",
+                            modifier = Modifier.lyricsStageEntrance(transitionProgress, CONTROLS_STAGE_START, CONTROLS_STAGE_END, ControlsStageTravel),
+                        ) {
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth(LANDSCAPE_CONTROLS_WIDTH_FRACTION)
+                                        .widthIn(max = 452.dp)
+                                        .padding(start = 32.dp),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                AppleMusicControls(
+                                    positionProvider = { positionState.longValue },
+                                    durationProvider = { durationState.longValue },
+                                    sliderPosition = sliderPosition,
+                                    isPlaying = isPlaying,
+                                    isLoading = isLoading,
+                                    volumeProvider = volumeProvider,
+                                    isVolumeDraggingProvider = isVolumeDraggingProvider,
+                                    onPositionChange = { sliderPosition = it },
+                                    onPositionChangeFinished = {
+                                        sliderPosition?.let {
+                                            player.seekTo(it)
+                                            positionState.longValue = it
+                                        }
+                                        sliderPosition = null
+                                    },
+                                    onVolumeChange = onVolumeChange,
+                                    onVolumeChangeFinished = onVolumeChangeFinished,
+                                    onPreviousClick = {
+                                        hapticClick()
+                                        playerConnection.seekToPrevious()
+                                    },
+                                    onPlayPauseClick = {
+                                        hapticClick()
+                                        player.togglePlayPause()
+                                    },
+                                    onNextClick = {
+                                        hapticClick()
+                                        playerConnection.seekToNext()
+                                    },
+                                    onLyricsClick = onBackClick,
+                                    onQueueClick = onQueueClick,
+                                    foregroundColor = foregroundColor,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                } else {
                     AppleMusicLyricsPane(
                         lyricsMode = lyricsMode,
                         lyricsState = lyricsRenderState,
@@ -584,160 +699,74 @@ fun LyricsScreen(
                         modifier =
                             Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
+                                .fillMaxWidth()
                                 .lyricsStageEntrance(transitionProgress, LYRICS_STAGE_START, LYRICS_STAGE_END, LyricsStageTravel, LYRICS_STAGE_SCALE_FROM),
                     )
 
                     AnimatedVisibility(
                         visible = controlsVisible,
                         enter =
-                            expandHorizontally(
+                            expandVertically(
                                 animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                                expandFrom = Alignment.Start,
+                                expandFrom = Alignment.Top,
                             ) +
-                                slideInHorizontally(
+                                slideInVertically(
                                     animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                                    initialOffsetX = { it / 4 },
+                                    initialOffsetY = { it / 4 },
                                 ) +
                                 fadeIn(tween(CONTROLS_FADE_IN_MS)),
                         exit =
-                            shrinkHorizontally(
+                            shrinkVertically(
                                 animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                                shrinkTowards = Alignment.Start,
+                                shrinkTowards = Alignment.Top,
                             ) +
-                                slideOutHorizontally(
+                                slideOutVertically(
                                     animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                                    targetOffsetX = { it / 4 },
+                                    targetOffsetY = { it / 4 },
                                 ) +
                                 fadeOut(tween(CONTROLS_FADE_OUT_MS)),
-                        label = "lyrics-landscape-controls",
+                        label = "lyrics-portrait-controls",
                         modifier = Modifier.lyricsStageEntrance(transitionProgress, CONTROLS_STAGE_START, CONTROLS_STAGE_END, ControlsStageTravel),
                     ) {
-                        Column(
+                        AppleMusicControls(
+                            positionProvider = { positionState.longValue },
+                            durationProvider = { durationState.longValue },
+                            sliderPosition = sliderPosition,
+                            isPlaying = isPlaying,
+                            isLoading = isLoading,
+                            volumeProvider = volumeProvider,
+                            isVolumeDraggingProvider = isVolumeDraggingProvider,
+                            onPositionChange = { sliderPosition = it },
+                            onPositionChangeFinished = {
+                                sliderPosition?.let {
+                                    player.seekTo(it)
+                                    positionState.longValue = it
+                                }
+                                sliderPosition = null
+                            },
+                            onVolumeChange = onVolumeChange,
+                            onVolumeChangeFinished = onVolumeChangeFinished,
+                            onPreviousClick = {
+                                hapticClick()
+                                playerConnection.seekToPrevious()
+                            },
+                            onPlayPauseClick = {
+                                hapticClick()
+                                player.togglePlayPause()
+                            },
+                            onNextClick = {
+                                hapticClick()
+                                playerConnection.seekToNext()
+                            },
+                            onLyricsClick = onBackClick,
+                            onQueueClick = onQueueClick,
+                            foregroundColor = foregroundColor,
                             modifier =
                                 Modifier
-                                    .fillMaxWidth(LANDSCAPE_CONTROLS_WIDTH_FRACTION)
-                                    .widthIn(max = 452.dp)
-                                    .padding(start = 32.dp),
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            AppleMusicControls(
-                                positionProvider = { positionState.longValue },
-                                durationProvider = { durationState.longValue },
-                                sliderPosition = sliderPosition,
-                                isPlaying = isPlaying,
-                                isLoading = isLoading,
-                                volumeProvider = volumeProvider,
-                                isVolumeDraggingProvider = isVolumeDraggingProvider,
-                                onPositionChange = { sliderPosition = it },
-                                onPositionChangeFinished = {
-                                    sliderPosition?.let {
-                                        player.seekTo(it)
-                                        positionState.longValue = it
-                                    }
-                                    sliderPosition = null
-                                },
-                                onVolumeChange = onVolumeChange,
-                                onVolumeChangeFinished = onVolumeChangeFinished,
-                                onPreviousClick = {
-                                    hapticClick()
-                                    playerConnection.seekToPrevious()
-                                },
-                                onPlayPauseClick = {
-                                    hapticClick()
-                                    player.togglePlayPause()
-                                },
-                                onNextClick = {
-                                    hapticClick()
-                                    playerConnection.seekToNext()
-                                },
-                                onLyricsClick = onBackClick,
-                                onQueueClick = onQueueClick,
-                                foregroundColor = foregroundColor,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 40.dp),
+                        )
                     }
-                }
-            } else {
-                AppleMusicLyricsPane(
-                    lyricsMode = lyricsMode,
-                    lyricsState = lyricsRenderState,
-                    foregroundColor = foregroundColor,
-                    sliderPositionProvider = { sliderPosition },
-                    sourceLabel = lyricsSourceLabel,
-                    lyricsSyncOffset = lyricsSyncOffset,
-                    backdropHazeState = lyricsBackdropHazeState,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .lyricsStageEntrance(transitionProgress, LYRICS_STAGE_START, LYRICS_STAGE_END, LyricsStageTravel, LYRICS_STAGE_SCALE_FROM),
-                )
-
-                AnimatedVisibility(
-                    visible = controlsVisible,
-                    enter =
-                        expandVertically(
-                            animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                            expandFrom = Alignment.Top,
-                        ) +
-                            slideInVertically(
-                                animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                                initialOffsetY = { it / 4 },
-                            ) +
-                            fadeIn(tween(CONTROLS_FADE_IN_MS)),
-                    exit =
-                        shrinkVertically(
-                            animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                            shrinkTowards = Alignment.Top,
-                        ) +
-                            slideOutVertically(
-                                animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
-                                targetOffsetY = { it / 4 },
-                            ) +
-                            fadeOut(tween(CONTROLS_FADE_OUT_MS)),
-                    label = "lyrics-portrait-controls",
-                    modifier = Modifier.lyricsStageEntrance(transitionProgress, CONTROLS_STAGE_START, CONTROLS_STAGE_END, ControlsStageTravel),
-                ) {
-                    AppleMusicControls(
-                        positionProvider = { positionState.longValue },
-                        durationProvider = { durationState.longValue },
-                        sliderPosition = sliderPosition,
-                        isPlaying = isPlaying,
-                        isLoading = isLoading,
-                        volumeProvider = volumeProvider,
-                        isVolumeDraggingProvider = isVolumeDraggingProvider,
-                        onPositionChange = { sliderPosition = it },
-                        onPositionChangeFinished = {
-                            sliderPosition?.let {
-                                player.seekTo(it)
-                                positionState.longValue = it
-                            }
-                            sliderPosition = null
-                        },
-                        onVolumeChange = onVolumeChange,
-                        onVolumeChangeFinished = onVolumeChangeFinished,
-                        onPreviousClick = {
-                            hapticClick()
-                            playerConnection.seekToPrevious()
-                        },
-                        onPlayPauseClick = {
-                            hapticClick()
-                            player.togglePlayPause()
-                        },
-                        onNextClick = {
-                            hapticClick()
-                            playerConnection.seekToNext()
-                        },
-                        onLyricsClick = onBackClick,
-                        onQueueClick = onQueueClick,
-                        foregroundColor = foregroundColor,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 40.dp),
-                    )
                 }
             }
         }
@@ -1009,6 +1038,7 @@ private fun AppleMusicTrackHeader(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = mediaMetadata.id, imageUrl = mediaMetadata.thumbnailUrl)
             if (mediaMetadata.thumbnailUrl == null) {
                 Icon(
                     painter = painterResource(R.drawable.music_note),
@@ -1046,6 +1076,16 @@ private fun AppleMusicTrackHeader(
 
         Spacer(modifier = Modifier.width(12.dp))
 
+        val (karaokeOn, onKaraokeChange) = rememberPreference(KaraokeEnabledKey, false)
+        AppleMusicHeaderIconButton(
+            iconRes = R.drawable.mic,
+            contentDescription = stringResource(R.string.resona_karaoke),
+            foregroundColor = foregroundColor,
+            onClick = { onKaraokeChange(!karaokeOn) },
+            selected = karaokeOn,
+            modifier = headerTextEntrance.testTag("karaokeButton"),
+        )
+
         AppleMusicHeaderIconButton(
             iconRes = R.drawable.more_horiz,
             contentDescription = stringResource(R.string.more_options),
@@ -1081,10 +1121,12 @@ private fun AppleMusicHeaderIconButton(
     foregroundColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     Box(
         modifier =
             modifier
+                .semantics { if (selected) this.selected = true }
                 .size(48.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -1098,14 +1140,18 @@ private fun AppleMusicHeaderIconButton(
             modifier =
                 Modifier
                     .size(32.dp)
+                    .resonaPlayerGlass(CircleShape, tint = foregroundColor)
                     .clip(CircleShape)
-                    .background(foregroundColor.copy(alpha = 0.16f)),
+                    .background(
+                        if (selected) foregroundColor.copy(alpha = 0.92f)
+                        else resonaPlayerGlassColor(foregroundColor.copy(alpha = 0.16f)),
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
-                tint = foregroundColor,
+                tint = if (!selected) foregroundColor else if (foregroundColor.luminance() > 0.5f) Color.Black else Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1339,7 +1385,14 @@ private fun AppleMusicLyricsToggle(
     foregroundColor: Color,
     onClick: () -> Unit,
 ) {
-    val iconTint = if (foregroundColor.luminance() > 0.5f) Color.Black.copy(alpha = 0.72f) else Color.White
+    val glass = moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassActive()
+    // Liquid Glass: the active toggle is a glass circle (like DrizL), not a solid disc.
+    val iconTint =
+        when {
+            glass -> foregroundColor
+            foregroundColor.luminance() > 0.5f -> Color.Black.copy(alpha = 0.72f)
+            else -> Color.White
+        }
 
     IconToggleButton(
         checked = true,
@@ -1349,9 +1402,10 @@ private fun AppleMusicLyricsToggle(
         Box(
             modifier =
                 Modifier
-                    .size(32.dp)
+                    .size(if (glass) 40.dp else 32.dp)
+                    .resonaPlayerGlass(CircleShape, tint = foregroundColor, selected = true)
                     .clip(CircleShape)
-                    .background(foregroundColor.copy(alpha = 0.9f)),
+                    .background(resonaPlayerGlassColor(foregroundColor.copy(alpha = 0.9f))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

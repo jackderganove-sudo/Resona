@@ -65,6 +65,25 @@ class ResonaReleasePolicyTest {
         assertFalse(ResonaReleasePolicy.isOwnDownload("https://github.com/rukamori/ArchiveTune/releases/download/v15.1.0/x.apk", owner, repo))
     }
 
+    /** Repository rename Resona-Android -> Resona: releases count under either name, whichever the build knows. */
+    @Test
+    fun releasesCountUnderOldAndNewRepositoryName() {
+        for (known in listOf("Resona-Android", "Resona")) {
+            for (answered in listOf("Resona-Android", "Resona")) {
+                assertTrue(
+                    "$known <- $answered",
+                    ResonaReleasePolicy.isOwnRelease(
+                        htmlUrl = "https://github.com/$owner/$answered/releases/tag/v1.0.50",
+                        downloadUrl = "https://github.com/$owner/$answered/releases/download/v1.0.50/app-gms-mobile-arm64-release.apk",
+                        owner = owner, repo = known,
+                    ),
+                )
+            }
+        }
+        assertFalse(ResonaReleasePolicy.isOwnDownload("https://github.com/$owner/Resona-Other/releases/download/v1.0.50/x.apk", owner, repo))
+        assertFalse(ResonaReleasePolicy.isOwnDownload("https://github.com/someone/Resona/releases/download/v1.0.50/x.apk", owner, repo))
+    }
+
     @Test
     fun foreignOrMissingCacheIsNotUsed() {
         assertFalse(ResonaReleasePolicy.isCacheUsable(null, owner, repo))

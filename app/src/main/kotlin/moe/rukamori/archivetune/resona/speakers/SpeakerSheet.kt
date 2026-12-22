@@ -5,6 +5,8 @@
 
 package moe.rukamori.archivetune.resona.speakers
 
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
+import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -100,8 +102,9 @@ fun PlayerSpeakerButton(
             modifier
                 .height(48.dp)
                 .widthIn(min = 48.dp)
+                .resonaPlayerGlass(if (pill) RoundedCornerShape(24.dp) else CircleShape, selected = external)
                 .clip(if (pill) RoundedCornerShape(24.dp) else CircleShape)
-                .background(color.copy(alpha = if (external) 0.2f else 0.1f))
+                .background(resonaPlayerGlassColor(color.copy(alpha = if (external) 0.2f else 0.1f)))
                 .clickable(onClick = onClick)
                 .padding(horizontal = if (pill) 14.dp else 0.dp)
                 .testTag("player.speakers"),

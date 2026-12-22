@@ -147,7 +147,12 @@ import moe.rukamori.archivetune.cast.CastMediaItemResolver
 import moe.rukamori.archivetune.cast.CastPlaybackRepository
 import moe.rukamori.archivetune.cast.CastPlaybackRepositoryLocator
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
+import moe.rukamori.archivetune.constants.KaraokeEnabledKey
+import moe.rukamori.archivetune.constants.KaraokeVocalLevelKey
 import moe.rukamori.archivetune.constants.VolumeBoostDbKey
+import moe.rukamori.archivetune.resona.karaoke.KaraokePlayback
+import moe.rukamori.archivetune.resona.karaoke.KaraokeSong
+import moe.rukamori.archivetune.resona.karaoke.ResonaKaraoke
 import moe.rukamori.archivetune.constants.AudioOffload
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.AudioQualityKey
@@ -697,7 +702,7 @@ class MusicService :
     private val currentFormat =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
-                database.format(mediaMetadata?.id)
+                losslessFiles.format(mediaMetadata?.id)
             }.flowOn(Dispatchers.IO)
 
     private val normalizeFactor = MutableStateFlow(1f)
@@ -907,6 +912,9 @@ class MusicService :
 
     @Inject
     lateinit var resonaDownloadFiles: moe.rukamori.archivetune.resona.files.ResonaDownloadFiles
+
+    @Inject
+    lateinit var losslessFiles: moe.rukamori.archivetune.resona.lossless.LosslessFiles
 
     private lateinit var localPlaybackPlayer: SwappableLocalPlayer
     val localPlayer: ExoPlayer
@@ -1804,6 +1812,26 @@ class MusicService :
             .collectLatest(scope) { settings ->
                 desiredEqSettings.value = settings
                 applyEqSettingsToEffects(settings)
+            }
+
+        // Resona karaoke: vocals quieter, separated on the device while it is switched on.
+        dataStore.data
+            .map { it[KaraokeVocalLevelKey] ?: 0 }
+            .distinctUntilChanged()
+            .collectLatest(scope) { ResonaKaraoke.setVocalLevel(it) }
+        dataStore.data
+            .map { it[KaraokeEnabledKey] ?: false }
+            .distinctUntilChanged()
+            .collectLatest(scope) { enabled ->
+                if (!enabled) {
+                    ResonaKaraoke.stop()
+                    return@collectLatest
+                }
+                ResonaKaraoke.start(this@MusicService, createDataSourceFactory())
+                while (true) {
+                    ResonaKaraoke.update(karaokePlayback())
+                    delay(500)
+                }
             }
 
         dataStore.data
@@ -8348,6 +8376,13 @@ class MusicService :
         recoverySnapshot: PlaybackRecoverySnapshot,
     ) {
         val currentMediaId = recoverySnapshot.mediaId
+        // Resona: a broken or meanwhile deleted lossless file, back to the stream.
+        if (losslessFiles.isPlaying(currentMediaId)) {
+            Timber.tag("MusicService").w(error, "Lossless file of %s failed, using the stream", currentMediaId)
+            losslessFiles.markFailed(currentMediaId)
+            preparePlaybackFromSnapshot(recoverySnapshot)
+            return
+        }
         activeModuleAudio[currentMediaId]?.let { selection ->
             if (!recoverModulePlaybackError(error, recoverySnapshot, selection)) finishUnrecoveredPlaybackError(error)
             return
@@ -8560,9 +8595,26 @@ class MusicService :
         val soundcloudSegments = SoundCloudPlayback.segmentFactory(mediaOkHttpClient)
 
         return DataSource.Factory {
+            // One data source reads one playback, also after seeks: file or stream is decided once.
+            var losslessDecided = false
+            var losslessUri: Uri? = null
             SchemeRoutingDataSource { dataSpec ->
                 val mediaId = dataSpec.key
+                if (!losslessDecided && mediaId != null) {
+                    losslessUri = losslessFiles.open(mediaId)
+                    losslessDecided = true
+                }
+                val lossless = losslessUri
                 when {
+                    // Resona: the imported lossless file of the song wins over download and stream.
+                    mediaId != null && lossless != null -> {
+                        database.getFormatByIdBlocking(mediaId)?.let { format ->
+                            audioNormalizationFactorCache[mediaId] =
+                                calculateAudioNormalizationFactor(format, normalizeAudio = true)
+                        }
+                        scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                        ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec -> spec.withUri(lossless) }
+                    }
                     dataSpec.uri.scheme == "mixcloud" || mediaId.isMixcloudMediaId() -> {
                         // History/library need the song row; recoverSong skips YouTube lookups for mixes.
                         if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
@@ -8903,7 +8955,10 @@ class MusicService :
 
     private fun createMediaSourceFactory(): androidx.media3.exoplayer.source.MediaSource.Factory =
         // Resona round 17: downloaded SoundCloud tracks play progressive, not as HLS.
-        moe.rukamori.archivetune.resona.sources.SourceDownloadAwareMediaSourceFactory(createModuleMediaSourceFactory()) { id ->
+        moe.rukamori.archivetune.resona.sources.SourceDownloadAwareMediaSourceFactory(
+            delegate = createModuleMediaSourceFactory(),
+            onItem = { losslessFiles.remember(it.metadata) },
+        ) { id ->
             resonaDownloadFiles.uriFor(id) != null || downloadCache.isFullyCached(id)
         }
 
@@ -8914,7 +8969,8 @@ class MusicService :
             bindings = moduleBindings,
             storage = moduleStorage,
             completedDownload = { id ->
-                moduleDownloadUtil.downloadManager.downloadIndex.getDownload(id)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
+                moduleDownloadUtil.downloadManager.downloadIndex.getDownload(id)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED ||
+                    losslessFiles.find(id) != null
             },
             selected = ::onModuleSourceOutcome,
         )
@@ -9051,6 +9107,16 @@ class MusicService :
             ).setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
+    private fun karaokePlayback(): KaraokePlayback? {
+        val player = localPlayer
+        val current = player.currentMediaItem?.toKaraokeSong() ?: return null
+        val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).toKaraokeSong() }
+        return KaraokePlayback(current, player.currentPosition, next, bitPerfectOutput.dacClaimed.value)
+    }
+
+    private fun MediaItem.toKaraokeSong(): KaraokeSong? =
+        localConfiguration?.let { KaraokeSong(mediaId, it.uri.toString(), it.customCacheKey ?: mediaId) }
+
     private fun createRenderersFactory(smartMixProcessor: SmartMixAudioProcessor) =
         object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -9065,6 +9131,8 @@ class MusicService :
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
+                                // Resona karaoke: first, so it sees the song's own time line.
+                                moe.rukamori.archivetune.resona.karaoke.KaraokeAudioProcessor(),
                                 smartMixProcessor,
                                 // Resona round 16: AutoEq profile of the current output.
                                 moe.rukamori.archivetune.resona.autoeq.AutoEqAudioProcessor(),
@@ -9550,6 +9618,7 @@ class MusicService :
 
     override fun onDestroy() {
         isServiceDestroyed = true
+        ResonaKaraoke.stop()
         resonaScreenOffReceiver?.let { runCatching { unregisterReceiver(it) } }
         resonaScreenOffReceiver = null
         resonaFloatingLyrics?.stop()

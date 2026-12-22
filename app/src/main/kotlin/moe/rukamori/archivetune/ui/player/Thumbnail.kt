@@ -9,6 +9,9 @@ package moe.rukamori.archivetune.ui.player
 
 import android.graphics.Bitmap
 import android.os.Build
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -546,6 +549,60 @@ fun Thumbnail(
                                 }
                             }
                         }
+                    }
+                }
+
+                // Resona: ink-blot cover change over the centred cover (look after DrizL Music).
+                if (!hidePlayerThumbnail) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .size(artworkSize)
+                                .clip(RoundedCornerShape(thumbnailCornerRadius.dp)),
+                    ) {
+                        // Keyed on the player's own current item: the pager's page keys change
+                        // with the player index before mediaMetadata follows, so keying on the
+                        // metadata let the jumping pager show through for a few frames (Pixel test 6).
+                        val playerCurrentItem =
+                            remember(currentIndex, timeline, currentMediaItem?.mediaId) {
+                                runCatching { playerConnection.player.getMediaItemAt(currentIndex) }.getOrNull()
+                            }
+                        val inkItem =
+                            if (playerCurrentItem == null || playerCurrentItem.mediaId == currentMediaItem?.mediaId) {
+                                currentMediaItem
+                            } else {
+                                playerCurrentItem
+                            }
+                        val pagerDragged by thumbnailLazyGridState.interactionSource.collectIsDraggedAsState()
+                        // Counts as "swiped" from the drag until the pager has settled again.
+                        var swipedRecently by remember { mutableStateOf(false) }
+                        var swipeStartId by remember { mutableStateOf<String?>(null) }
+                        LaunchedEffect(pagerDragged) {
+                            if (pagerDragged) {
+                                if (!swipedRecently) swipeStartId = inkItem?.mediaId
+                                swipedRecently = true
+                            } else if (swipedRecently) {
+                                snapshotFlow { thumbnailLazyGridState.isScrollInProgress }.first { !it }
+                                kotlinx.coroutines.delay(900)
+                                swipedRecently = false
+                            }
+                        }
+                        moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(
+                            key = inkItem?.mediaId,
+                            // After a swipe the overlay takes over again as soon as the new song is
+                            // current, so the pager's page jump does not blank the cover (test 8).
+                            holdCurrent = canvas == null && !pagerDragged &&
+                                !(swipedRecently && inkItem?.mediaId == swipeStartId),
+                            skipTransition = pagerDragged || swipedRecently,
+                            preloadUrl =
+                                nextMediaMetadata?.metadata?.thumbnailUrl?.highRes()
+                                    ?: nextMediaMetadata?.mediaMetadata?.artworkUri?.toString(),
+                            imageUrl =
+                                inkItem?.metadata?.thumbnailUrl?.highRes()
+                                    ?: inkItem?.mediaMetadata?.artworkUri?.toString(),
+                            contentScale = if (cropThumbnailToSquare) ContentScale.Crop else ContentScale.Fit,
+                        )
                     }
                 }
             }

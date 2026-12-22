@@ -74,6 +74,12 @@ object ResonaGlass {
     var coverColor by mutableStateOf<Color?>(null)
 
     /**
+     * All main colours of the cover when "All cover colours" is on (published by
+     * MainActivity), else empty. Glass surfaces lay a soft gradient of them on top.
+     */
+    var coverColors by mutableStateOf<List<Color>>(emptyList())
+
+    /**
      * Glass style chosen in Settings > Appearance (published by MainActivity):
      * false = flat, matte frosted glass; true = Liquid Glass (refraction,
      * specular edge) via haze-glass's runtime shader on Android 13+.
@@ -175,7 +181,9 @@ fun ResonaGlassBackground(
                 },
             )
             .then(if (edge) Modifier.border(ResonaGlass.EDGE_WIDTH, Color.White.copy(alpha = ResonaGlass.EDGE_OPACITY), shape) else Modifier),
-    )
+    ) {
+        ResonaCoverWash(shape)
+    }
 }
 
 /**
@@ -213,7 +221,9 @@ private fun ResonaLiquidGlass(
             performanceMode = HazePerformanceMode.Default,
             expandLayerBounds = true,
         ),
-    )
+    ) {
+        ResonaCoverWash(shape)
+    }
 }
 
 /**

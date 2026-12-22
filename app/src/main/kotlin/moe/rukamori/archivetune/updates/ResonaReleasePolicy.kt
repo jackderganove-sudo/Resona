@@ -25,14 +25,24 @@ object ResonaReleasePolicy {
     fun isCacheUsable(storedSource: String?, owner: String, repo: String): Boolean =
         storedSource == repositoryKey(owner, repo)
 
+    /**
+     * Android moves from the repository "Resona-Android" to "Resona". GitHub redirects
+     * requests to the old name, but the answers then carry the new one: both are ours.
+     */
+    private val REPOSITORY_NAMES = listOf("Resona-Android", "Resona")
+
+    private fun ownPrefixes(owner: String, repo: String): List<String> {
+        val names = if (REPOSITORY_NAMES.any { it.equals(repo, ignoreCase = true) }) REPOSITORY_NAMES else listOf(repo)
+        return names.map { "https://github.com/$owner/$it/" }
+    }
+
     fun isOwnRelease(htmlUrl: String, downloadUrl: String?, owner: String, repo: String): Boolean {
-        val prefix = "https://github.com/$owner/$repo/"
-        if (!htmlUrl.startsWith(prefix, ignoreCase = true)) return false
+        if (ownPrefixes(owner, repo).none { htmlUrl.startsWith(it, ignoreCase = true) }) return false
         return downloadUrl == null || isOwnDownload(downloadUrl, owner, repo)
     }
 
     fun isOwnDownload(url: String, owner: String, repo: String): Boolean =
-        url.startsWith("https://github.com/$owner/$repo/releases/download/", ignoreCase = true)
+        ownPrefixes(owner, repo).any { url.startsWith("${it}releases/download/", ignoreCase = true) }
 }
 
 /** Resona: ArchiveTune services that are switched off in this fork. */

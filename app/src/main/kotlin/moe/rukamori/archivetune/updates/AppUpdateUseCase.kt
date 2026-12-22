@@ -22,10 +22,13 @@ data class AppUpdateRelease(
     val isUpdateAvailable: Boolean,
     val isMandatory: Boolean,
     val canInstallInApp: Boolean,
+    // Resona: GitHub pre-release (v1.0.n-test.N), only offered when the user opted in.
+    val isTestVersion: Boolean = false,
 )
 
 class AppUpdateUseCase @Inject constructor(
     private val repository: AppUpdateRepository,
+    private val settings: UpdateSettingsRepository,
 ) {
     suspend fun check(forceRefresh: Boolean): AppUpdateRelease? {
         check(BuildConfig.UPDATER_AVAILABLE && BuildConfig.DISTRIBUTION in setOf("gms", "foss")) {
@@ -33,7 +36,12 @@ class AppUpdateUseCase @Inject constructor(
         }
         val releases = repository.releases(forceRefresh).filterNot { it.isDraft }
         val stableCandidates = releases.filter { !it.isPrerelease && it.publishedAt.isNotBlank() }
-        val release = Updater.findLatestRelease(stableCandidates.ifEmpty { releases }) ?: return null
+        val stable = Updater.findLatestRelease(stableCandidates.ifEmpty { releases })
+        // Test versions only for users who switched them on (Einstellungen > Updates).
+        val test = if (settings.testVersionsEnabled()) Updater.findLatestTestRelease(releases) else null
+        val release =
+            if (test != null && (stable == null || Updater.isUpdateAvailable(Updater.getReleaseVersionName(test), Updater.getReleaseVersionName(stable)))) test
+            else stable ?: return null
         val version = Updater.getReleaseVersionName(release)
         return AppUpdateRelease(
             version = version,
@@ -45,6 +53,7 @@ class AppUpdateUseCase @Inject constructor(
             // Resona: never forced (ArchiveTune locked the app 2 releases behind).
             isMandatory = ResonaReleasePolicy.isMandatory(Updater.newerStableReleaseCount(releases, BuildConfig.VERSION_NAME)),
             canInstallInApp = BuildConfig.DISTRIBUTION == "gms",
+            isTestVersion = release === test,
         )
     }
 

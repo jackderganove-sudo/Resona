@@ -166,6 +166,7 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.localmedia.LocalSongScanSummary
 import moe.rukamori.archivetune.playback.queues.ListQueue
+import moe.rukamori.archivetune.resona.lossless.LosslessRoutes
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.PlayingIndicatorBox
@@ -230,6 +231,10 @@ fun LocalSongScreen(
     val openScanSettings =
         remember(navController) {
             { navController.navigate(LocalSongSettingsRoute) { launchSingleTop = true } }
+        }
+    val openLosslessStatus =
+        remember(navController) {
+            { navController.navigate(LosslessRoutes.status()) { launchSingleTop = true } }
         }
     val scanDevice = remember(onSettingsAction) { { onSettingsAction(LocalSongSettingsAction.Scan) } }
 
@@ -414,6 +419,7 @@ fun LocalSongScreen(
                         onAction = onAction,
                         onScan = scanDevice,
                         onOpenSettings = openScanSettings,
+                        onOpenLossless = openLosslessStatus,
                         onPlay = { songs, index, shuffle -> playSongs(songs, index, shuffle, queueTitle) },
                         onPlayAlbum = { album ->
                             playSongs(current.albumTracks[album.key].orEmpty(), 0, false, album.title)
@@ -602,6 +608,7 @@ private fun LocalLibraryList(
     onAction: (LocalLibraryAction) -> Unit,
     onScan: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLossless: () -> Unit,
     onPlay: (List<Song>, Int, Boolean) -> Unit,
     onPlayAlbum: (LocalAlbumGroup) -> Unit,
     onSongClick: (List<Song>, Int) -> Unit,
@@ -635,6 +642,7 @@ private fun LocalLibraryList(
             scanStatus = scanStatus,
             onScan = onScan,
             onOpenSettings = onOpenSettings,
+            onOpenLossless = onOpenLossless,
             modifier = Modifier.fillMaxSize(),
         )
         return
@@ -676,6 +684,7 @@ private fun LocalLibraryList(
                             onShuffle = { onPlay(state.songs, 0, true) },
                             onScan = onScan,
                             onOpenSettings = onOpenSettings,
+                            onOpenLossless = onOpenLossless,
                         )
                     } else {
                         FocusHero(
@@ -870,6 +879,7 @@ private fun LibraryHero(
     onShuffle: () -> Unit,
     onScan: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLossless: () -> Unit,
 ) {
     Column(
         modifier =
@@ -924,6 +934,7 @@ private fun LibraryHero(
         }
         Spacer(modifier = Modifier.size(20.dp))
         HeroPrimaryActions(enabled = playEnabled, onPlay = onPlay, onShuffle = onShuffle)
+        LosslessStatusButton(onClick = onOpenLossless, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         ScanStatusRow(status = scanStatus, onScan = onScan, onOpenSettings = onOpenSettings)
     }
 }
@@ -1788,6 +1799,38 @@ private fun LocalArtistRow(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LocalLibraryEmptyLibrary(
+    scanStatus: ScanStatus,
+    onScan: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenLossless: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        LocalLibraryEmptyMessage(scanStatus, onScan, onOpenSettings, Modifier.fillMaxWidth().weight(1f))
+        LosslessStatusButton(
+            onClick = onOpenLossless,
+            modifier =
+                Modifier
+                    .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom))
+                    .padding(bottom = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun LosslessStatusButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalButton(onClick = onClick, modifier = modifier) {
+        Icon(painterResource(R.drawable.library_add_check), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.resona_lossless_title))
+    }
+}
+
+@Composable
+private fun LocalLibraryEmptyMessage(
     scanStatus: ScanStatus,
     onScan: () -> Unit,
     onOpenSettings: () -> Unit,

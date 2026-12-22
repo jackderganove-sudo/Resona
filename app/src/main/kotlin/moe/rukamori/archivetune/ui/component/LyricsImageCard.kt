@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -184,6 +185,7 @@ fun LyricsImageCard(
         )
     val cardShape = MaterialTheme.shapes.large
     val panelShape = MaterialTheme.shapes.large
+    val panelCornerPx = with(density) { 16.dp.toPx() }
     val artworkShape = MaterialTheme.shapes.medium
 
     Surface(
@@ -236,6 +238,7 @@ fun LyricsImageCard(
                         modifier =
                             Modifier
                                 .matchParentSize()
+                                .lyricsLens(glassStyle, panelCornerPx)
                                 .nativeBlur(panelBlur),
                     )
                 } else {
@@ -457,3 +460,40 @@ private fun SongTextBlock(
         )
     }
 }
+
+/**
+ * Resona: OpenTune's liquid glass lens over the blurred cover inside the share
+ * card's panel (Android 13+), so the preview matches the shared image.
+ */
+private fun Modifier.lyricsLens(
+    style: LyricsGlassStyle,
+    cornerRadius: Float,
+): Modifier =
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        this
+    } else {
+        graphicsLayer {
+            val w = size.width
+            val h = size.height
+            if (w > 0f && h > 0f) {
+                renderEffect =
+                    runCatching {
+                        android.graphics.RenderEffect
+                            .createRuntimeShaderEffect(
+                                moe.rukamori.archivetune.resona.liquid.LyricsLens.shader(
+                                    style = style,
+                                    width = w,
+                                    height = h,
+                                    lensLeft = 0f,
+                                    lensTop = 0f,
+                                    lensWidth = w,
+                                    lensHeight = h,
+                                    cornerRadius = cornerRadius,
+                                    content = null,
+                                ),
+                                moe.rukamori.archivetune.resona.liquid.LyricsLens.CONTENT,
+                            ).asComposeRenderEffect()
+                    }.getOrNull()
+            }
+        }
+    }

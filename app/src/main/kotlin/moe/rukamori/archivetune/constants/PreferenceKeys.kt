@@ -59,6 +59,8 @@ val DynamicThemeKey = booleanKey("dynamicTheme")
 val DynamicAlbumArtThemeKey = booleanKey("dynamicAlbumArtTheme")
 /** Resona: last cover theme colour (ARGB), so the theme is there from the first frame. */
 val ResonaLastCoverColorKey = intPreferencesKey("resonaLastCoverColor")
+/** Resona: last cover's main colours (ARGB, comma separated), restored at startup. */
+val ResonaLastCoverColorsKey = stringPreferencesKey("resonaLastCoverColors")
 val CustomThemeColorKey = stringKey("customThemeColor")
 val RandomThemeOnStartupKey = booleanKey("randomThemeOnStartup")
 val DarkModeKey = stringKey("darkMode")
@@ -72,6 +74,11 @@ val ResonaViceThemeFromIconKey = booleanKey("resonaViceThemeFromIcon")
 val ResonaGlassStyleKey = stringKey("resonaGlassStyle")
 
 enum class ResonaGlassStyle { FROSTED, LIQUID }
+
+// Resona: the cover's main colours for the whole app (theme, glass bars) and as a gradient
+// in the mini player, not only one colour (on by default). Key name kept from the first,
+// mini-player-only version.
+val ResonaMiniPlayerCoverColorsKey = booleanKey("resonaMiniPlayerCoverColors")
 val DisableAnimationsKey = booleanKey("disableAnimations")
 val ForceHighRefreshRateKey = booleanKey("forceHighRefreshRate")
 val WallpaperExtractionFailedKey = booleanKey("wallpaperExtractionFailed")
@@ -437,6 +444,10 @@ val EqualizerOutputGainMbKey = intKey("equalizerOutputGainMb")
 
 /** Resona: volume booster above the system volume in dB (0 = off … 12). */
 val VolumeBoostDbKey = intKey("resonaVolumeBoostDb")
+
+/** Resona karaoke: on/off and how much of the vocals stays, in percent. */
+val KaraokeEnabledKey = booleanKey("resonaKaraokeEnabled")
+val KaraokeVocalLevelKey = intKey("resonaKaraokeVocalLevel")
 val EqualizerBassBoostEnabledKey = booleanKey("equalizerBassBoostEnabled")
 val EqualizerBassBoostStrengthKey = intKey("equalizerBassBoostStrength")
 val EqualizerVirtualizerEnabledKey = booleanKey("equalizerVirtualizerEnabled")
@@ -1045,6 +1056,8 @@ val RemindAfterKey = intKey("remind_after")
 // Update settings
 val AutomaticUpdateCheckKey = booleanKey("automaticUpdateCheck")
 val EnableUpdateNotificationKey = booleanKey("enableUpdateNotification")
+// Resona: offer GitHub pre-releases (test versions) in the in-app updater. Off by default.
+val OfferTestVersionsKey = booleanKey("offerTestVersions")
 val LastUpdateCheckKey = longKey("lastUpdateCheck")
 val LastNotifiedVersionKey = stringKey("lastNotifiedVersion")
 val WhatsNewVersionKey = stringKey("whats_new_version")

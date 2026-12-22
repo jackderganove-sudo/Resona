@@ -218,6 +218,9 @@ fun AddToPlaylistDialog(
     onGetSong: suspend () -> List<String>,
     onDismiss: () -> Unit,
     onAddComplete: ((songCount: Int, playlistNames: List<String>) -> Unit)? = null,
+    // Resona, playlist into playlist: hides the source and hands over the targets instead of adding here.
+    isExcluded: (Playlist) -> Boolean = { false },
+    onTargetsPicked: ((List<Playlist>) -> Unit)? = null,
 ) {
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
@@ -230,7 +233,7 @@ fun AddToPlaylistDialog(
     var showSearchField by rememberSaveable { mutableStateOf(false) }
     val availablePlaylists =
         remember(allPlaylists) {
-            playlistsForAddToPlaylist(allPlaylists)
+            playlistsForAddToPlaylist(allPlaylists.filterNot(isExcluded))
         }
     val playlists =
         remember(availablePlaylists, sortOption, searchQuery, playlistPlayCounts) {
@@ -299,6 +302,11 @@ fun AddToPlaylistDialog(
     }
 
     fun addToSelectedPlaylists() {
+        if (onTargetsPicked != null) {
+            onTargetsPicked(selectedPlaylists)
+            onDismiss()
+            return
+        }
         val selectedPlaylistIdsSnapshot = selectedPlaylistIds
         isAddingToPlaylist = true
         coroutineScope.launch {
@@ -436,7 +444,9 @@ fun AddToPlaylistDialog(
                     title = stringResource(R.string.add_to_playlist),
                     supporting =
                         if (selectedPlaylistIds.isEmpty()) {
-                            stringResource(R.string.add_to_playlist_hint)
+                            stringResource(
+                                if (onTargetsPicked != null) R.string.resona_merge_hint else R.string.add_to_playlist_hint,
+                            )
                         } else {
                             pluralStringResource(
                                 R.plurals.n_selected,

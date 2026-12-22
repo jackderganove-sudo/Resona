@@ -108,7 +108,10 @@
     <string name="resona_stick_syncing">Syncing PS5 stick</string>
     <string name="resona_stick_loading">Downloading missing songs: %1$d of %2$d</string>
     <string name="resona_stick_progress">Song %1$d of %2$d · %3$d MB</string>
-    <string name="resona_stick_done">Done. Remove the stick safely (notification shade → USB drive → Eject), then plug it into the PS5.</string>
+    <string name="resona_stick_done">Done, everything is written. Tap \"Eject stick\", then plug it into the PS5.</string>
+    <string name="resona_stick_eject">Eject stick</string>
+    <string name="resona_stick_eject_desc">Opens Android\'s page of the stick with the eject button. Apps are not allowed to eject it themselves.</string>
+    <string name="resona_stick_not_plugged_in">The stick is not plugged in.</string>
     <string name="resona_stick_no_space">Not enough space on the stick.</string>
     <string name="resona_stick_cancelled">Cancelled – the next sync continues where it stopped.</string>
     <string name="resona_stick_failed">The stick could not be written. Pick it again in the settings.</string>
@@ -117,6 +120,11 @@
     <string name="resona_stick_drop_text">These folders are no longer selected: %1$s. Only songs Resona copied are deleted.</string>
     <string name="resona_stick_drop_yes">Remove</string>
     <string name="resona_stick_drop_keep">Keep</string>
+    <string name="resona_stick_lossless">Best quality (lossless)</string>
+    <string name="resona_stick_lossless_desc">Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.</string>
+    <string name="resona_stick_compress">Compress if space runs out</string>
+    <string name="resona_stick_compress_desc">If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.</string>
+    <string name="resona_stick_compressed">%1$d less played songs were compressed to make everything fit.</string>
     <string name="resona_stick_mp3">MP3 instead of M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR with ID3v2.3 tags and cover – if the PS5 does not play the M4A files. Switching writes all songs on the stick again.</string>
     <string name="resona_stick_cover_test">Cover test folders</string>
@@ -389,6 +397,16 @@
     <string name="resona_volume_boost">Volume booster</string>
     <string name="resona_volume_boost_value" translatable="false">+%1$d dB</string>
     <string name="resona_volume_boost_desc">Makes Resona louder than the maximum system volume. The system limiter keeps loud passages from distorting; at high levels the music sounds more compressed.</string>
+    <string name="resona_mix_glow_label">Mixing</string>
+    <string name="resona_mini_player_cover_colors">Cover colours</string>
+    <string name="resona_mini_player_cover_colors_desc">The whole app (colours, glass bars) and the mini player use the two main colours of the current cover as a gradient. Off: only one colour.</string>
+    <string name="resona_karaoke">Karaoke</string>
+    <string name="resona_karaoke_desc">Makes the vocals quieter so you can sing along. The phone separates them itself while the song plays; this needs extra battery.</string>
+    <string name="resona_karaoke_vocals">Vocals</string>
+    <string name="resona_karaoke_preparing">Separating the vocals…</string>
+    <string name="resona_karaoke_unsupported">Karaoke is not possible with this title.</string>
+    <string name="resona_karaoke_slow">This device separates the vocals too slowly for playback.</string>
+    <string name="resona_karaoke_bitperfect">Karaoke does not work while the USB DAC plays bit-perfect.</string>
 
     <!-- Bugtest 19.12.: formerly hardcoded English texts -->
     <string name="resona_lyrics_anim_tuning">Animation tuning</string>
@@ -409,4 +427,37 @@
     <string name="resona_queue_cached_songs">Cached songs</string>
     <string name="resona_queue_selection">Selection</string>
     <string name="resona_queue_mix_from_playlist">Mix from playlist</string>
+
+    <!-- Lossless import status -->
+    <string name="resona_lossless_title">Lossless status</string>
+    <string name="resona_lossless_library">Whole library</string>
+    <string name="resona_lossless_summary">%1$d of %2$d songs imported as lossless</string>
+    <string name="resona_lossless_filter_all">All (%1$d)</string>
+    <string name="resona_lossless_filter_missing">Missing (%1$d)</string>
+    <string name="resona_lossless_filter_imported">Imported (%1$d)</string>
+    <string name="resona_lossless_state_imported">Imported</string>
+    <string name="resona_lossless_state_lossy">Compressed only</string>
+    <string name="resona_lossless_state_missing">Missing</string>
+    <string name="resona_lossless_no_files">No local files found yet. Import your lossless files under “Local”, then you see here which songs are still missing.</string>
+    <string name="resona_lossless_open_local">Open local music</string>
+    <string name="resona_lossless_empty_source">No saved songs here. Open or sync the playlist once so that Resona knows its songs.</string>
+    <string name="resona_lossless_all_imported">Everything is imported as lossless.</string>
+    <string name="resona_lossless_none_imported">None of these songs is imported as lossless yet.</string>
+    <string name="resona_merge_hint">Only songs that are not in there yet are added</string>
+    <string name="resona_merge_running">Adding playlist…</string>
+    <string name="resona_merge_no_songs">This playlist has no songs to add</string>
+    <string name="resona_merge_nothing_new">All songs are already in “%1$s”</string>
+    <string name="resona_merge_failed">Could not add the songs to “%1$s”</string>
+    <plurals name="resona_merge_added">
+        <item quantity="one">%1$d song added to “%2$s”</item>
+        <item quantity="other">%1$d songs added to “%2$s”</item>
+    </plurals>
+    <plurals name="resona_merge_skipped">
+        <item quantity="one">%1$d was already there</item>
+        <item quantity="other">%1$d were already there</item>
+    </plurals>
+    <plurals name="resona_merge_not_added">
+        <item quantity="one">%1$d could not be added</item>
+        <item quantity="other">%1$d could not be added</item>
+    </plurals>
 </resources>

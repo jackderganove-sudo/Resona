@@ -14,8 +14,11 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.StatFs
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -32,6 +35,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -39,17 +43,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.db.MusicDatabase
+import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.playback.DownloadUtil
+import moe.rukamori.archivetune.resona.lossless.LosslessFiles
 import moe.rukamori.archivetune.ui.utils.HeaderDownloadItem
 import moe.rukamori.archivetune.ui.utils.sendAddMissingDownloads
+import moe.rukamori.archivetune.utils.isLocalMediaId
 
 /**
  * "PS5 stick" (round 12, point 4): chosen playlists are mirrored to a USB
  * stick as Music/<Playlist>/<Nr> - <Artist> - <Title>.m4a (exFAT/FAT32, the
  * PS5 media player reads AAC), copied from the downloads-as-files folder, with
- * the same manifest format (Music/.resona-sync.json). Unchanged files are not
+ * the same manifest format (Music/.resona-sync.json). A song with an imported
+ * FLAC gets that file unchanged (best quality, can be switched off). Unchanged files are not
  * written again, files the manifest doesn't know are never touched, the stick
  * gets no .nomedia.
  */
@@ -57,9 +66,12 @@ object Ps5Stick {
     private const val TAG = "ResonaStick"
     private const val PREFS = "resona_stick"
     private const val KEY_TREE = "tree"
+    private const val KEY_NAME = "tree_name"
     private const val KEY_PLAYLISTS = "playlists"
     private const val KEY_FLAT = "flat"
     private const val KEY_FORMAT = "format"
+    private const val KEY_LOSSLESS = "lossless"
+    private const val KEY_COMPRESS = "compress_if_full"
     // v2: the PS5 shows no covers for USB music in any variant (test 15.11.) → off by default;
     // a new key so the test folders go away on the next sync for everyone.
     private const val KEY_COVER_TEST = "cover_test_v2"
@@ -71,12 +83,13 @@ object Ps5Stick {
     const val CHANNEL = "resona_stick"
     private const val NOTIFY_ASK = 0x5E51
     const val NOTIFY_PROGRESS = 0x5E52
+    const val NOTIFY_RESULT = NOTIFY_PROGRESS + 1
     const val ACTION_SYNC = "dev.jackderganove.resona.STICK_SYNC"
     private const val WORK = "resona_stick_sync"
     const val KEY_ALLOW_DROP = "allow_drop"
 
     /** [etaSeconds]: remaining time from the speed so far (round 12), null until known. */
-    data class Progress(val done: Int, val total: Int, val bytes: Long, val totalBytes: Long, val phase: Phase, val etaSeconds: Long? = null)
+    data class Progress(val done: Int, val total: Int, val bytes: Long, val totalBytes: Long, val phase: Phase, val etaSeconds: Long? = null, val compressed: Int = 0)
 
     enum class Phase { LOADING_MISSING, COPYING, DONE, CANCELLED, FAILED, NO_SPACE }
 
@@ -87,7 +100,14 @@ object Ps5Stick {
         val bytesNeeded: Long,
         val freeBytes: Long?,
         val droppedFolders: List<String>,
+        /** Songs whose imported file goes on the stick as it is. */
+        val direct: Map<String, DirectFile> = emptyMap(),
+        /** Songs with a lossless file that go on the stick compressed. */
+        val compressed: Int = 0,
     )
+
+    /** [convert]: written in the usual compressed format, because the file itself does not fit. */
+    data class DirectFile(val uri: Uri, val extension: String, val bytes: Long, val convert: Boolean = false)
 
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
@@ -96,7 +116,7 @@ object Ps5Stick {
 
     fun tree(context: Context): Uri? = prefs(context).getString(KEY_TREE, null)?.let(Uri::parse)
 
-    fun setTree(context: Context, uri: Uri?) = prefs(context).edit().putString(KEY_TREE, uri?.toString()).apply()
+    fun setTree(context: Context, uri: Uri?) = prefs(context).edit().putString(KEY_TREE, uri?.toString()).remove(KEY_NAME).apply()
 
     fun playlists(context: Context): Set<String> = prefs(context).getStringSet(KEY_PLAYLISTS, emptySet()).orEmpty()
 
@@ -111,12 +131,45 @@ object Ps5Stick {
 
     fun setFormat(context: Context, value: String) = prefs(context).edit().putString(KEY_FORMAT, value).apply()
 
+    /** Imported FLAC files instead of the downloads where there is one (default on). */
+    fun lossless(context: Context): Boolean = prefs(context).getBoolean(KEY_LOSSLESS, true)
+
+    fun setLossless(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_LOSSLESS, value).apply()
+
+    /** Least played songs compressed when the stick is too small for all lossless files (default on). */
+    fun compressIfFull(context: Context): Boolean = prefs(context).getBoolean(KEY_COMPRESS, true)
+
+    fun setCompressIfFull(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_COMPRESS, value).apply()
+
+    /** Extension of an imported file on the stick; null = a format the PS5 does not read from USB (WAV, OGG …). */
+    internal fun directExtension(mimeType: String): String? {
+        val type = mimeType.lowercase(java.util.Locale.ROOT).substringBefore(';').trim().substringAfterLast('/')
+        return when (type) {
+            "flac", "x-flac" -> "flac"
+            "mpeg", "mp3", "x-mp3" -> "mp3"
+            "mp4", "m4a", "x-m4a", "mp4a-latm", "alac" -> "m4a"
+            else -> null
+        }
+    }
+
     /** Extra folders with one song in several cover variants (until the PS5 test says which works). */
     fun coverTest(context: Context): Boolean = prefs(context).getBoolean(KEY_COVER_TEST, false)
 
     fun setCoverTest(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_COVER_TEST, value).apply()
 
-    fun stickName(context: Context): String? = tree(context)?.let { DocumentFile.fromTreeUri(context, it)?.name }
+    /** Name of the chosen stick, null only if none is chosen. Unplugged it has no name, so the last one is kept. */
+    fun stickName(context: Context): String? {
+        val tree = tree(context) ?: return null
+        val name = DocumentFile.fromTreeUri(context, tree)?.name
+        if (name != null) {
+            prefs(context).edit().putString(KEY_NAME, name).apply()
+            return name
+        }
+        return prefs(context).getString(KEY_NAME, null) ?: volume(context) ?: MUSIC
+    }
+
+    /** The chosen folder can be read now (stick plugged in, or a folder on the phone). */
+    fun isReachable(context: Context): Boolean = tree(context)?.let { DocumentFile.fromTreeUri(context, it)?.exists() } == true
 
     private fun music(context: Context, create: Boolean): DocumentFile? {
         val root = tree(context)?.let { DocumentFile.fromTreeUri(context, it) } ?: return null
@@ -178,11 +231,34 @@ object Ps5Stick {
         return at
     }
 
-    /** Free space of the stick: its volume from the tree's document id ("1234-ABCD:…"). */
-    fun freeBytes(context: Context): Long? {
+    /** Volume id of the stick from the tree's document id ("1234-ABCD:…"); null for the phone's own storage. */
+    private fun volume(context: Context): String? {
         val tree = tree(context) ?: return null
-        val volume = runCatching { DocumentsContract.getTreeDocumentId(tree).substringBefore(':') }.getOrNull() ?: return null
-        if (volume.isBlank() || volume == "primary") return null
+        val volume = runCatching { DocumentsContract.getTreeDocumentId(tree).substringBefore(':') }.getOrNull()
+        return volume?.takeUnless { it.isBlank() || it == "primary" }
+    }
+
+    fun isPluggedIn(context: Context): Boolean {
+        val volume = volume(context) ?: return false
+        return context.getSystemService(StorageManager::class.java).storageVolumes.any { it.uuid.equals(volume, ignoreCase = true) && it.state == Environment.MEDIA_MOUNTED }
+    }
+
+    /**
+     * Android's page of this stick with its "Eject" button: only system apps may eject a volume
+     * themselves (MOUNT_UNMOUNT_FILESYSTEMS). Falls back to the storage settings.
+     */
+    fun ejectIntent(context: Context): Intent {
+        val page =
+            volume(context)?.let {
+                Intent("android.provider.action.DOCUMENT_ROOT_SETTINGS")
+                    .setDataAndType(DocumentsContract.buildRootUri("com.android.externalstorage.documents", it), DocumentsContract.Root.MIME_TYPE_ITEM)
+            }?.takeIf { it.resolveActivity(context.packageManager) != null }
+        return (page ?: Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** Free space of the stick. */
+    fun freeBytes(context: Context): Long? {
+        val volume = volume(context) ?: return null
         return runCatching { StatFs("/storage/$volume").availableBytes }.getOrNull()
     }
 
@@ -203,18 +279,101 @@ object Ps5Stick {
         }.getOrNull() ?: ResonaManifest()
     }
 
-    /** What a sync would do (shown before; dropped playlist folders are asked about). */
-    suspend fun preview(context: Context): Preview? {
+    /**
+     * The file that is copied unchanged instead of the download of [song]: the matching imported FLAC
+     * (other lossless formats are not on Sony's list for USB music, so those songs keep the download),
+     * or the imported file itself if the playlist contains one.
+     */
+    private suspend fun directFile(context: Context, database: MusicDatabase, losslessFiles: LosslessFiles, song: Song, lossless: Boolean): DirectFile? {
+        val own = song.id.isLocalMediaId()
+        val file = if (own) song else losslessFiles.takeIf { lossless }?.find(song.id)?.let { database.getSongById(it) }
+        val format = file?.format ?: return null
+        val extension = directExtension(format.mimeType)?.takeIf { own || it == "flac" } ?: return null
+        if (!losslessFiles.isReadable(file.id)) return null
+        val uri = Uri.parse(file.id)
+        val bytes = DocumentFile.fromSingleUri(context, uri)?.length()?.takeIf { it > 0 } ?: format.contentLength
+        return DirectFile(uri, extension, bytes)
+    }
+
+    /** Sizes of our files on the stick by path; older manifests don't have them. */
+    private fun withSizes(context: Context, old: ResonaManifest): ResonaManifest {
+        if (old.songs.values.none { it.size <= 0 }) return old
+        val dirs = StickDirs(music(context, create = false) ?: return old)
+        return old.copy(songs = old.songs.mapValues { (_, song) -> if (song.size > 0) song else song.copy(size = dirs.find(song.path)?.length() ?: 0) })
+    }
+
+    /** Replaces lossless files in [direct] by compressed ones until everything fits; returns how many. */
+    private suspend fun compressToFit(
+        context: Context,
+        deps: StickEntryPoint,
+        playlists: List<WantedPlaylist>,
+        known: Map<String, Song>,
+        direct: MutableMap<String, DirectFile>,
+        capacity: Long,
+    ): Int {
+        val files = deps.downloadFiles()
+        val format = format(context)
+        val bytesPerSecond = if (format == "mp3") MP3_BYTES_PER_SECOND else AAC_BYTES_PER_SECOND
+        val copies = playlists.flatMap { it.songIds.distinct() }.groupingBy { it }.eachCount().filterKeys { it in known }
+        val downloads = copies.keys.associateWith { id -> files.uriFor(id)?.let { DocumentFile.fromSingleUri(context, it)?.length() }?.takeIf { it > 0 } }
+        fun compressedBytes(id: String): Long =
+            downloads[id]?.takeIf { format != "mp3" }
+                ?: known.getValue(id).song.duration.takeIf { it > 0 }?.let { it * bytesPerSecond + TAG_BYTES }
+                ?: AVERAGE_SONG_BYTES
+        val plays = deps.database().playsPerSong().associate { it.songId to it.plays }
+        val (choice, fixed) = copies.keys.partition { direct[it]?.extension == "flac" }
+        val compressed =
+            StickSpace.compressed(
+                songs = choice.map { StickSpace.Song(it, copies.getValue(it), direct.getValue(it).bytes, compressedBytes(it), plays[it] ?: 0) },
+                otherBytes = fixed.sumOf { StickSpace.onStick(direct[it]?.bytes ?: compressedBytes(it)) * copies.getValue(it) },
+                capacity = capacity,
+            )
+        for (id in compressed) {
+            // The download if there is one, otherwise converted from the lossless file.
+            if (downloads[id] != null) direct -= id else direct[id] = direct.getValue(id).copy(extension = format, bytes = compressedBytes(id), convert = true)
+        }
+        return compressed.size
+    }
+
+    /**
+     * What a sync would do (shown before; dropped playlist folders are asked about).
+     * [dropFolders]: deselected playlists make room.
+     */
+    suspend fun preview(context: Context, dropFolders: Boolean = true): Preview? = withContext(Dispatchers.IO) { plan(context, dropFolders) }
+
+    private suspend fun plan(context: Context, dropFolders: Boolean): Preview? {
         val deps = EntryPointAccessors.fromApplication(context.applicationContext, StickEntryPoint::class.java)
         if (music(context, create = false) == null && tree(context) == null) return null
         val database = deps.database()
         val files = deps.downloadFiles()
         val playlists = wanted(context, database)
         val infos = HashMap<String, SongInfo>()
+        val direct = HashMap<String, DirectFile>()
+        val lossless = lossless(context)
+        val losslessFiles = deps.losslessFiles()
+        if (lossless) losslessFiles.awaitFiles()
+        val known = LinkedHashMap<String, Song>()
         playlists.flatMap { it.songIds }.distinct().forEach { id ->
-            database.getSongById(id)?.let { infos[id] = SongInfo(id, it.song.title, it.artists.joinToString(", ") { a -> a.name }) }
+            val song = database.getSongById(id) ?: return@forEach
+            val file = directFile(context, database, losslessFiles, song, lossless)
+            // An imported file the PS5 can't read has no download either: left out.
+            if (file == null && id.isLocalMediaId()) return@forEach
+            if (file != null) direct[id] = file
+            known[id] = song
         }
-        val old = oldManifest(context)
+        val old = withSizes(context, oldManifest(context))
+        val free = freeBytes(context)
+        val keptFolders = if (dropFolders) emptySet() else old.folders.filterKeys { id -> playlists.none { it.id == id } }.values.toSet()
+        val compressed =
+            if (lossless && compressIfFull(context) && free != null) {
+                val own = old.songs.values.filter { it.path.substringBefore('/') !in keptFolders }.sumOf { it.size }
+                compressToFit(context, deps, playlists, known, direct, free + own)
+            } else {
+                0
+            }
+        for ((id, song) in known) {
+            infos[id] = SongInfo(id, song.song.title, song.artists.joinToString(", ") { a -> a.name }, direct[id]?.extension)
+        }
         val (planned, manifest) = ResonaFilePlan.plan(old, playlists, emptyList(), { infos[it] }, copiesPerPlaylist = true, flat = flat(context), extension = format(context))
         // Files in an older format (MediaMuxer's, which the PS5 refused) are copied again in place.
         val touched = planned.filterIsInstance<FileStep.Add>().map { it.path }.toSet() + planned.filterIsInstance<FileStep.Move>().map { it.to }.toSet()
@@ -222,12 +381,25 @@ object Ps5Stick {
             .map { (key, song) -> FileStep.Add(key.substringAfter('/'), song.path) }
         val steps = planned + rewrite
         val adds = steps.filterIsInstance<FileStep.Add>()
-        val missing = adds.map { it.songId }.distinct().filter { files.uriFor(it) == null }
-        val bytes = adds.sumOf { add -> files.uriFor(add.songId)?.let { DocumentFile.fromSingleUri(context, it)?.length() } ?: AVERAGE_SONG_BYTES }
-        return Preview(steps, manifest, missing, bytes, freeBytes(context), steps.filterIsInstance<FileStep.DeleteFolder>().map { it.folder })
+        val missing = adds.map { it.songId }.distinct().filter { it !in direct && files.uriFor(it) == null }
+        val bytes = adds.sumOf { add -> direct[add.songId]?.bytes ?: files.uriFor(add.songId)?.let { DocumentFile.fromSingleUri(context, it)?.length() } ?: AVERAGE_SONG_BYTES }
+        // Files that go first make room (switching a full stick back to the small files).
+        val removed = steps.filterIsInstance<FileStep.Delete>().map { it.path }.toSet() + rewrite.map { it.path }
+        val renamed = steps.filterIsInstance<FileStep.RenameFolder>().associate { it.from to it.to }
+        val droppedFolders = steps.filterIsInstance<FileStep.DeleteFolder>().map { it.folder }
+        val freed =
+            old.songs.values.filter { song ->
+                val folder = song.path.substringBefore('/')
+                val path = renamed[folder]?.let { "$it/${song.path.substringAfter('/')}" } ?: song.path
+                path in removed || (dropFolders && '/' in song.path && folder in droppedFolders)
+            }.sumOf { it.size }
+        return Preview(steps, manifest, missing, bytes, free?.plus(freed), droppedFolders, direct, compressed)
     }
 
     private const val AVERAGE_SONG_BYTES = 8L * 1024 * 1024
+    private const val AAC_BYTES_PER_SECOND = 33_000L
+    private const val MP3_BYTES_PER_SECOND = 40_500L
+    private const val TAG_BYTES = 300_000L
 
     /** The sync itself (worker). Missing songs are downloaded and converted first. */
     suspend fun run(context: Context, allowDrop: Boolean, onProgress: (Progress) -> Unit = {}): Phase {
@@ -235,7 +407,7 @@ object Ps5Stick {
         val files = deps.downloadFiles()
         // The source files first in the current format (old ones are written again).
         runCatching { files.upgradeNow() }
-        var preview = preview(context) ?: return Phase.FAILED
+        var preview = preview(context, allowDrop) ?: return Phase.FAILED
         if (preview.missing.isNotEmpty()) {
             val all = deps.downloadUtil().downloads.value
             val titles = preview.missing.associateWith { id -> deps.database().getSongById(id)?.song?.title.orEmpty() }
@@ -253,7 +425,7 @@ object Ps5Stick {
                 if (failed >= left) break
                 delay(3_000)
             }
-            preview = preview(context) ?: return Phase.FAILED
+            preview = preview(context, allowDrop) ?: return Phase.FAILED
         }
         val free = preview.freeBytes
         if (free != null && preview.bytesNeeded > free) {
@@ -275,7 +447,7 @@ object Ps5Stick {
         val adds = preview.steps.count { it is FileStep.Add }
         var done = 0
         var bytes = 0L
-        val written = HashSet<String>()
+        val written = HashMap<String, Long>()
         val dirs = StickDirs(music)
         val oldSongs = oldManifest(context).songs.values
         val startedAt = System.currentTimeMillis()
@@ -292,12 +464,14 @@ object Ps5Stick {
                         is FileStep.Delete -> dirs.delete(step.path)
                         is FileStep.Move -> move(context, dirs, step.from, step.to)
                         is FileStep.Add -> {
-                            val source = files.uriFor(step.songId)
+                            val direct = preview.direct[step.songId]
+                            val source = direct?.uri ?: files.uriFor(step.songId)
                             if (source != null) {
                                 val began = System.currentTimeMillis()
-                                val n = if (step.path.endsWith(".mp3")) copyAsMp3(context, dirs, source, step.path, files.tagsFor(step.songId)) else copy(context, dirs, source, step.path)
+                                val convert = direct?.convert ?: step.path.endsWith(".mp3")
+                                val n = if (convert) copyConverted(context, dirs, source, step.path, files.tagsFor(step.songId)) else copy(context, dirs, source, step.path)
                                 bytes += n
-                                written += step.path
+                                if (n > 0) written[step.path] = n
                                 val ms = System.currentTimeMillis() - began
                                 Log.i(TAG, "stick write %s: %.1f MB in %.1f s (%.1f MB/s)".format(java.util.Locale.ROOT, step.songId, n / 1048576.0, ms / 1000.0, n / 1048576.0 / maxOf(ms / 1000.0, 0.001)))
                             }
@@ -316,15 +490,15 @@ object Ps5Stick {
         }
         saveManifest(context, music, preview.manifest, written, preview.steps)
         runCatching { coverTestFolders(context, music, files) }.onFailure { Log.w(TAG, "cover test: ${it.javaClass.simpleName}") }
-        _progress.value = Progress(done, adds, bytes, preview.bytesNeeded, Phase.DONE)
+        _progress.value = Progress(done, adds, bytes, preview.bytesNeeded, Phase.DONE, compressed = preview.compressed)
         return Phase.DONE
     }
 
     /** Only songs really on the stick go into its manifest (a cancelled run resumes). */
-    private fun saveManifest(context: Context, music: DocumentFile, planned: ResonaManifest, written: Set<String>, steps: List<FileStep>) {
+    private fun saveManifest(context: Context, music: DocumentFile, planned: ResonaManifest, written: Map<String, Long>, steps: List<FileStep>) {
         val adds = steps.filterIsInstance<FileStep.Add>().map { it.path }.toSet()
         val songs = planned.songs.filterValues { it.path !in adds || it.path in written }
-            .mapValues { (_, song) -> if (song.path in written) song.copy(format = ResonaFileFormat.CURRENT) else song }
+            .mapValues { (_, song) -> written[song.path]?.let { song.copy(size = it, format = ResonaFileFormat.CURRENT) } ?: song }
         val text = planned.copy(songs = songs).encode()
         val existing = music.findFile(MANIFEST)
         // A sync without changes writes nothing on the stick, not even the manifest.
@@ -334,21 +508,22 @@ object Ps5Stick {
         }
         val file = existing ?: music.createFile("application/json", MANIFEST) ?: return
         runCatching {
-            context.contentResolver.openOutputStream(file.uri, "wt")?.use { it.write(text.toByteArray()) }
+            writeSynced(context, file.uri) { it.write(text.toByteArray()); 0L }
         }
     }
 
-    private suspend fun copyAsMp3(context: Context, dirs: StickDirs, source: Uri, path: String, tags: Mp4Tags.Tags): Long {
+    /** As MP3 or M4A, depending on the name in [path]. */
+    private suspend fun copyConverted(context: Context, dirs: StickDirs, source: Uri, path: String, tags: Mp4Tags.Tags): Long {
         val work = java.io.File(context.cacheDir, "resona-stick").apply { mkdirs() }
-        val m4a = java.io.File(work, "source.m4a")
-        val mp3 = java.io.File(work, "song.mp3")
+        val original = java.io.File(work, "source")
+        val converted = java.io.File(work, "song")
         try {
-            context.contentResolver.openInputStream(source)?.use { input -> m4a.outputStream().use { input.copyTo(it, COPY_BUFFER) } } ?: return 0
-            StickFormats.mp3(m4a, mp3, tags)
-            return copyFile(context, dirs, mp3, path, "audio/mpeg")
+            context.contentResolver.openInputStream(source)?.use { input -> original.outputStream().use { input.copyTo(it, COPY_BUFFER) } } ?: return 0
+            if (path.endsWith(".mp3")) StickFormats.mp3(original, converted, tags) else ResonaAudioConverter.toM4a(original, converted, tags)
+            return copyFile(context, dirs, converted, path, mimeOf(path))
         } finally {
-            m4a.delete()
-            mp3.delete()
+            original.delete()
+            converted.delete()
         }
     }
 
@@ -363,8 +538,18 @@ object Ps5Stick {
         val target = folder.createFile(mime, name) ?: return 0
         if (target.name != name) target.renameTo(name)
         dirs.remember(path, target)
-        return context.contentResolver.openOutputStream(target.uri)?.use { out -> java.io.BufferedOutputStream(out, COPY_BUFFER).use(write) } ?: 0
+        return writeSynced(context, target.uri, write)
     }
+
+    /** Really on the stick when this returns, not only in the phone's cache: "done" means it can be unplugged. */
+    private fun writeSynced(context: Context, uri: Uri, write: (java.io.OutputStream) -> Long): Long =
+        context.contentResolver.openFileDescriptor(uri, "wt")?.use { file ->
+            val out = java.io.BufferedOutputStream(java.io.FileOutputStream(file.fileDescriptor), COPY_BUFFER)
+            val bytes = write(out)
+            out.flush()
+            runCatching { file.fileDescriptor.sync() }
+            bytes
+        } ?: 0
 
     private const val COPY_BUFFER = 1024 * 1024
 
@@ -425,8 +610,15 @@ object Ps5Stick {
     }
 
     private fun copy(context: Context, dirs: StickDirs, source: Uri, path: String): Long =
-        writeTo(context, dirs, path, "audio/mp4") { out ->
+        writeTo(context, dirs, path, mimeOf(path)) { out ->
             context.contentResolver.openInputStream(source)?.use { it.copyTo(out, COPY_BUFFER) } ?: 0L
+        }
+
+    private fun mimeOf(path: String): String =
+        when (path.substringAfterLast('.').lowercase(java.util.Locale.ROOT)) {
+            "flac" -> "audio/flac"
+            "mp3" -> "audio/mpeg"
+            else -> "audio/mp4"
         }
 
     private fun move(context: Context, dirs: StickDirs, from: String, to: String) {
@@ -485,6 +677,8 @@ object Ps5Stick {
 
     fun dismissAsk(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFY_ASK)
 
+    fun dismissResult(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFY_RESULT)
+
     /** Mounted volume ("file:///storage/1234-ABCD") is the stick we know. */
     fun isOurStick(context: Context, mounted: Uri?): Boolean {
         val tree = tree(context) ?: return false
@@ -501,6 +695,8 @@ interface StickEntryPoint {
     fun downloadUtil(): DownloadUtil
 
     fun downloadFiles(): ResonaDownloadFiles
+
+    fun losslessFiles(): LosslessFiles
 }
 
 class StickSyncWorker(
@@ -558,8 +754,19 @@ class StickSyncWorker(
                 .setContentText(applicationContext.getString(text))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(applicationContext.getString(text)))
                 .setAutoCancel(true)
+                .apply {
+                    if (phase == Ps5Stick.Phase.DONE) {
+                        val eject =
+                            PendingIntent.getActivity(
+                                applicationContext, 2, Ps5Stick.ejectIntent(applicationContext),
+                                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                            )
+                        setContentIntent(eject)
+                        addAction(0, applicationContext.getString(R.string.resona_stick_eject), eject)
+                    }
+                }
                 .build()
-        runCatching { NotificationManagerCompat.from(applicationContext).notify(Ps5Stick.NOTIFY_PROGRESS + 1, notification) }
+        runCatching { NotificationManagerCompat.from(applicationContext).notify(Ps5Stick.NOTIFY_RESULT, notification) }
     }
 }
 
@@ -568,6 +775,11 @@ class StickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_MEDIA_MOUNTED -> if (Ps5Stick.isOurStick(context, intent.data)) Ps5Stick.askToSync(context)
+            Intent.ACTION_MEDIA_UNMOUNTED ->
+                if (Ps5Stick.isOurStick(context, intent.data)) {
+                    Ps5Stick.dismissAsk(context)
+                    Ps5Stick.dismissResult(context)
+                }
             Ps5Stick.ACTION_SYNC -> Ps5Stick.enqueue(context)
         }
     }

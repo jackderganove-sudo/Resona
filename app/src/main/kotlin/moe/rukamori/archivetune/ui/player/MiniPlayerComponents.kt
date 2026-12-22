@@ -413,6 +413,7 @@ private fun MiniPlayerArtwork(
                                 imageUrl = thumbnailSwapState.displayUrl,
                             ),
                 )
+                moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = mediaMetadata.id, imageUrl = thumbnailSwapState.displayUrl)
             } else {
                 Image(
                     painter = painterResource(R.drawable.about_splash),

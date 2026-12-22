@@ -32,4 +32,8 @@ class UpdateUpdateSettingsUseCase
         suspend fun setNotificationsEnabled(enabled: Boolean) {
             repository.setNotificationsEnabled(enabled)
         }
+
+        suspend fun setTestVersionsEnabled(enabled: Boolean) {
+            repository.setTestVersionsEnabled(enabled)
+        }
     }

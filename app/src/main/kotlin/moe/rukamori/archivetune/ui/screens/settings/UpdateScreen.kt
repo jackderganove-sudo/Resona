@@ -65,6 +65,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import moe.rukamori.archivetune.resona.AlertDialog
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -189,6 +191,8 @@ fun UpdateScreen(
         }
     val automaticUpdateChecksEnabled = updateSettingsModel?.automaticChecksEnabled ?: true
     val enableUpdateNotification = updateSettingsModel?.notificationsEnabled ?: false
+    val testVersionsEnabled = updateSettingsModel?.testVersionsEnabled ?: false
+    var showTestVersionWarning by rememberSaveable { mutableStateOf(false) }
     val updateSettingsControlsEnabled = updateSettingsState is UpdateSettingsScreenState.Success
     val updateSettingsErrorRes = (updateSettingsState as? UpdateSettingsScreenState.Error)?.messageRes
     val onUpdateSettingsAction = remember(viewModel) { viewModel::onAction }
@@ -290,6 +294,31 @@ fun UpdateScreen(
             onUpdateSettingsAction(UpdateSettingsAction.SetNotificationsEnabled(enabled))
         }
     }
+    // Resona: switching test versions on needs a confirmed warning; off is immediate.
+    val onTestVersionsChange: (Boolean) -> Unit = { enabled ->
+        if (enabled) showTestVersionWarning = true
+        else onUpdateSettingsAction(UpdateSettingsAction.SetTestVersionsEnabled(false))
+    }
+    if (showTestVersionWarning) {
+        AlertDialog(
+            onDismissRequest = { showTestVersionWarning = false },
+            icon = { Icon(painterResource(R.drawable.experiment), contentDescription = null) },
+            title = { Text(stringResource(R.string.resona_test_versions_warning_title)) },
+            text = { Text(stringResource(R.string.resona_test_versions_warning_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showTestVersionWarning = false
+                        onUpdateSettingsAction(UpdateSettingsAction.SetTestVersionsEnabled(true))
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.resona_test_versions_warning_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTestVersionWarning = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     val onAutomaticUpdateChecksChange: (Boolean) -> Unit = { enabled ->
         onUpdateSettingsAction(UpdateSettingsAction.SetAutomaticChecksEnabled(enabled))
     }
@@ -382,6 +411,8 @@ fun UpdateScreen(
                                 controlsEnabled = updateSettingsControlsEnabled,
                                 onAutomaticUpdateChecksChange = onAutomaticUpdateChecksChange,
                                 onUpdateNotificationChange = onUpdateNotificationChange,
+                                testVersionsEnabled = testVersionsEnabled,
+                                onTestVersionsChange = onTestVersionsChange,
                             )
                             EarlyAccessCard(onJoin = onJoinEarlyAccess)
                         }
@@ -405,6 +436,8 @@ fun UpdateScreen(
                         controlsEnabled = updateSettingsControlsEnabled,
                         onAutomaticUpdateChecksChange = onAutomaticUpdateChecksChange,
                         onUpdateNotificationChange = onUpdateNotificationChange,
+                        testVersionsEnabled = testVersionsEnabled,
+                        onTestVersionsChange = onTestVersionsChange,
                         modifier = contentModifier.entranceReveal(rememberEntranceProgress(order = 1)),
                     )
                 }
@@ -903,6 +936,8 @@ private fun UpdatePreferencesSection(
     controlsEnabled: Boolean,
     onAutomaticUpdateChecksChange: (Boolean) -> Unit,
     onUpdateNotificationChange: (Boolean) -> Unit,
+    testVersionsEnabled: Boolean,
+    onTestVersionsChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -913,7 +948,7 @@ private fun UpdatePreferencesSection(
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             PreferenceToggleItem(
                 index = 0,
-                count = 2,
+                count = 3,
                 checked = automaticUpdateChecksEnabled,
                 enabled = controlsEnabled,
                 iconRes = R.drawable.sync,
@@ -923,13 +958,23 @@ private fun UpdatePreferencesSection(
             )
             PreferenceToggleItem(
                 index = 1,
-                count = 2,
+                count = 3,
                 checked = enableUpdateNotification,
                 enabled = controlsEnabled,
                 iconRes = R.drawable.new_release,
                 title = stringResource(R.string.enable_update_notification),
                 description = stringResource(R.string.enable_update_notification_channel_desc),
                 onCheckedChange = onUpdateNotificationChange,
+            )
+            PreferenceToggleItem(
+                index = 2,
+                count = 3,
+                checked = testVersionsEnabled,
+                enabled = controlsEnabled,
+                iconRes = R.drawable.experiment,
+                title = stringResource(R.string.resona_test_versions),
+                description = stringResource(R.string.resona_test_versions_desc),
+                onCheckedChange = onTestVersionsChange,
             )
         }
     }

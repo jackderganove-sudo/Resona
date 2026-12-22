@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import moe.rukamori.archivetune.resona.ResonaCoverWash
 import android.os.Build
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,9 @@ fun FloatingBarGlassBackground(
     // Liquid style is chosen on Android 13+ and the recorded backdrop reaches this bar.
     val liquidBackdrop = LocalResonaBackdrop.current
     if (liquidBackdrop != null && resonaLiquidActive) {
-        Box(modifier = modifier.resonaLiquidSurface(liquidBackdrop, shape, resonaLiquidTint()))
+        Box(modifier = modifier.resonaLiquidSurface(liquidBackdrop, shape, resonaLiquidTint())) {
+            ResonaCoverWash(shape)
+        }
         return
     }
     // Resona: one glass for every floating bar (same values as the iPad).
