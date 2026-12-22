@@ -237,6 +237,10 @@ actor LyricsService {
     private var providerNames: [String: String] = [:]
     private var customs: [String: (lines: [LyricLine], providerName: String)] = [:]
     private var inFlight: [String: Task<FetchResult, Error>] = [:]
+    /// When the lyrics of an imported file stood in for missing online ones.
+    private var embeddedSince: [String: Date] = [:]
+    /// After this the internet is asked again (it may just have been offline).
+    private static let embeddedLifetime: TimeInterval = 10 * 60
 
     private init() {}
 
@@ -292,6 +296,10 @@ actor LyricsService {
             saveCustom(videoId: videoId, rawText: own, providerName: Self.ownVersionProvider)
             if let custom = customEntry(for: videoId) { return custom.lines }
         }
+        if let since = embeddedSince[videoId], Date().timeIntervalSince(since) > Self.embeddedLifetime {
+            embeddedSince[videoId] = nil
+            cache[videoId] = nil
+        }
         if let cached = cache[videoId] {
             await updateAvailability(videoId: videoId, available: !cached.isEmpty, providerName: providerNames[videoId])
             return cached
@@ -308,6 +316,7 @@ actor LyricsService {
             return try await flight.value.lines
         }
         guard let query = await resolveQuery(videoId: videoId) else {
+            if let embedded = await embeddedLyrics(videoId: videoId) { return embedded }
             await updateAvailability(videoId: videoId, available: false)
             throw LyricsError.notFound
         }
@@ -322,7 +331,9 @@ actor LyricsService {
             inFlight.removeValue(forKey: videoId)
             // Only cache successful lookups — empty results should be retried later
             // since lyrics can be matched/published after playback starts.
+            if result.lines.isEmpty, let embedded = await embeddedLyrics(videoId: videoId) { return embedded }
             if !result.lines.isEmpty {
+                embeddedSince[videoId] = nil
                 cache[videoId] = result.lines
                 providerNames[videoId] = result.providerName
                 LyricsDiskCache.save(result.lines, provider: result.providerName, tempoInfo: result.tempoInfo, for: videoId)
@@ -333,10 +344,26 @@ actor LyricsService {
         } catch {
             inFlight.removeValue(forKey: videoId)
             if !(error is CancellationError) {
+                if let embedded = await embeddedLyrics(videoId: videoId) { return embedded }
                 await updateAvailability(videoId: videoId, available: false)
             }
             throw error
         }
+    }
+
+    /// Lyrics inside an imported file, used only when no online source has any.
+    /// Kept in memory, not on disk, so that online lyrics can still replace them.
+    private func embeddedLyrics(videoId: String) async -> [LyricLine]? {
+        guard LocalMusicLibrary.isLocal(videoId) else { return nil }
+        let lines = await EmbeddedLyrics.lines(videoId: videoId)
+        guard !lines.isEmpty else { return nil }
+        let provider = EmbeddedLyrics.providerName
+        cache[videoId] = lines
+        providerNames[videoId] = provider
+        embeddedSince[videoId] = Date()
+        await publishTempo(nil, for: videoId)
+        await updateAvailability(videoId: videoId, available: true, providerName: provider)
+        return lines
     }
 
     /// Settings → Storage → clear lyrics cache.
@@ -447,6 +474,7 @@ actor LyricsService {
             return
         }
         cache[videoId] = fetchedLines
+        embeddedSince[videoId] = nil
         await publishTempo(fetchedInfo, for: videoId)
         Self.logTempo(fetchedInfo, videoId: videoId, lines: fetchedLines.count, origin: "refetch")
         let raw = LyricsParsing.serializeLines(fetchedLines)

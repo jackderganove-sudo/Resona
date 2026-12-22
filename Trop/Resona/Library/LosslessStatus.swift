@@ -78,7 +78,7 @@ enum LosslessStatusLoader {
         }.value
     }
 
-    private static func localFile(_ track: LocalTrack) -> LosslessMatching.LocalFile {
+    static func localFile(_ track: LocalTrack) -> LosslessMatching.LocalFile {
         let url = LocalMusicLibrary.folder.appendingPathComponent(track.fileName)
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         return .init(id: track.id, title: track.title, artists: track.artist.isEmpty ? [] : [track.artist],

@@ -29,7 +29,10 @@ actor PlaybackManager {
             return try await resolveAndPlaySource(mediaId: videoId)
         }
         if !videoId.isOtherSourceMediaId { await MainActor.run { SponsorBlockIntegration.shared.warm(for: videoId) } }
-        var local = await DownloadManager.shared.localURL(for: videoId)
+        // The imported lossless file of the song wins over download and stream.
+        let lossless = await LosslessPlayback.shared.begin(videoId)
+        var local = lossless
+        if local == nil { local = await DownloadManager.shared.localURL(for: videoId) }
         #if DEBUG
         // UI tests in the simulator: YouTube answers CI runner IPs with a bot
         // check, so every song plays a local test tone (metadata, covers and
@@ -41,6 +44,9 @@ actor PlaybackManager {
             let artists = song?.artists ?? []
             let resolvedArtist = await MainActor.run { ArtistNameResolver.shared.cached(videoId) }
             let creditedArtist = song?.artists.map(\.name).joined(separator: ", ") ?? ""
+            // Normalization keeps using the loudness YouTube reports for the song.
+            let loudnessDb = lossless == nil ? nil
+                : (try? await DatabaseService.shared.fetchOne(FormatEntity.self, key: videoId))?.loudnessDb
             await PlayerController.shared.play(
                 url: localPath.absoluteString,
                 title: song?.title,
@@ -48,6 +54,7 @@ actor PlaybackManager {
                 videoId: videoId,
                 duration: song.map { TimeInterval($0.duration) },
                 artists: artists,
+                loudnessDb: loudnessDb,
                 thumbnailUrl: song?.thumbnailUrl
             )
             await MainActor.run {
@@ -196,6 +203,12 @@ actor PlaybackManager {
     /// Returns false when the same song failed late without an HTTP error
     /// less than 30 s ago (caller stops instead of looping).
     func playerFailed(videoId: String, httpStatus: Int?, detail: String) async -> Bool {
+        // A broken imported file: play the stream instead.
+        if await LosslessPlayback.shared.markFailed(videoId) {
+            await PlaybackErrorLog.shared.record(PlaybackLogEntry(
+                time: Date(), videoId: videoId, client: "lossless file", stage: .player, httpStatus: nil, message: detail))
+            return true
+        }
         let current = streamClient[videoId]
         let client = current?.client ?? "unknown"
         let early = current.map { Date().timeIntervalSince($0.started) <= 15 } ?? true

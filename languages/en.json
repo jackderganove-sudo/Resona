@@ -1224,5 +1224,6 @@
   "Conflict “%@”: deleted on one device, changed on the other – playlist kept": "Conflict “%@”: deleted on one device, changed on the other – playlist kept",
   "Conflict “%@”: changed on both devices – merged, all songs kept": "Conflict “%@”: changed on both devices – merged, all songs kept",
   "Conflict for “%@”: liked and unliked at once – newer change (like) wins": "Conflict for “%@”: liked and unliked at once – newer change (like) wins",
-  "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins": "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins"
+  "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins": "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins",
+  "Audio file": "Audio file"
 }
