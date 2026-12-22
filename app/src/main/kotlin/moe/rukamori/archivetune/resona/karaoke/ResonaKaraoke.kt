@@ -58,6 +58,10 @@ object ResonaKaraoke {
     private const val MAX_SECONDS = 12 * 60
     private const val AHEAD_SECONDS = 60
     private const val NEXT_SONG_CHUNKS = 5
+
+    /** Decoding starts this much before the playhead; a jump further ahead than that starts it anew. */
+    private const val LEAD_IN_SECONDS = 5
+    private const val SKIP_SECONDS = 20
     private const val KEEP_FREE_BYTES = 300_000_000L
 
     private val _status = MutableStateFlow<KaraokeStatus>(KaraokeStatus.Off)
@@ -100,7 +104,14 @@ object ResonaKaraoke {
         playback = state
     }
 
-    private class Song(val id: String, val decoder: SongDecoder, val store: KaraokeStore) {
+    private class Song(val id: String, val decoder: SongDecoder, val store: KaraokeStore, val startUs: Long) {
+        /** The decoder only runs forwards: is [chunk] before its start or too far ahead of it? */
+        fun outOfReach(chunk: Int): Boolean {
+            val start = KaraokeGrid.startFrame(chunk, decoder.rate)
+            val before = startUs > 0 && (start - decoder.rate / 5).coerceAtLeast(0) < decoder.first
+            return before || start > decoder.decoded + SKIP_SECONDS.toLong() * decoder.rate
+        }
+
         /** Chunks past the real end do not exist (the file only announces an approximate length). */
         fun count(): Int = if (decoder.finished) KaraokeGrid.chunkCount(decoder.decoded, decoder.rate) else store.chunks
 
@@ -151,7 +162,12 @@ object ResonaKaraoke {
                 report(KaraokeStatus.BitPerfect)
                 return false
             }
-            val song = open(now.song)
+            var song = open(now.song, now.positionMs)
+            val wanted = song?.let { nextOf(it, now.positionMs * it.store.rate / 1000) } ?: -1
+            if (song != null && wanted >= 0 && song.outOfReach(wanted)) {
+                songs.remove(song.id)?.close()
+                song = open(now.song, now.positionMs)
+            }
             if (song == null) {
                 report(if (now.song.id in unsupported) KaraokeStatus.Unsupported else KaraokeStatus.Preparing)
                 return false
@@ -171,7 +187,7 @@ object ResonaKaraoke {
                 return compute(song, chunk, separator)
             }
             // The next song's beginning, so that karaoke does not pause between songs.
-            val next = open(now.next ?: return false) ?: return false
+            val next = open(now.next ?: return false, 0) ?: return false
             val first = nextOf(next, 0, lead = 0.0)
             return first in 0 until NEXT_SONG_CHUNKS && compute(next, first, separator)
         }
@@ -201,20 +217,21 @@ object ResonaKaraoke {
             return true
         }
 
-        private fun open(wanted: KaraokeSong): Song? {
+        private fun open(wanted: KaraokeSong, positionMs: Long): Song? {
             val id = wanted.id
             songs[id]?.let { return it }
             if (id in unsupported || System.nanoTime() < (retryAt[id] ?: Long.MIN_VALUE)) return null
             val source = PlayerMediaDataSource(factory, wanted.uri, wanted.key)
+            val startUs = (positionMs - LEAD_IN_SECONDS * 1000L).coerceAtLeast(0) * 1000
             var decoder: SongDecoder? = null
             try {
                 val scratch = File(context.cacheDir, "karaoke")
                 val room = context.cacheDir.usableSpace - KEEP_FREE_BYTES
                 if (room < 0) throw SongDecoder.UnsupportedException("storage full")
-                decoder = SongDecoder(source, File(scratch, "pcm"), MAX_SECONDS)
+                decoder = SongDecoder(source, File(scratch, "pcm"), MAX_SECONDS, startUs)
                 if (decoder.capacity * (4 + KaraokeStore.FRAME_BYTES) > room) throw SongDecoder.UnsupportedException("storage full")
                 val store = KaraokeStore(File(scratch, "parts"), decoder.rate, decoder.capacity)
-                return Song(id, decoder, store).also {
+                return Song(id, decoder, store, startUs).also {
                     songs[id] = it
                     KaraokeMix.stores[id] = store
                 }

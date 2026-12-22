@@ -20,6 +20,7 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
@@ -79,11 +80,10 @@ internal class PlayerMediaDataSource(
 }
 
 /**
- * Decodes a song from its beginning into a scratch file. Always from the start and never by
- * seeking: time stamps after a seek are only accurate to a few samples, which would click at
- * the seams. Decoding is far faster than playback, so this costs a second or two.
+ * Decodes a song from [startUs] on into a scratch file, without ever seeking again: time stamps
+ * after a seek are only accurate to a few samples, so two stretches would not join cleanly.
  */
-internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: Int) : SongPcm, Closeable {
+internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: Int, startUs: Long) : SongPcm, Closeable {
     class UnsupportedException(message: String) : Exception(message)
 
     private val extractor = MediaExtractor()
@@ -99,9 +99,12 @@ internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: I
     /** Upper limit until [finished], then the real length. */
     val capacity: Long
 
-    /** Frames decoded so far. */
+    /** The song is decoded from frame [first] up to, not including, [decoded]. */
+    var first = 0L
+        private set
     var decoded = 0L
         private set
+    private var started = false
     var finished = false
         private set
 
@@ -113,6 +116,7 @@ internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: I
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
             } ?: throw UnsupportedException("no audio track")
             extractor.selectTrack(track)
+            if (startUs > 0) extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val format = extractor.getTrackFormat(track)
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
             if (durationUs <= 0 || durationUs > maxSeconds * 1_000_000L) throw UnsupportedException("length $durationUs us")
@@ -128,6 +132,9 @@ internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: I
             // The decoder has the last word on the rate (HE-AAC doubles it), so wait for its format.
             while (!finished && !step { outputRate = it }) Unit
             rate = outputRate
+            // An estimate until the first samples arrive with their exact time.
+            first = startUs * rate / 1_000_000L
+            decoded = first
             capacity = (durationUs / 1_000_000.0 * rate).toLong() + rate
             scratch.parentFile?.mkdirs()
             RandomAccessFile(scratch, "rw").use { access ->
@@ -149,17 +156,17 @@ internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: I
 
     /** One round of the codec; true once the output format is known. */
     private fun step(onRate: (Int) -> Unit): Boolean {
-        if (!inputDone) {
+        // Fill every free buffer, so that the decoder never waits for the next packet.
+        while (!inputDone) {
             val index = codec.dequeueInputBuffer(0)
-            if (index >= 0) {
-                val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
-                if (size < 0) {
-                    codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    inputDone = true
-                } else {
-                    codec.queueInputBuffer(index, 0, size, extractor.sampleTime.coerceAtLeast(0), 0)
-                    extractor.advance()
-                }
+            if (index < 0) break
+            val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
+            if (size < 0) {
+                codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                inputDone = true
+            } else {
+                codec.queueInputBuffer(index, 0, size, extractor.sampleTime.coerceAtLeast(0), 0)
+                extractor.advance()
             }
         }
         val index = codec.dequeueOutputBuffer(info, 2_000)
@@ -180,38 +187,36 @@ internal class SongDecoder(source: MediaDataSource, scratch: File, maxSeconds: I
         return false
     }
 
-    private fun store(buffer: java.nio.ByteBuffer) {
+    private fun store(buffer: ByteBuffer) {
         val target = data ?: return
+        if (!started) {
+            started = true
+            first = (info.presentationTimeUs * rate + 500_000L) / 1_000_000L
+            decoded = first
+        }
         buffer.order(ByteOrder.nativeOrder())
         buffer.position(info.offset)
         buffer.limit(info.offset + info.size)
-        val frames = info.size / (channels * if (float) 4 else 2)
-        repeat(frames) {
-            var left: Short = 0
-            var right: Short = 0
-            for (channel in 0 until channels) {
-                val value = if (float) {
-                    (buffer.getFloat() * 32_768f).toInt().coerceIn(-32_768, 32_767).toShort()
-                } else {
-                    buffer.getShort()
-                }
-                if (channel == 0) left = value
-                right = value
-            }
-            if (decoded < capacity) {
-                val at = (decoded * 4).toInt()
-                target.putShort(at, left)
-                target.putShort(at + 2, right)
-                decoded++
-            }
+        val samples = if (float) {
+            FloatArray(info.size / 4).also { buffer.asFloatBuffer().get(it) }
+                .let { source -> ShortArray(source.size) { (source[it] * 32_768f).toInt().coerceIn(-32_768, 32_767).toShort() } }
+        } else {
+            ShortArray(info.size / 2).also { buffer.asShortBuffer().get(it) }
         }
+        val stereo = if (channels == 2) samples else ShortArray(samples.size * 2) { samples[it / 2] }
+        val frames = minOf(stereo.size / 2L, capacity - decoded).toInt()
+        if (frames <= 0) return
+        val view = target.duplicate().order(ByteOrder.nativeOrder())
+        view.position((decoded * 4).toInt())
+        view.asShortBuffer().put(stereo, 0, frames * 2)
+        decoded += frames
     }
 
     override fun read(start: Long, left: FloatArray, right: FloatArray) {
         val source = data ?: return
         left.fill(0f)
         right.fill(0f)
-        val from = start.coerceIn(0, decoded)
+        val from = start.coerceIn(first, decoded)
         val to = (start + left.size).coerceIn(from, decoded)
         val samples = ShortArray(((to - from) * 2).toInt())
         val view = source.duplicate().order(ByteOrder.nativeOrder())
