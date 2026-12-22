@@ -8,7 +8,7 @@ package moe.rukamori.archivetune.resona.karaoke
 import java.io.File
 
 /**
- * Keeps the separation off the slowest cores, where one lagging thread holds up the other. It may
+ * Keeps the separation off the slowest cores, where it might not keep up with the song. It may
  * use all others: on the two fastest alone it competed with the renderer of the lyrics screen.
  */
 internal object KaraokeCpu {

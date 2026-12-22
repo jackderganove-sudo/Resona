@@ -55,7 +55,8 @@ internal data class KaraokePlayback(
 object ResonaKaraoke {
     private const val TAG = "ResonaKaraoke"
     private const val MAX_SECONDS = 12 * 60
-    private const val THREADS = 2
+    /** One thread took 0.5 s per piece on a Pixel 11 Pro, two or three 0.7 to 1.8 s (they wait for each other). */
+    private const val THREADS = 1
     private const val AHEAD_SECONDS = 60
     private const val NEXT_SONG_CHUNKS = 5
     private const val KEEP_FREE_BYTES = 300_000_000L
