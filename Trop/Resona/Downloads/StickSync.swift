@@ -206,6 +206,7 @@ enum StickPlan {
 final class StickSync {
     static let shared = StickSync()
     private let bookmarkKey = "resona.ps5Stick.bookmark"
+    private let nameKey = "resona.ps5Stick.name"
     private let playlistsKey = "resona.ps5Stick.playlists"
     private let bestQualityKey = "resona.ps5Stick.bestQuality"
     private let compressKey = "resona.ps5Stick.compressIfFull"
@@ -250,7 +251,15 @@ final class StickSync {
         defer { url.stopAccessingSecurityScopedResource() }
         if let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
             UserDefaults.standard.set(data, forKey: bookmarkKey)
+            UserDefaults.standard.set(url.lastPathComponent, forKey: nameKey)
         }
+    }
+
+    /// Name of the chosen stick, also while it is unplugged; nil only if none is chosen.
+    var stickName: String? {
+        if let name = stickURL?.lastPathComponent { return name }
+        guard UserDefaults.standard.data(forKey: bookmarkKey) != nil else { return nil }
+        return UserDefaults.standard.string(forKey: nameKey) ?? "USB"
     }
 
     var stickURL: URL? {

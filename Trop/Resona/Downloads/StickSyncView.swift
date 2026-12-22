@@ -16,7 +16,7 @@ struct StickSyncView: View {
     @State private var selected = StickSync.shared.selectedPlaylists
     @State private var bestQuality = StickSync.shared.bestQuality
     @State private var compressIfFull = StickSync.shared.compressIfFull
-    @State private var stickName = StickSync.shared.stickURL?.lastPathComponent
+    @State private var stickName = StickSync.shared.stickName
     @State private var picking = false
     @State private var running = false
     @State private var progress = (0, 0)
@@ -110,7 +110,7 @@ struct StickSyncView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { picked in
             if case .success(let url) = picked {
                 StickSync.shared.remember(stick: url)
-                stickName = StickSync.shared.stickURL?.lastPathComponent
+                stickName = StickSync.shared.stickName
             }
         }
         .confirmationDialog("Remove playlists from the stick?", isPresented: $confirmDrop, titleVisibility: .visible) {
@@ -141,7 +141,8 @@ struct StickSyncView: View {
                 }
                 result! += " " + String(localized: "Everything is written, you can unplug the stick.")
             } catch {
-                result = error.localizedDescription
+                let pluggedIn = StickSync.shared.stickURL != nil
+                result = pluggedIn ? error.localizedDescription : String(localized: "The stick is not plugged in.")
             }
             running = false
         }

@@ -1080,6 +1080,7 @@
 "The song is transcribed on this device (WhisperKit) and the words are matched to the lyrics. Result: word-synced lyrics for this song, stored locally." = "Der Song wird auf diesem Gerät transkribiert (WhisperKit) und die Wörter werden dem Songtext zugeordnet. Ergebnis: wort-synchroner Songtext für diesen Song, lokal gespeichert.";
 "The song is transcribed on this device (WhisperKit). Synced lyrics are kept and only their tempo and offset are fitted to this recording; if that doesn't fit, they are synced word by word." = "Der Song wird auf diesem Gerät transkribiert (WhisperKit). Synchronisierte Songtexte bleiben erhalten, nur Tempo und Versatz werden an diese Aufnahme angepasst; passt das nicht, wird Wort für Wort synchronisiert.";
 "The songs stay in the playlist and stream again when online." = "Die Songs bleiben in der Playlist und werden online wieder gestreamt.";
+"The stick is not plugged in." = "Der Stick ist nicht angeschlossen.";
 "The stream could not be loaded. Try again or play another version." = "Der Stream konnte nicht geladen werden. Versuch es erneut oder spiel eine andere Version.";
 "The whole app takes its colors from the current album cover." = "Die ganze App übernimmt ihre Farben vom aktuellen Album-Cover.";
 "Theme" = "Design";

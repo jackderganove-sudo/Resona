@@ -1232,5 +1232,6 @@
   "Compress if space runs out": "Compress if space runs out",
   "If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.": "If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.",
   "%lld less played songs were compressed to make everything fit.": "%lld less played songs were compressed to make everything fit.",
-  "Everything is written, you can unplug the stick.": "Everything is written, you can unplug the stick."
+  "Everything is written, you can unplug the stick.": "Everything is written, you can unplug the stick.",
+  "The stick is not plugged in.": "The stick is not plugged in."
 }
