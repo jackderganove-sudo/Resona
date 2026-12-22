@@ -2,9 +2,9 @@
 //  UpdateChecker.swift
 //  Resona
 //
-//  Checks GitHub Releases for a newer Resona build — on launch at most once
-//  a day (switchable) and on demand in Settings → About — and offers the
-//  update in a small banner. "Install in Feather" uses Feather's
+//  Checks the app source (apps.json, iPad builds only) for a newer Resona
+//  build — on launch at most once a day (switchable) and on demand in
+//  Settings → About — and offers the update in a small banner. "Install in Feather" uses Feather's
 //  feather://install/<ipa> scheme; without Feather the IPA is downloaded
 //  here and handed over through the share sheet (FeatherInstaller.swift).
 //
@@ -93,27 +93,61 @@ final class UpdateChecker {
 
     func showBannerAgain() { bannerDismissed = false }
 
-    // MARK: GitHub
+    // MARK: App source
 
-    private static func latestRelease() async -> AvailableUpdate? {
-        guard let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else { return nil }
+    /// The iPad versions of the app source, newest first, in the shape of
+    /// GitHub's release list (tag_name, body, html_url, assets). Not the
+    /// repository's releases: Android and iPad share one repository, and
+    /// "latest" there is an Android version.
+    nonisolated static func sourceReleases() async -> [[String: Any]]? {
+        guard let url = URL(string: sourceURL) else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let tag = json["tag_name"] as? String,
-              let page = (json["html_url"] as? String).flatMap(URL.init(string:)) else { return nil }
-        let assets = (json["assets"] as? [[String: Any]]) ?? []
-        let ipa = assets.first { ($0["name"] as? String)?.hasSuffix(".ipa") == true }
-        let ipaURL = (ipa?["browser_download_url"] as? String).flatMap(URL.init(string:)) ?? page
-        return AvailableUpdate(
-            version: tag.hasPrefix("v") ? String(tag.dropFirst()) : tag,
-            notes: (json["body"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
-            ipaURL: ipaURL,
-            pageURL: page
-        )
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return releases(fromSource: data)
+    }
+
+    nonisolated static func releases(fromSource data: Data) -> [[String: Any]]? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let app = (json["apps"] as? [[String: Any]])?.first,
+              let versions = app["versions"] as? [[String: Any]] else { return nil }
+        return versions.compactMap { entry in
+            guard let version = entry["version"] as? String,
+                  let download = entry["downloadURL"] as? String else { return nil }
+            // …/releases/download/<tag>/Resona.ipa → …/releases/tag/<tag>
+            let page = download
+                .replacingOccurrences(of: "/releases/download/", with: "/releases/tag/")
+                .components(separatedBy: "/").dropLast().joined(separator: "/")
+            return [
+                "tag_name": "v\(version)",
+                "body": entry["localizedDescription"] as? String ?? "",
+                "html_url": page,
+                "assets": [["name": "Resona.ipa", "browser_download_url": download]],
+            ]
+        }
+    }
+
+    nonisolated static func newest(of releases: [[String: Any]]) -> AvailableUpdate? {
+        let updates: [AvailableUpdate] = releases.compactMap { json in
+            guard let tag = json["tag_name"] as? String,
+                  let page = (json["html_url"] as? String).flatMap(URL.init(string:)) else { return nil }
+            let assets = (json["assets"] as? [[String: Any]]) ?? []
+            let ipa = assets.first { ($0["name"] as? String)?.hasSuffix(".ipa") == true }
+            return AvailableUpdate(
+                version: tag.hasPrefix("v") ? String(tag.dropFirst()) : tag,
+                notes: (json["body"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+                ipaURL: (ipa?["browser_download_url"] as? String).flatMap(URL.init(string:)) ?? page,
+                pageURL: page
+            )
+        }
+        return updates.max { isNewer($1.version, than: $0.version) }
+    }
+
+    private static func latestRelease() async -> AvailableUpdate? {
+        guard let releases = await sourceReleases() else { return nil }
+        return newest(of: releases)
     }
 
     /// Numeric comparison of dotted versions ("0.10.2" > "0.9.7").

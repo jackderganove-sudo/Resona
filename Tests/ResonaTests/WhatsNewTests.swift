@@ -55,6 +55,24 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertTrue(WhatsNewCenter.select(list, after: "0.8.8", upTo: "0.8.9").isEmpty)
     }
 
+    /// Updates come from apps.json (iPad builds only), not from the
+    /// repository's releases, where "latest" is an Android version.
+    func testReleasesFromAppSource() throws {
+        let base = "https://github.com/jackderganove-sudo/Resona/releases"
+        let json: [String: Any] = ["apps": [["versions": [
+            ["version": "0.8.9", "localizedDescription": "- Old", "downloadURL": "\(base)/download/v0.8.9/Resona.ipa"],
+            ["version": "0.8.49", "localizedDescription": "- Player: new", "downloadURL": "\(base)/download/ipad-v0.8.49/Resona.ipa"],
+        ]]]]
+        let list = try XCTUnwrap(UpdateChecker.releases(fromSource: JSONSerialization.data(withJSONObject: json)))
+        let update = try XCTUnwrap(UpdateChecker.newest(of: list))
+        XCTAssertEqual(update.version, "0.8.49")
+        XCTAssertEqual(update.notes, "- Player: new")
+        XCTAssertEqual(update.ipaURL.absoluteString, "\(base)/download/ipad-v0.8.49/Resona.ipa")
+        XCTAssertEqual(update.pageURL.absoluteString, "\(base)/tag/ipad-v0.8.49")
+        XCTAssertEqual(WhatsNewCenter.select(list, after: "0.8.48", upTo: "0.8.49").map(\.version), ["0.8.49"])
+        XCTAssertNil(UpdateChecker.releases(fromSource: Data("{}".utf8)))
+    }
+
     func testPreviousVersion() {
         XCTAssertEqual(WhatsNewCenter.previousVersion(of: "0.8.11"), "0.8.10")
         XCTAssertEqual(WhatsNewCenter.previousVersion(of: "1.0.0"), "1.0.0")
