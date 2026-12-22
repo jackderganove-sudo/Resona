@@ -8,6 +8,7 @@
 //  matching rules in LosslessMatching.
 //
 
+import GRDB
 import SwiftUI
 
 /// A song with its import state; `file` is the imported file that belongs to it.
