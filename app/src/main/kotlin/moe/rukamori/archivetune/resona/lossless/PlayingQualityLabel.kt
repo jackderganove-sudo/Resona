@@ -8,6 +8,7 @@ package moe.rukamori.archivetune.resona.lossless
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.LocalAnimationsDisabled
@@ -34,6 +41,7 @@ import moe.rukamori.archivetune.playback.SmartMixStatus
 
 private const val SWEEP_MS = 1300
 private const val REST_MS = 1700L
+private val GLOW_BLEED = 14.dp
 
 /**
  * Glowing "Lossless" (or codec and bitrate) of the song playing now; empty while the quality is
@@ -98,6 +106,7 @@ private fun ResonaGlowText(
         maxLines = 1,
         modifier =
             modifier
+                .bleed(GLOW_BLEED)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -115,6 +124,16 @@ private fun ResonaGlowText(
                             blendMode = BlendMode.SrcAtop,
                         )
                     }
-                },
+                }.padding(GLOW_BLEED),
     )
 }
+
+/** The content may draw [margin] beyond the space it takes: the layer above would cut the glow off at the letters. */
+private fun Modifier.bleed(margin: Dp): Modifier =
+    layout { measurable, constraints ->
+        val px = margin.roundToPx()
+        val placeable = measurable.measure(constraints.offset(2 * px, 2 * px))
+        layout(constraints.constrainWidth(placeable.width - 2 * px), constraints.constrainHeight(placeable.height - 2 * px)) {
+            placeable.place(-px, -px)
+        }
+    }

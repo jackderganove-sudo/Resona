@@ -581,7 +581,10 @@
     <string name="resona_stick_syncing">PS5-Stick wird synchronisiert</string>
     <string name="resona_stick_loading">Fehlende Songs werden geladen: %1$d von %2$d</string>
     <string name="resona_stick_progress">Song %1$d von %2$d · %3$d MB</string>
-    <string name="resona_stick_done">Fertig. Stick sicher entfernen (Benachrichtigungen → USB-Laufwerk → Auswerfen), dann in die PS5 stecken.</string>
+    <string name="resona_stick_done">Fertig, alles ist geschrieben. Tippe auf „Stick auswerfen“ und stecke ihn dann in die PS5.</string>
+    <string name="resona_stick_eject">Stick auswerfen</string>
+    <string name="resona_stick_eject_desc">Öffnet die Android-Seite des Sticks mit dem Knopf zum Auswerfen. Selbst auswerfen dürfen Apps ihn nicht.</string>
+    <string name="resona_stick_not_plugged_in">Der Stick ist nicht angeschlossen.</string>
     <string name="resona_stick_no_space">Nicht genug Platz auf dem Stick.</string>
     <string name="resona_stick_cancelled">Abgebrochen – der nächste Abgleich macht dort weiter.</string>
     <string name="resona_stick_failed">Der Stick ließ sich nicht beschreiben. Wähl ihn in den Einstellungen neu aus.</string>
@@ -590,6 +593,11 @@
     <string name="resona_stick_drop_text">Diese Ordner sind nicht mehr ausgewählt: %1$s. Gelöscht werden nur Songs, die Resona kopiert hat.</string>
     <string name="resona_stick_drop_yes">Entfernen</string>
     <string name="resona_stick_drop_keep">Behalten</string>
+    <string name="resona_stick_lossless">Beste Qualität (Lossless)</string>
+    <string name="resona_stick_lossless_desc">Songs mit importierter FLAC-Datei kommen als FLAC auf den Stick, alle anderen aus dem Download. Braucht mehr Platz. Umschalten tauscht die betroffenen Songs beim nächsten Abgleich aus.</string>
+    <string name="resona_stick_compress">Bei wenig Platz komprimieren</string>
+    <string name="resona_stick_compress_desc">Passen nicht alle Songs als FLAC auf den Stick, kommen die am wenigsten gehörten komprimiert darauf, nur so viele wie nötig.</string>
+    <string name="resona_stick_compressed">%1$d selten gehörte Songs wurden komprimiert, damit alles passt.</string>
     <string name="resona_stick_mp3">MP3 statt M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR mit ID3v2.3-Tags und Cover – falls die PS5 die M4A-Dateien nicht abspielt. Umschalten schreibt alle Songs auf dem Stick neu.</string>
     <string name="resona_stick_cover_test">Cover-Test-Ordner</string>

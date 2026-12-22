@@ -41,6 +41,11 @@
         android:required="false" />
 
     <queries>
+        <!-- Page of the PS5 stick with its eject button -->
+        <intent>
+            <action android:name="android.provider.action.DOCUMENT_ROOT_SETTINGS" />
+            <data android:scheme="content" android:host="com.android.externalstorage.documents" android:mimeType="vnd.android.document/root" />
+        </intent>
         <intent>
             <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
         </intent>
@@ -303,6 +308,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_MOUNTED" />
+                <action android:name="android.intent.action.MEDIA_UNMOUNTED" />
                 <data android:scheme="file" />
             </intent-filter>
         </receiver>

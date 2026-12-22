@@ -106,7 +106,8 @@ data class ResonaManifest(
 /** What the files should look like: playlist folders with numbered songs, the rest in "Songs". */
 data class WantedPlaylist(val id: String, val name: String, val songIds: List<String>)
 
-data class SongInfo(val id: String, val title: String, val artist: String)
+/** [extension]: only for a song whose file has another format than the rest (a FLAC on the stick). */
+data class SongInfo(val id: String, val title: String, val artist: String, val extension: String? = null)
 
 sealed interface FileStep {
     /** New or not yet in that place: write (from an existing copy or after converting). */
@@ -166,7 +167,7 @@ object ResonaFilePlan {
             val song = info(songId) ?: return
             val bucket = if (flat) "" else folder
             val names = takenNames.getOrPut(bucket) { HashSet() }
-            val base = ResonaFileNames.song(number, song.artist, song.title, extension)
+            val base = ResonaFileNames.song(number, song.artist, song.title, song.extension ?: extension)
             val name = ResonaFileNames.unique(if (flat) ResonaFileNames.safe("$folder - $base", 200) else base, names)
             names += name
             wanted[key] = if (flat) name else "$folder/$name"
@@ -197,6 +198,8 @@ object ResonaFilePlan {
             val target = wanted[key]
             when {
                 target == null -> if ('/' !in oldSong.path || oldSong.path.substringBefore('/') !in deletedFolders) steps += FileStep.Delete(key.substringAfter('/'), path)
+                // Another format is another file: renaming would only give the old one a wrong name.
+                extensionOf(target) != extensionOf(path) -> steps += FileStep.Delete(key.substringAfter('/'), path)
                 target != path -> {
                     steps += FileStep.Move(key.substringAfter('/'), path, target)
                     songs[key] = oldSong.copy(path = target)
@@ -223,4 +226,6 @@ object ResonaFilePlan {
         )
         return ordered to manifest
     }
+
+    private fun extensionOf(path: String): String = path.substringAfterLast('.', "").lowercase(Locale.ROOT)
 }

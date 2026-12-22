@@ -65,6 +65,7 @@ import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.db.entities.SongAlbumMap
 import moe.rukamori.archivetune.db.entities.SongArtistMap
 import moe.rukamori.archivetune.db.entities.SongEntity
+import moe.rukamori.archivetune.db.entities.SongPlays
 import moe.rukamori.archivetune.db.entities.SongWithStats
 import moe.rukamori.archivetune.db.entities.TagEntity
 import moe.rukamori.archivetune.extensions.reversed
@@ -676,6 +677,10 @@ interface DatabaseDao {
         artistId: String,
         previewSize: Int = 6,
     ): Flow<List<Album>>
+
+    /** Full plays per song, imported history included. */
+    @Query("SELECT songId, COUNT(*) AS plays FROM event WHERE skipped = 0 GROUP BY songId")
+    suspend fun playsPerSong(): List<SongPlays>
 
     @Query("SELECT sum(count) from playCount WHERE song = :songId")
     fun getLifetimePlayCount(songId: String?): Flow<Int>
