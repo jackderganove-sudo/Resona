@@ -6,6 +6,7 @@
 package moe.rukamori.archivetune.resona.files
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -198,6 +199,22 @@ fun Ps5StickSettingsGroup() {
                     },
                 onClick = if (running) null else ({ startSync() }),
                 isEnabled = stick != null && selected.isNotEmpty(),
+            )
+        }
+        item {
+            val running = progress?.phase.let { it == Ps5Stick.Phase.COPYING || it == Ps5Stick.Phase.LOADING_MISSING }
+            PreferenceEntry(
+                title = { Text(stringResource(R.string.resona_stick_eject)) },
+                description = stringResource(R.string.resona_stick_eject_desc),
+                icon = { Icon(painterResource(R.drawable.snippet_folder), contentDescription = null) },
+                onClick = {
+                    if (Ps5Stick.isPluggedIn(context)) {
+                        runCatching { context.startActivity(Ps5Stick.ejectIntent(context)) }
+                    } else {
+                        Toast.makeText(context, R.string.resona_stick_not_plugged_in, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                isEnabled = stick != null && !running,
             )
         }
     }

@@ -14,8 +14,11 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.StatFs
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -79,6 +82,7 @@ object Ps5Stick {
     const val CHANNEL = "resona_stick"
     private const val NOTIFY_ASK = 0x5E51
     const val NOTIFY_PROGRESS = 0x5E52
+    const val NOTIFY_RESULT = NOTIFY_PROGRESS + 1
     const val ACTION_SYNC = "dev.jackderganove.resona.STICK_SYNC"
     private const val WORK = "resona_stick_sync"
     const val KEY_ALLOW_DROP = "allow_drop"
@@ -214,11 +218,34 @@ object Ps5Stick {
         return at
     }
 
-    /** Free space of the stick: its volume from the tree's document id ("1234-ABCD:…"). */
-    fun freeBytes(context: Context): Long? {
+    /** Volume id of the stick from the tree's document id ("1234-ABCD:…"); null for the phone's own storage. */
+    private fun volume(context: Context): String? {
         val tree = tree(context) ?: return null
-        val volume = runCatching { DocumentsContract.getTreeDocumentId(tree).substringBefore(':') }.getOrNull() ?: return null
-        if (volume.isBlank() || volume == "primary") return null
+        val volume = runCatching { DocumentsContract.getTreeDocumentId(tree).substringBefore(':') }.getOrNull()
+        return volume?.takeUnless { it.isBlank() || it == "primary" }
+    }
+
+    fun isPluggedIn(context: Context): Boolean {
+        val volume = volume(context) ?: return false
+        return context.getSystemService(StorageManager::class.java).storageVolumes.any { it.uuid.equals(volume, ignoreCase = true) && it.state == Environment.MEDIA_MOUNTED }
+    }
+
+    /**
+     * Android's page of this stick with its "Eject" button: only system apps may eject a volume
+     * themselves (MOUNT_UNMOUNT_FILESYSTEMS). Falls back to the storage settings.
+     */
+    fun ejectIntent(context: Context): Intent {
+        val page =
+            volume(context)?.let {
+                Intent("android.provider.action.DOCUMENT_ROOT_SETTINGS")
+                    .setDataAndType(DocumentsContract.buildRootUri("com.android.externalstorage.documents", it), DocumentsContract.Root.MIME_TYPE_ITEM)
+            }?.takeIf { it.resolveActivity(context.packageManager) != null }
+        return (page ?: Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** Free space of the stick. */
+    fun freeBytes(context: Context): Long? {
+        val volume = volume(context) ?: return null
         return runCatching { StatFs("/storage/$volume").availableBytes }.getOrNull()
     }
 
@@ -468,7 +495,7 @@ object Ps5Stick {
         }
         val file = existing ?: music.createFile("application/json", MANIFEST) ?: return
         runCatching {
-            context.contentResolver.openOutputStream(file.uri, "wt")?.use { it.write(text.toByteArray()) }
+            writeSynced(context, file.uri) { it.write(text.toByteArray()); 0L }
         }
     }
 
@@ -498,8 +525,18 @@ object Ps5Stick {
         val target = folder.createFile(mime, name) ?: return 0
         if (target.name != name) target.renameTo(name)
         dirs.remember(path, target)
-        return context.contentResolver.openOutputStream(target.uri)?.use { out -> java.io.BufferedOutputStream(out, COPY_BUFFER).use(write) } ?: 0
+        return writeSynced(context, target.uri, write)
     }
+
+    /** Really on the stick when this returns, not only in the phone's cache: "done" means it can be unplugged. */
+    private fun writeSynced(context: Context, uri: Uri, write: (java.io.OutputStream) -> Long): Long =
+        context.contentResolver.openFileDescriptor(uri, "wt")?.use { file ->
+            val out = java.io.BufferedOutputStream(java.io.FileOutputStream(file.fileDescriptor), COPY_BUFFER)
+            val bytes = write(out)
+            out.flush()
+            runCatching { file.fileDescriptor.sync() }
+            bytes
+        } ?: 0
 
     private const val COPY_BUFFER = 1024 * 1024
 
@@ -627,6 +664,8 @@ object Ps5Stick {
 
     fun dismissAsk(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFY_ASK)
 
+    fun dismissResult(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFY_RESULT)
+
     /** Mounted volume ("file:///storage/1234-ABCD") is the stick we know. */
     fun isOurStick(context: Context, mounted: Uri?): Boolean {
         val tree = tree(context) ?: return false
@@ -702,8 +741,19 @@ class StickSyncWorker(
                 .setContentText(applicationContext.getString(text))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(applicationContext.getString(text)))
                 .setAutoCancel(true)
+                .apply {
+                    if (phase == Ps5Stick.Phase.DONE) {
+                        val eject =
+                            PendingIntent.getActivity(
+                                applicationContext, 2, Ps5Stick.ejectIntent(applicationContext),
+                                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                            )
+                        setContentIntent(eject)
+                        addAction(0, applicationContext.getString(R.string.resona_stick_eject), eject)
+                    }
+                }
                 .build()
-        runCatching { NotificationManagerCompat.from(applicationContext).notify(Ps5Stick.NOTIFY_PROGRESS + 1, notification) }
+        runCatching { NotificationManagerCompat.from(applicationContext).notify(Ps5Stick.NOTIFY_RESULT, notification) }
     }
 }
 
@@ -712,6 +762,11 @@ class StickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_MEDIA_MOUNTED -> if (Ps5Stick.isOurStick(context, intent.data)) Ps5Stick.askToSync(context)
+            Intent.ACTION_MEDIA_UNMOUNTED ->
+                if (Ps5Stick.isOurStick(context, intent.data)) {
+                    Ps5Stick.dismissAsk(context)
+                    Ps5Stick.dismissResult(context)
+                }
             Ps5Stick.ACTION_SYNC -> Ps5Stick.enqueue(context)
         }
     }
