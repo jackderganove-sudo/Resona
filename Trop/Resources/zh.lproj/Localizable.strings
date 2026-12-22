@@ -12,6 +12,9 @@
 "%@ night" = "%@ night";
 "%@ of %@" = "%@ of %@";
 "%@ subscribers" = "%@ 位订阅者";
+"%d added" = "%d added";
+"%d already there" = "%d already there";
+"%d could not be added" = "%d could not be added";
 "%d episodes" = "%d episodes";
 "%d files could not be imported." = "%d files could not be imported.";
 "%d h" = "%d h";
@@ -68,11 +71,14 @@
 "Add" = "添加";
 "Add Songs" = "添加歌曲";
 "Add source to Feather" = "Add source to Feather";
+"Add the songs that are missing in another playlist" = "Add the songs that are missing in another playlist";
 "Add to Playlist" = "添加到播放列表";
 "Add to Queue" = "添加到队列";
 "Add to playlist" = "Add to playlist";
 "Add to the end of the queue" = "添加到队列末尾";
 "Add to the queue, next in line" = "添加到队列下一首";
+"Add “%@” to" = "Add “%@” to";
+"Adding songs…" = "Adding songs…";
 "Address: %@" = "Address: %@";
 "Address: %@:%@" = "Address: %@:%@";
 "Adds “%@” once created." = "Adds “%@” once created.";
@@ -90,6 +96,7 @@
 "All Results" = "全部结果";
 "All devices" = "All devices";
 "All downloaded songs are removed from this device. They stay in your library and stream again when online." = "All downloaded songs are removed from this device. They stay in your library and stream again when online.";
+"All songs are already in this playlist" = "All songs are already in this playlist";
 "All time" = "All time";
 "Allow the microphone for Resona in the iPad's Settings app." = "请在 iPad 的“设置”中允许 Resona 使用麦克风。";
 "Already in your history: %lld" = "Already in your history: %lld";
@@ -230,6 +237,7 @@
 "Copy Link" = "复制链接";
 "Copy details" = "Copy details";
 "Corrects the sound of your headphone model (measurements from AutoEq)" = "Corrects the sound of your headphone model (measurements from AutoEq)";
+"Could not add the songs" = "Could not add the songs";
 "Could not check for updates." = "Could not check for updates.";
 "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead." = "Could not get the Mixcloud stream. You can play the mix in the Mixcloud player instead.";
 "Could not get the SoundCloud stream." = "Could not get the SoundCloud stream.";
@@ -252,6 +260,7 @@
 "Covers and remixes" = "翻唱与混音";
 "Create" = "创建";
 "Create a playlist with these songs in your account" = "Create a playlist with these songs in your account";
+"Create another playlist first, then you can add this one to it." = "Create another playlist first, then you can add this one to it.";
 "Create free account" = "Create free account";
 "Create lyrics from the audio" = "Create lyrics from the audio";
 "Create one below to start collecting songs." = "在下方创建一个播放列表，开始收藏歌曲。";
@@ -699,6 +708,7 @@
 "Only a 30-second preview (SoundCloud Go+)." = "Only a 30-second preview (SoundCloud Go+).";
 "Only downloaded or imported songs are copied; download the playlists first." = "Only downloaded or imported songs are copied; download the playlists first.";
 "Only downloaded songs are copied; download the playlists first." = "Only downloaded songs are copied; download the playlists first.";
+"Only songs that are not in there yet are added." = "Only songs that are not in there yet are added.";
 "Only sync the matching lines" = "Only sync the matching lines";
 "Open Settings" = "Open Settings";
 "Open in YouTube Music" = "Open in YouTube Music";

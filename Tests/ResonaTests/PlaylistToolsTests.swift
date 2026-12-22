@@ -80,6 +80,50 @@ final class PlaylistToolsTests: XCTestCase {
         XCTAssertEqual(duplicates.map(\.songId), [prefix + "3"])
     }
 
+    private func item(_ id: String, _ title: String, artist: String) -> SongItem {
+        SongItem(entity: song(id, title, artist: artist))
+    }
+
+    func testMissingSongsSkipsWhatIsAlreadyThere() {
+        let existing = [item("a", "Erfundenes Lied", artist: "Band Eins"), item("s1", "★", artist: "Band Eins")]
+        let source = [
+            item("b", "Neues Lied", artist: "Band Zwei"),
+            item("a", "Anderer Titel", artist: "Band Eins"), // same id
+            item("c", "erfundenes lied!", artist: "Band Eins, Gast"), // re-upload of a
+            item("d", "Erfundenes Lied", artist: "Band Drei"), // other artist
+            item("b", "Neues Lied", artist: "Band Zwei"), // twice in the source
+            item("s2", "♥", artist: "Band Eins"), // symbols only: compared by id
+        ]
+        XCTAssertEqual(PlaylistMerge.missing(existing: existing, source: source).map(\.videoId), ["b", "d", "s2"])
+        XCTAssertTrue(PlaylistMerge.missing(existing: source, source: source).isEmpty)
+    }
+
+    func testMergeIntoLocalPlaylistAddsOnlyMissingSongs() async throws {
+        let prefix = "t4-\(UUID().uuidString.prefix(6))-"
+        let target = PlaylistEntity(id: prefix + "target", browseId: nil, name: "Testziel", thumbnailUrl: nil,
+                                    isEditable: true, bookmarkedAt: nil, remoteSongCount: 1)
+        try await db.insert(target)
+        try await db.insertOrReplace(song(prefix + "1", "Platzhalter Eins", artist: "Testband"))
+        try await db.insert(PlaylistSongMap(id: nil, playlistId: target.id, songId: prefix + "1", position: 0, setVideoId: nil))
+
+        let source = [
+            item(prefix + "2", "Platzhalter Zwei", artist: "Testband"),
+            item(prefix + "1", "Platzhalter Eins", artist: "Testband"),
+            item(prefix + "3", "Platzhalter Drei", artist: "Testband"),
+        ]
+        let first = try await PlaylistMerge.merge(source, into: target)
+        XCTAssertEqual(first, PlaylistMerge.Outcome(added: 2, skipped: 1, failed: 0))
+        let stored = try await PlaylistMerge.songs(of: target)
+        XCTAssertEqual(stored.map(\.videoId), [prefix + "1", prefix + "2", prefix + "3"], "appended in source order")
+        let saved = try await db.fetchOne(PlaylistEntity.self, key: target.id)
+        XCTAssertEqual(saved?.remoteSongCount, 3)
+
+        let again = try await PlaylistMerge.merge(source, into: target)
+        XCTAssertEqual(again, PlaylistMerge.Outcome(added: 0, skipped: 3, failed: 0), "a second run adds nothing")
+        let id = target.id
+        try await db.write { db in try db.execute(sql: "DELETE FROM playlist WHERE id = ?", arguments: [id]) }
+    }
+
     func testNoDuplicatesInEmptyPlaylist() async {
         let duplicates = await PlaylistTools.duplicates(in: "t4-does-not-exist")
         XCTAssertTrue(duplicates.isEmpty)
