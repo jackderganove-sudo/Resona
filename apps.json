@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.50",
+          "buildVersion": "134",
+          "date": "2026-12-22T19:49:31Z",
+          "localizedDescription": "- PS5 stick: keep the chosen stick while it is unplugged\n- PS5 stick: write through to the stick and say when it can be unplugged\n- PS5 stick: compress the least played songs when space runs out\n- PS5 stick: imported FLAC files in best quality, with a switch\n- Fix module name in the quality tests\n- Play imported lossless files everywhere, online lyrics first, glowing quality label\n- Playlist: ganze Playlist zu einer anderen hinzufügen, vorhandene Songs werden übersprungen\n- Lossless-Status: fehlenden GRDB-Import ergänzen (iPad-Build)\n- Lossless-Status: sehen, welche Songs als Lossless importiert sind und welche fehlen",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.50/Resona.ipa",
+          "size": 60069744,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.49",
           "buildVersion": "131",
           "date": "2026-12-22T14:08:24Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.36/Resona.ipa",
           "size": 59566132,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.35",
-          "buildVersion": "103",
-          "date": "2026-12-13T16:53:54Z",
-          "localizedDescription": "- R17: alle vollständigen SoundCloud-Tracks herunterladbar (keine Go+-Vorschauen)\n- R17: Download-Zeile im Menü bleibt für vorhandene SoundCloud-Downloads\n- Runde 17 Punkt 4c (iPad): heruntergeladene SoundCloud-Tracks spielen aus der Datei\n- Runde 17 Punkt 4c (iPad): freigegebene SoundCloud-Tracks herunterladen (AAC-Stream als m4a)\n- Runde 17: Doku (progress-runde17, angleichung)\n- Runde 17 Punkt 5 (iPad): Such-Tab \"Alle\" mit SoundCloud + Mixcloud nach YouTube Music, Duplikate zusammengefasst\n- Runde 17 Punkt 4 (iPad): SoundCloud als Quelle\n- Runde 17 Punkt 3 (iPad): Mixcloud-Suche, DJ-Seiten, Badge, Tracklist, Radio, Home-Regal\n- MixcloudPlayback (iPad): import Combine\n- Mixcloud parser (iPad): 0 s sections were read as Bool and dropped\n- Round 17 point 2 (iPad): Mixcloud plays through mpv, widget fallback\n- Round 17 point 1 (iPad): music source abstraction, Mixcloud API + stream extraction\n- docs: Runde 16 – PiP-Abschnitt, Status v0.8.34, Angleichung, nächste Schritte",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.35/Resona.ipa",
-          "size": 39174422,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.49",
-      "versionDate": "2026-12-22T14:08:24Z",
-      "versionDescription": "- Updates: iPad-Versionen aus apps.json statt aus den GitHub-Releases",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.49/Resona.ipa",
-      "size": 59921743,
+      "version": "0.8.50",
+      "versionDate": "2026-12-22T19:49:31Z",
+      "versionDescription": "- PS5 stick: keep the chosen stick while it is unplugged\n- PS5 stick: write through to the stick and say when it can be unplugged\n- PS5 stick: compress the least played songs when space runs out\n- PS5 stick: imported FLAC files in best quality, with a switch\n- Fix module name in the quality tests\n- Play imported lossless files everywhere, online lyrics first, glowing quality label\n- Playlist: ganze Playlist zu einer anderen hinzufügen, vorhandene Songs werden übersprungen\n- Lossless-Status: fehlenden GRDB-Import ergänzen (iPad-Build)\n- Lossless-Status: sehen, welche Songs als Lossless importiert sind und welche fehlen",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.50/Resona.ipa",
+      "size": 60069744,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
