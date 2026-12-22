@@ -1295,6 +1295,7 @@ fun LocalPlaylistScreen(
                                         playlist = currentPlaylist,
                                         coroutineScope = coroutineScope,
                                         onDismiss = menuState::dismiss,
+                                        navController = navController,
                                         onChangeCover =
                                             if (
                                                 currentPlaylist.playlist.isEditable == true &&
