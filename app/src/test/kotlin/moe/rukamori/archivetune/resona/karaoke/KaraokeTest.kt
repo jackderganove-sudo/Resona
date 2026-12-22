@@ -194,4 +194,20 @@ class KaraokeTest {
         assertEquals(listOf(4, 5), KaraokeCpu.middle((0..7).associateWith { if (it < 4) 1L else 2L }))
         assertTrue(KaraokeCpu.middle(mapOf(0 to 1L, 1 to 1L)).isEmpty())
     }
+
+    @Test
+    fun `the bundled model is complete`() {
+        // *.bin is ignored by git as a rule; without its exception the app is built without the weights.
+        val hashes =
+            mapOf(
+                "uvr-mdxnet-9482.param" to "8ae17a882fb75273523a614308f08c3d972e26f1efcbcf9b5b91d752e3d5f202",
+                "uvr-mdxnet-9482.bin" to "d272e0b0363fcc5a103c45845ac175a674eeeb5e84d2b73c21937b35f509829c",
+            )
+        hashes.forEach { (name, expected) ->
+            val file = java.io.File("src/main/assets/karaoke/$name")
+            assertTrue("$name is missing", file.isFile)
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+            assertEquals(name, expected, digest.joinToString("") { "%02x".format(it) })
+        }
+    }
 }

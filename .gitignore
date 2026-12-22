@@ -102,6 +102,7 @@ core.*
 !/core/
 *.so
 *.bin
+!/app/src/main/assets/karaoke/*.bin
 /.trae
 
 # Node server
