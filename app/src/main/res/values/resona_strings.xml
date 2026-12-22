@@ -389,6 +389,15 @@
     <string name="resona_volume_boost">Volume booster</string>
     <string name="resona_volume_boost_value" translatable="false">+%1$d dB</string>
     <string name="resona_volume_boost_desc">Makes Resona louder than the maximum system volume. The system limiter keeps loud passages from distorting; at high levels the music sounds more compressed.</string>
+    <string name="resona_karaoke">Karaoke</string>
+    <string name="resona_karaoke_desc">Makes the vocals quieter so you can sing along. The phone separates them itself while the song plays; this needs extra battery.</string>
+    <string name="resona_karaoke_vocals">Vocals</string>
+    <string name="resona_karaoke_downloading">Loading the model (30 MB, once): %1$d %%</string>
+    <string name="resona_karaoke_failed">The model could not be loaded. Switch karaoke off and on to try again.</string>
+    <string name="resona_karaoke_preparing">Separating the vocals…</string>
+    <string name="resona_karaoke_unsupported">Karaoke is not possible with this title.</string>
+    <string name="resona_karaoke_slow">This device separates the vocals too slowly for playback.</string>
+    <string name="resona_karaoke_bitperfect">Karaoke does not work while the USB DAC plays bit-perfect.</string>
 
     <!-- Bugtest 19.12.: formerly hardcoded English texts -->
     <string name="resona_lyrics_anim_tuning">Animation tuning</string>

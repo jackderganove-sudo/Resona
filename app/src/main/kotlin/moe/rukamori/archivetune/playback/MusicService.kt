@@ -147,7 +147,12 @@ import moe.rukamori.archivetune.cast.CastMediaItemResolver
 import moe.rukamori.archivetune.cast.CastPlaybackRepository
 import moe.rukamori.archivetune.cast.CastPlaybackRepositoryLocator
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
+import moe.rukamori.archivetune.constants.KaraokeEnabledKey
+import moe.rukamori.archivetune.constants.KaraokeVocalLevelKey
 import moe.rukamori.archivetune.constants.VolumeBoostDbKey
+import moe.rukamori.archivetune.resona.karaoke.KaraokePlayback
+import moe.rukamori.archivetune.resona.karaoke.KaraokeSong
+import moe.rukamori.archivetune.resona.karaoke.ResonaKaraoke
 import moe.rukamori.archivetune.constants.AudioOffload
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.AudioQualityKey
@@ -1804,6 +1809,26 @@ class MusicService :
             .collectLatest(scope) { settings ->
                 desiredEqSettings.value = settings
                 applyEqSettingsToEffects(settings)
+            }
+
+        // Resona karaoke: vocals quieter, separated on the device while it is switched on.
+        dataStore.data
+            .map { it[KaraokeVocalLevelKey] ?: 0 }
+            .distinctUntilChanged()
+            .collectLatest(scope) { ResonaKaraoke.setVocalLevel(it) }
+        dataStore.data
+            .map { it[KaraokeEnabledKey] ?: false }
+            .distinctUntilChanged()
+            .collectLatest(scope) { enabled ->
+                if (!enabled) {
+                    ResonaKaraoke.stop()
+                    return@collectLatest
+                }
+                ResonaKaraoke.start(this@MusicService, createDataSourceFactory())
+                while (true) {
+                    ResonaKaraoke.update(karaokePlayback())
+                    delay(500)
+                }
             }
 
         dataStore.data
@@ -9051,6 +9076,16 @@ class MusicService :
             ).setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
+    private fun karaokePlayback(): KaraokePlayback? {
+        val player = localPlayer
+        val current = player.currentMediaItem?.toKaraokeSong() ?: return null
+        val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).toKaraokeSong() }
+        return KaraokePlayback(current, player.currentPosition, next, bitPerfectOutput.dacClaimed.value)
+    }
+
+    private fun MediaItem.toKaraokeSong(): KaraokeSong? =
+        localConfiguration?.let { KaraokeSong(mediaId, it.uri.toString(), it.customCacheKey ?: mediaId) }
+
     private fun createRenderersFactory(smartMixProcessor: SmartMixAudioProcessor) =
         object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -9065,6 +9100,8 @@ class MusicService :
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
+                                // Resona karaoke: first, so it sees the song's own time line.
+                                moe.rukamori.archivetune.resona.karaoke.KaraokeAudioProcessor(),
                                 smartMixProcessor,
                                 // Resona round 16: AutoEq profile of the current output.
                                 moe.rukamori.archivetune.resona.autoeq.AutoEqAudioProcessor(),
@@ -9550,6 +9587,7 @@ class MusicService :
 
     override fun onDestroy() {
         isServiceDestroyed = true
+        ResonaKaraoke.stop()
         resonaScreenOffReceiver?.let { runCatching { unregisterReceiver(it) } }
         resonaScreenOffReceiver = null
         resonaFloatingLyrics?.stop()

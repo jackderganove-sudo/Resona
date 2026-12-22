@@ -25,6 +25,12 @@ whose licence matters for how Resona uses them.
 | [Mixcloud API](https://www.mixcloud.com/developers/) | Search, tag lists, DJ profiles, mix details (`api.mixcloud.com`) | Mixcloud terms | Mixcloud is named in text and with a neutral symbol ("via Mixcloud"): Mixcloud grants no logo licence to third-party apps. Tapping the badge opens the mix on mixcloud.com. |
 | SoundCloud | Search, profiles, playlists, streams (`api-v2.soundcloud.com`) | SoundCloud terms | Badge uses SoundCloud's official Cloudmark from the [media kit](https://soundcloud.com/company/media-kit/) unchanged, linked to the track on soundcloud.com. |
 
+## AI models
+
+| Model | Used for | Licence | Notes |
+|---|---|---|---|
+| [UVR_MDXNET_9482](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) from [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) | Karaoke (Android): separates the vocals on the device | MIT, with credit to UVR and its developers (UVR README) | Downloaded from the UVR model repository on first use, not bundled. Resona shortens its time axis from 256 to 128 frames after the download. Thanks to Anjok07, aufr33 and the UVR community. |
+
 ## Vendored code
 
 | Project | Where | Licence | Notes |
