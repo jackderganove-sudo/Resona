@@ -45,7 +45,8 @@ object UpdateCheck {
     }
 
     fun check(current: String): Update? {
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()
+        // NORMAL: a renamed repository answers the old address with a redirect (Java's default ignores it).
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build()
         val req =
             HttpRequest.newBuilder(URI(RELEASES_API))
                 .timeout(Duration.ofSeconds(10))
