@@ -432,6 +432,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v${{ needs.build.outputs.name }}"
+          # Karaoke model must really be in every APK (it was once missing via .gitignore *.bin).
+          if git ls-files --error-unmatch app/src/main/assets/karaoke/uvr-mdxnet-9482.bin >/dev/null 2>&1; then
+            want=$(git cat-file -s HEAD:app/src/main/assets/karaoke/uvr-mdxnet-9482.bin)
+            for apk in out/*.apk; do
+              got=$(unzip -l "$apk" assets/karaoke/uvr-mdxnet-9482.bin | awk 'NR==4{print $1}')
+              echo "$apk: karaoke model $got bytes (want $want)"
+              [ "$got" = "$want" ] || { echo "::error::Karaoke model missing in $apk"; exit 1; }
+            done
+          fi
           last="${{ needs.build.outputs.last }}"
           if [ -n "$last" ]; then range="$last..HEAD"; else range="HEAD~30..HEAD"; fi
           git log "$range" --no-merges --pretty='- %s' | grep -v -i 'skip ci' | head -60 > notes.md || true
