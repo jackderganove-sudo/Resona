@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.49",
+          "buildVersion": "131",
+          "date": "2026-12-22T14:08:24Z",
+          "localizedDescription": "- Updates: iPad-Versionen aus apps.json statt aus den GitHub-Releases",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.49/Resona.ipa",
+          "size": 59921743,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.48",
           "buildVersion": "121",
           "date": "2026-12-19T18:19:09Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.35/Resona.ipa",
           "size": 39174422,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.34",
-          "buildVersion": "96",
-          "date": "2026-12-13T12:55:15Z",
-          "localizedDescription": "**Full Changelog**: https://github.com/jackderganove-sudo/Resona/compare/v0.8.33...v0.8.34",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.34/Resona.ipa",
-          "size": 38970464,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.48",
-      "versionDate": "2026-12-19T18:19:09Z",
-      "versionDescription": "- Glas durchsichtiger auf dunklem Hintergrund (Tönung 0.62 -> 0.45, wie Android)",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.48/Resona.ipa",
-      "size": 59920584,
+      "version": "0.8.49",
+      "versionDate": "2026-12-22T14:08:24Z",
+      "versionDescription": "- Updates: iPad-Versionen aus apps.json statt aus den GitHub-Releases",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.49/Resona.ipa",
+      "size": 59921743,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
