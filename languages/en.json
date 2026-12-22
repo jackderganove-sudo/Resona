@@ -1162,5 +1162,15 @@
   "No connection. Try again later.": "No connection. Try again later.",
   "The import failed.": "The import failed.",
   "Volume booster": "Volume booster",
-  "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu.": "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu."
+  "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu.": "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu.",
+  "Add the songs that are missing in another playlist": "Add the songs that are missing in another playlist",
+  "%d added": "%d added",
+  "%d already there": "%d already there",
+  "%d could not be added": "%d could not be added",
+  "All songs are already in this playlist": "All songs are already in this playlist",
+  "Could not add the songs": "Could not add the songs",
+  "Create another playlist first, then you can add this one to it.": "Create another playlist first, then you can add this one to it.",
+  "Only songs that are not in there yet are added.": "Only songs that are not in there yet are added.",
+  "Add “%@” to": "Add “%@” to",
+  "Adding songs…": "Adding songs…"
 }

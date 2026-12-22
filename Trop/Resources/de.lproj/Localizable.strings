@@ -1216,3 +1216,13 @@
 "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins" = "Konflikt bei „%@“: Like und Entfernen gleichzeitig – neuere Änderung (entfernt) gilt";
 "Volume booster" = "Lautstärke-Booster";
 "Makes Resona louder than the maximum system volume. At high levels loud songs can distort, so turn it up step by step. Also in the player menu." = "Macht Resona lauter als die maximale Systemlautstärke. Bei hohen Stufen können laute Songs verzerren, also lieber schrittweise hochdrehen. Auch im Player-Menü.";
+"Add the songs that are missing in another playlist" = "Fügt die Songs hinzu, die dort noch fehlen";
+"%d added" = "%d hinzugefügt";
+"%d already there" = "%d schon drin";
+"%d could not be added" = "%d nicht hinzugefügt";
+"All songs are already in this playlist" = "Alle Songs sind schon in dieser Playlist";
+"Could not add the songs" = "Songs konnten nicht hinzugefügt werden";
+"Create another playlist first, then you can add this one to it." = "Lege zuerst eine weitere Playlist an, dann kannst du diese dort hinzufügen.";
+"Only songs that are not in there yet are added." = "Nur Songs, die dort noch fehlen, werden hinzugefügt.";
+"Add “%@” to" = "„%@“ hinzufügen zu";
+"Adding songs…" = "Songs werden hinzugefügt …";
