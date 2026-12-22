@@ -208,6 +208,22 @@ final class StickSync {
     private let bookmarkKey = "resona.ps5Stick.bookmark"
     private let playlistsKey = "resona.ps5Stick.playlists"
     private let bestQualityKey = "resona.ps5Stick.bestQuality"
+    private let compressKey = "resona.ps5Stick.compressIfFull"
+
+    struct Result {
+        var copied = 0
+        var missing = 0
+        /// Songs with a lossless file that are on the stick compressed.
+        var compressed = 0
+    }
+
+    private struct Source {
+        var url: URL
+        /// Written as AAC, because the file itself does not fit.
+        var convert = false
+
+        var ext: String { convert ? "m4a" : url.pathExtension.lowercased() }
+    }
 
     /// Imported formats that go on the stick unchanged; the PS5 reads no WAV, AIFF or OGG from USB.
     nonisolated static let directExtensions: Set<String> = ["flac", "mp3", "m4a"]
@@ -216,6 +232,12 @@ final class StickSync {
     var bestQuality: Bool {
         get { UserDefaults.standard.object(forKey: bestQualityKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: bestQualityKey) }
+    }
+
+    /// Least played songs compressed when the stick is too small for all lossless files (default on).
+    var compressIfFull: Bool {
+        get { UserDefaults.standard.object(forKey: compressKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: compressKey) }
     }
 
     var selectedPlaylists: Set<String> {
@@ -249,8 +271,49 @@ final class StickSync {
         return ext == "m4a" || (LocalMusicLibrary.isLocal(songId) && Self.directExtensions.contains(ext)) ? url : nil
     }
 
+    private func fileSize(_ url: URL) -> Int64 {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+    }
+
+    /// Replaces lossless files in `sources` by compressed ones until everything fits; returns how many.
+    private func compressToFit(_ sources: inout [String: Source], playlists: [StickPlan.Playlist],
+                               durations: [String: Int], capacity: Int64) async -> Int {
+        let plays: [String: Int] = (try? await DatabaseService.shared.read { db in
+            try Row.fetchAll(db, sql: "SELECT song_id, COUNT(*) AS plays FROM event WHERE skipped = 0 GROUP BY song_id")
+                .reduce(into: [:]) { $0[$1["song_id"] as String] = $1["plays"] as Int }
+        }) ?? [:]
+        var copies: [String: Int] = [:]
+        var order: [String] = []
+        for playlist in playlists {
+            for id in Set(playlist.songIds) { copies[id, default: 0] += 1 }
+            order += playlist.songIds
+        }
+        var seen = Set<String>()
+        var choice: [StickSpace.Song] = []
+        var downloads: [String: URL] = [:]
+        var other: Int64 = 0
+        for id in order where seen.insert(id).inserted {
+            guard let source = sources[id] else { continue }
+            let bytes = fileSize(source.url)
+            guard source.ext == "flac" else {
+                other += StickSpace.onStick(bytes) * Int64(copies[id] ?? 1)
+                continue
+            }
+            if let url = await DownloadManager.shared.localURL(for: id), url.pathExtension.lowercased() == "m4a" { downloads[id] = url }
+            // AAC at 256 kbit/s if there is no download yet.
+            let estimate = durations[id].flatMap { $0 > 0 ? Int64($0) * 33_000 + 100_000 : nil } ?? 8 * 1024 * 1024
+            choice.append(.init(id: id, copies: copies[id] ?? 1, losslessBytes: bytes,
+                                compressedBytes: downloads[id].map { fileSize($0) } ?? estimate, plays: plays[id] ?? 0))
+        }
+        let compressed = StickSpace.compressed(choice, otherBytes: other, capacity: capacity)
+        for id in compressed {
+            if let url = downloads[id] { sources[id] = Source(url: url) } else { sources[id]?.convert = true }
+        }
+        return compressed.count
+    }
+
     /// Copies the chosen playlists' downloaded files; missing downloads are skipped (counted).
-    func sync(allowDrop: Bool, progress: @escaping (Int, Int) -> Void) async throws -> (copied: Int, missing: Int) {
+    func sync(allowDrop: Bool, progress: @escaping (Int, Int) -> Void) async throws -> Result {
         guard let root = stickURL else { throw CocoaError(.fileNoSuchFile) }
         guard root.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
         defer { root.stopAccessingSecurityScopedResource() }
@@ -261,31 +324,43 @@ final class StickSync {
         let old = StickManifest.decode(try? Data(contentsOf: manifestURL))
 
         let selected = selectedPlaylists
-        let rows: [(String, String, String, String, String?)] = try await DatabaseService.shared.read { db in
+        let rows: [(String, String, String, String, String?, Int?)] = try await DatabaseService.shared.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT p.id AS pid, p.name AS pname, m.song_id AS sid, s.title AS title, s.artist_name AS artist
+                SELECT p.id AS pid, p.name AS pname, m.song_id AS sid, s.title AS title, s.artist_name AS artist, s.duration AS duration
                 FROM playlist p JOIN playlist_song_map m ON m.playlist_id = p.id JOIN song s ON s.id = m.song_id
                 ORDER BY p.id, m.position
-                """).map { row -> (String, String, String, String, String?) in
-                    (row["pid"], row["pname"], row["sid"], row["title"], row["artist"])
+                """).map { row -> (String, String, String, String, String?, Int?) in
+                    (row["pid"], row["pname"], row["sid"], row["title"], row["artist"], row["duration"])
                 }
         }
         var order: [String] = []
         var byPlaylist: [String: (name: String, songs: [String])] = [:]
         var infos: [String: StickPlan.SongInfo] = [:]
-        for (pid, name, sid, title, artist) in rows where selected.contains(pid) {
+        var durations: [String: Int] = [:]
+        for (pid, name, sid, title, artist, duration) in rows where selected.contains(pid) {
             if byPlaylist[pid] == nil { order.append(pid); byPlaylist[pid] = (name, []) }
             byPlaylist[pid]!.songs.append(sid)
             infos[sid] = StickPlan.SongInfo(title: title, artist: artist ?? "")
+            durations[sid] = duration
         }
-        var sources: [String: URL] = [:]
+        var sources: [String: Source] = [:]
         for sid in Array(infos.keys) {
             try Task.checkCancellation()
             guard let url = await source(for: sid) else { continue }
-            sources[sid] = url
-            infos[sid]?.ext = url.pathExtension.lowercased()
+            sources[sid] = Source(url: url)
         }
         let playlists = order.map { StickPlan.Playlist(id: $0, name: byPlaylist[$0]!.name, songIds: byPlaylist[$0]!.songs) }
+        var compressed = 0
+        let free = (try? root.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0
+        // 0 = the stick's file provider doesn't say.
+        if bestQuality, compressIfFull, free > 0 {
+            let dropped = Set(old.folders.filter { byPlaylist[$0.key] == nil }.values)
+            let own = old.songs.values.filter { song in
+                allowDrop || !dropped.contains(String(song.path.split(separator: "/").first ?? ""))
+            }.reduce(Int64(0)) { $0 + fileSize(music.appendingPathComponent($1.path)) }
+            compressed = await compressToFit(&sources, playlists: playlists, durations: durations, capacity: Int64(free) + own)
+        }
+        for (sid, source) in sources { infos[sid]?.ext = source.ext }
         var (steps, manifest) = StickPlan.plan(old: old, playlists: playlists, info: { infos[$0] })
         if !allowDrop {
             steps.removeAll { if case .deleteFolder = $0 { return true } else { return false } }
@@ -334,7 +409,14 @@ final class StickSync {
                     let target = music.appendingPathComponent(path)
                     try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try? fm.removeItem(at: target)
-                    try fm.copyItem(at: source, to: target)
+                    if source.convert {
+                        let file = try await DownloadManager.shared.compressedCopy(of: source.url, title: infos[songId]?.title ?? "",
+                                                                                   artist: infos[songId]?.artist ?? "")
+                        defer { try? fm.removeItem(at: file) }
+                        try fm.copyItem(at: file, to: target)
+                    } else {
+                        try fm.copyItem(at: source.url, to: target)
+                    }
                     if let key = manifest.songs.first(where: { $0.value.path == path })?.key {
                         manifest.songs[key]?.format = StickManifest.currentFormat
                         manifest.songs[key]?.size = (try? fm.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
@@ -352,6 +434,6 @@ final class StickSync {
         }
         if !movesFinished { finishMoves() }
         try manifest.encoded().write(to: manifestURL, options: .atomic)
-        return (copied, missing)
+        return Result(copied: copied, missing: missing, compressed: compressed)
     }
 }

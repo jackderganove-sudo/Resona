@@ -30,6 +30,7 @@
 "%lld entries imported." = "%lld Einträge importiert.";
 "%lld entries · %@" = "%1$lld Einträge · %2$@";
 "%lld failed" = "%lld fehlgeschlagen";
+"%lld less played songs were compressed to make everything fit." = "%lld selten gehörte Songs wurden komprimiert, damit alles passt.";
 "%lld running, %lld waiting" = "Laufend: %1$lld · Wartend: %2$lld";
 "%lld songs" = "%lld Songs";
 "%lld songs copied, %lld not downloaded." = "%lld Songs kopiert, %lld nicht heruntergeladen.";
@@ -204,6 +205,7 @@
 "Community playlists" = "Community-Playlists";
 "Commute" = "Unterwegs";
 "Competing" = "Wettkampf";
+"Compress if space runs out" = "Bei wenig Platz komprimieren";
 "Compressed only" = "Nur komprimiert";
 "Conflict for “%@”: liked and unliked at once – newer change (like) wins" = "Konflikt bei „%@“: Like und Entfernen gleichzeitig – neuere Änderung (Like) gilt";
 "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins" = "Konflikt bei „%@“: Like und Entfernen gleichzeitig – neuere Änderung (entfernt) gilt";
@@ -421,6 +423,7 @@
 "ITAG" = "ITAG";
 "Identifying…" = "Wird erkannt …";
 "Idle" = "Inaktiv";
+"If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed." = "Passen nicht alle Songs als FLAC auf den Stick, kommen die am wenigsten gehörten komprimiert darauf, nur so viele wie nötig.";
 "Images" = "Bilder";
 "Immersive" = "Immersiv";
 "Import" = "Importieren";

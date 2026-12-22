@@ -30,6 +30,7 @@
 "%lld entries imported." = "%lld entries imported.";
 "%lld entries · %@" = "%lld entries · %@";
 "%lld failed" = "%lld failed";
+"%lld less played songs were compressed to make everything fit." = "%lld less played songs were compressed to make everything fit.";
 "%lld running, %lld waiting" = "%lld running, %lld waiting";
 "%lld songs" = "%lld songs";
 "%lld songs copied, %lld not downloaded." = "%lld songs copied, %lld not downloaded.";
@@ -204,6 +205,7 @@
 "Community playlists" = "社区歌单";
 "Commute" = "通勤";
 "Competing" = "竞赛中";
+"Compress if space runs out" = "Compress if space runs out";
 "Compressed only" = "Compressed only";
 "Conflict for “%@”: liked and unliked at once – newer change (like) wins" = "Conflict for “%@”: liked and unliked at once – newer change (like) wins";
 "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins" = "Conflict for “%@”: liked and unliked at once – newer change (unlike) wins";
@@ -421,6 +423,7 @@
 "ITAG" = "ITAG";
 "Identifying…" = "正在识别…";
 "Idle" = "空闲";
+"If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed." = "If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.";
 "Images" = "Images";
 "Immersive" = "Immersive";
 "Import" = "Import";

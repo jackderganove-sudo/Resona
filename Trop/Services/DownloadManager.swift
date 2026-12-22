@@ -1037,6 +1037,22 @@ extension DownloadManager {
         try fileManager.moveItem(at: tempOutput, to: request.outputURL)
     }
 
+    /// Lossless file → temporary AAC .m4a for the PS5 stick (the caller deletes it). No cover: the
+    /// PS5 shows none for USB music.
+    func compressedCopy(of url: URL, title: String, artist: String) async throws -> URL {
+        let output = fileManager.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4a")
+        let args = ["-y", "-i", url.path, "-map", "0:a:0", "-c:a", "aac", "-b:a", "256000",
+                    "-af", "aformat=sample_rates=44100|48000"]
+            + ffmpegMetadataArgs(title: title, artist: artist) + [output.path]
+        do {
+            try await runFFmpeg(arguments: args)
+        } catch {
+            try? fileManager.removeItem(at: output)
+            throw error
+        }
+        return output
+    }
+
     private struct TranscodeRequest {
         let inputURL: URL
         let outputURL: URL

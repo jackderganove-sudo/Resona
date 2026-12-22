@@ -15,6 +15,7 @@ struct StickSyncView: View {
     @State private var playlists: [(id: String, name: String)] = []
     @State private var selected = StickSync.shared.selectedPlaylists
     @State private var bestQuality = StickSync.shared.bestQuality
+    @State private var compressIfFull = StickSync.shared.compressIfFull
     @State private var stickName = StickSync.shared.stickURL?.lastPathComponent
     @State private var picking = false
     @State private var running = false
@@ -52,6 +53,19 @@ struct StickSyncView: View {
                 ))
             } footer: {
                 Text("Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.")
+            }
+
+            M3Section {
+                SettingsToggleRow("Compress if space runs out", isOn: Binding(
+                    get: { compressIfFull },
+                    set: { on in
+                        compressIfFull = on
+                        StickSync.shared.compressIfFull = on
+                    }
+                ))
+                .disabled(!bestQuality)
+            } footer: {
+                Text("If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.")
             }
 
             M3Section {
@@ -122,6 +136,9 @@ struct StickSyncView: View {
                     Task { @MainActor in progress = (done, total) }
                 }
                 result = String(localized: "\(done.copied) songs copied, \(done.missing) not downloaded.")
+                if done.compressed > 0 {
+                    result! += " " + String(localized: "\(done.compressed) less played songs were compressed to make everything fit.")
+                }
             } catch {
                 result = error.localizedDescription
             }
