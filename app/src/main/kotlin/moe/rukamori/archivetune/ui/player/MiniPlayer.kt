@@ -201,7 +201,8 @@ private fun NewMiniPlayer(
 
     val contentColors =
         rememberMiniPlayerContentColors(
-            useArtworkBackground = shouldUseArtworkBackground && backgroundPalette != null,
+            // Same content colours as without cover colours (Emil 22.12.).
+            useArtworkBackground = false,
         )
     val proximity =
         if (navigationBarMode == NavigationBarMode.CONNECTED) navigationProximityProvider() else 0f
@@ -429,7 +430,7 @@ private fun MiniPlayerBackground(
 
 /**
  * Resona: the cover's two main colours as a soft horizontal gradient over the
- * mini player's glass, with a dark veil so the white text stays readable.
+ * mini player's glass as a light wash, so the Liquid Glass stays visible.
  */
 @Composable
 private fun MiniPlayerCoverColors(
@@ -452,8 +453,9 @@ private fun MiniPlayerCoverColors(
             modifier.drawWithCache {
                 val brush = Brush.horizontalGradient(animated)
                 onDrawBehind {
-                    drawRect(brush, alpha = 0.78f)
-                    drawRect(Color.Black.copy(alpha = 0.28f))
+                    // Only a light colour wash: the Liquid Glass (refraction, rim) stays
+                    // visible underneath (Emil 22.12.: same glass, only the colours change).
+                    drawRect(brush, alpha = 0.18f)
                 }
             },
     )
