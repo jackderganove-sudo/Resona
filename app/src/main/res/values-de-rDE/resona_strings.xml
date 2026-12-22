@@ -864,6 +864,13 @@
     <string name="resona_mix_glow_label">Mixing</string>
     <string name="resona_mini_player_cover_colors">Cover-Farben</string>
     <string name="resona_mini_player_cover_colors_desc">Die ganze App (Farben, Glas-Leisten) und der Mini-Player nutzen die zwei Hauptfarben des aktuellen Covers als Verlauf. Aus: nur eine Farbe.</string>
+    <string name="resona_karaoke">Karaoke</string>
+    <string name="resona_karaoke_desc">Macht den Gesang leiser, damit du mitsingen kannst. Das Handy trennt ihn selbst, während der Song läuft; das kostet zusätzlich Akku.</string>
+    <string name="resona_karaoke_vocals">Gesang</string>
+    <string name="resona_karaoke_preparing">Gesang wird getrennt …</string>
+    <string name="resona_karaoke_unsupported">Bei diesem Titel ist Karaoke nicht möglich.</string>
+    <string name="resona_karaoke_slow">Dieses Gerät trennt den Gesang zu langsam für die Wiedergabe.</string>
+    <string name="resona_karaoke_bitperfect">Karaoke geht nicht, solange der USB-DAC bitgenau ausgibt.</string>
 
     <!-- Bugtest 19.12.: formerly hardcoded English texts -->
     <string name="resona_lyrics_anim_tuning">Animation feinjustieren</string>

@@ -104,8 +104,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -141,6 +143,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.BlurRadiusKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
+import moe.rukamori.archivetune.constants.KaraokeEnabledKey
 import moe.rukamori.archivetune.constants.LyricsBackgroundStyle
 import moe.rukamori.archivetune.constants.LyricsBackgroundStyleKey
 import moe.rukamori.archivetune.constants.LyricsControlsVisibility
@@ -169,6 +172,7 @@ import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.rememberArchiveTuneLyricsFontFamily
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.resona.karaoke.KaraokeLyricsBar
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LyricsRenderScreenState
 import moe.rukamori.archivetune.viewmodels.LyricsRenderViewModel
@@ -554,6 +558,14 @@ fun LyricsScreen(
                     Modifier
                         .fillMaxSize()
                         .consumeUnhandledPointerInput(),
+            )
+            KaraokeLyricsBar(
+                foregroundColor = foregroundColor,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .lyricsStageEntrance(transitionProgress, HEADER_STAGE_START, HEADER_STAGE_END, HeaderTextStageTravel),
             )
 
             Column(
@@ -1065,6 +1077,16 @@ private fun AppleMusicTrackHeader(
 
         Spacer(modifier = Modifier.width(12.dp))
 
+        val (karaokeOn, onKaraokeChange) = rememberPreference(KaraokeEnabledKey, false)
+        AppleMusicHeaderIconButton(
+            iconRes = R.drawable.mic,
+            contentDescription = stringResource(R.string.resona_karaoke),
+            foregroundColor = foregroundColor,
+            onClick = { onKaraokeChange(!karaokeOn) },
+            selected = karaokeOn,
+            modifier = headerTextEntrance.testTag("karaokeButton"),
+        )
+
         AppleMusicHeaderIconButton(
             iconRes = R.drawable.more_horiz,
             contentDescription = stringResource(R.string.more_options),
@@ -1100,10 +1122,12 @@ private fun AppleMusicHeaderIconButton(
     foregroundColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     Box(
         modifier =
             modifier
+                .semantics { if (selected) this.selected = true }
                 .size(48.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -1119,13 +1143,16 @@ private fun AppleMusicHeaderIconButton(
                     .size(32.dp)
                     .resonaPlayerGlass(CircleShape, tint = foregroundColor)
                     .clip(CircleShape)
-                    .background(resonaPlayerGlassColor(foregroundColor.copy(alpha = 0.16f))),
+                    .background(
+                        if (selected) foregroundColor.copy(alpha = 0.92f)
+                        else resonaPlayerGlassColor(foregroundColor.copy(alpha = 0.16f)),
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
-                tint = foregroundColor,
+                tint = if (!selected) foregroundColor else if (foregroundColor.luminance() > 0.5f) Color.Black else Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
