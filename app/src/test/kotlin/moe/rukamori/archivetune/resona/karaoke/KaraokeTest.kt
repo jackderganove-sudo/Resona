@@ -188,10 +188,10 @@ class KaraokeTest {
     }
 
     @Test
-    fun avoidsOnlyTheSlowestCores() {
-        val pixel = mapOf(0 to 2_000L, 1 to 2_000L, 2 to 3_380L, 3 to 3_380L, 4 to 3_380L, 5 to 3_380L, 6 to 4_110L)
-        assertEquals(listOf(2, 3, 4, 5, 6), KaraokeCpu.faster(pixel))
-        assertTrue(KaraokeCpu.faster(mapOf(0 to 1L, 1 to 1L)).isEmpty())
-        assertTrue(KaraokeCpu.faster(mapOf(0 to 1L, 1 to 2L)).isEmpty())
+    fun usesTheMiddleCores() {
+        val pixel = mapOf(0 to 2_649L, 1 to 2_649L, 2 to 3_380L, 3 to 3_380L, 4 to 3_380L, 5 to 3_380L, 6 to 4_110L)
+        assertEquals(listOf(2, 3, 4, 5), KaraokeCpu.middle(pixel))
+        assertEquals(listOf(4, 5), KaraokeCpu.middle((0..7).associateWith { if (it < 4) 1L else 2L }))
+        assertTrue(KaraokeCpu.middle(mapOf(0 to 1L, 1 to 1L)).isEmpty())
     }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 import java.io.File
+import java.util.concurrent.Executors
 import kotlin.math.max
 
 /** What the karaoke card shows. */
@@ -55,14 +56,18 @@ internal data class KaraokePlayback(
 object ResonaKaraoke {
     private const val TAG = "ResonaKaraoke"
     private const val MAX_SECONDS = 12 * 60
-    /** One thread took 0.5 s per piece on a Pixel 11 Pro, two or three 0.7 to 1.8 s (they wait for each other). */
-    private const val THREADS = 1
     private const val AHEAD_SECONDS = 60
     private const val NEXT_SONG_CHUNKS = 5
     private const val KEEP_FREE_BYTES = 300_000_000L
 
     private val _status = MutableStateFlow<KaraokeStatus>(KaraokeStatus.Off)
     val status: StateFlow<KaraokeStatus> = _status.asStateFlow()
+
+    /**
+     * One thread for the life of the app: the network's OpenMP runtime does not survive it ending and
+     * a second one starting. It also keeps a restart waiting until the last network is freed.
+     */
+    private val executor = Executors.newSingleThreadExecutor { Thread(it, "resona-karaoke") }
 
     private var worker: Worker? = null
 
@@ -79,7 +84,7 @@ object ResonaKaraoke {
         if (worker != null) return
         KaraokeMix.enabled = true
         _status.value = KaraokeStatus.Preparing
-        worker = Worker(context.applicationContext, factory).also { it.start() }
+        worker = Worker(context.applicationContext, factory).also { executor.execute(it) }
     }
 
     @Synchronized
@@ -105,7 +110,7 @@ object ResonaKaraoke {
         }
     }
 
-    private class Worker(private val context: Context, private val factory: DataSource.Factory) : Thread("resona-karaoke") {
+    private class Worker(private val context: Context, private val factory: DataSource.Factory) : Runnable {
         @Volatile
         var stopped = false
         private val songs = LinkedHashMap<String, Song>()
@@ -117,15 +122,17 @@ object ResonaKaraoke {
         private var chunkCost = 1.5
 
         override fun run() {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
+            if (stopped) return
+            // Behind the audio and the renderer, but ahead of ordinary background work.
+            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND)
             var network: NcnnVocalNetwork? = null
             try {
                 // Before the network runs: its threads inherit the cores.
-                val pinned = KaraokeCpu.avoidSlowCores()
-                val loaded = NcnnVocalNetwork(context.assets, THREADS).also { network = it }
-                Timber.tag(TAG).i("model ready, pinned=%s", pinned)
+                val threads = KaraokeCpu.prepare()
+                val loaded = NcnnVocalNetwork(context.assets, threads).also { network = it }
+                Timber.tag(TAG).i("model ready, %d threads", threads)
                 val separator = ChunkSeparator(loaded)
-                while (!stopped) if (!work(separator)) sleep(200)
+                while (!stopped) if (!work(separator)) Thread.sleep(200)
             } catch (e: Throwable) {
                 Timber.tag(TAG).w(e, "karaoke stopped")
                 if (!stopped) _status.value = KaraokeStatus.Unsupported

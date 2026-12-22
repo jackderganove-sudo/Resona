@@ -67,8 +67,8 @@ KARAOKE_JNI(jlong, NcnnVocalNetwork, create)(JNIEnv *env, jobject, jobject asset
     auto *net = new ncnn::Net();
     net->opt.num_threads = threads;
     net->opt.use_vulkan_compute = false;
-    // Waiting threads sleep at once instead of burning battery.
-    net->opt.openmp_blocktime = 0;
+    // Between two layers the threads wait awake: falling asleep each time made them slower than one.
+    net->opt.openmp_blocktime = 20;
     net->register_custom_layer("WLinear", WLinear_layer_creator);
     AAssetManager *manager = AAssetManager_fromJava(env, assets);
     const char *chars = env->GetStringUTFChars(name, nullptr);

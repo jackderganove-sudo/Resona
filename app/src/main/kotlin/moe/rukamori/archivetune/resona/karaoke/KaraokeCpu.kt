@@ -8,23 +8,27 @@ package moe.rukamori.archivetune.resona.karaoke
 import java.io.File
 
 /**
- * Keeps the separation off the slowest cores, where it might not keep up with the song. It may
- * use all others: on the two fastest alone it competed with the renderer of the lyrics screen.
+ * Puts the separation on the middle cores of the phone: the slowest do not keep up with the song,
+ * the fastest belongs to the renderer of the lyrics screen, which would take turns with it.
  */
 internal object KaraokeCpu {
     private val available = runCatching { System.loadLibrary("resona_karaoke") }.isSuccess
 
-    /** Pins the current thread and all threads it starts later; without success everything still works. */
-    fun avoidSlowCores(): Boolean {
-        if (!available) return false
-        val cores = faster(frequencies())
-        return cores.isNotEmpty() && runCatching { pinThread(cores.toIntArray()) }.getOrDefault(false)
+    /** Pins the current thread and all threads it starts later; returns how many threads fit there. */
+    fun prepare(): Int {
+        val cores = middle(frequencies())
+        if (available && cores.isNotEmpty()) runCatching { pinThread(cores.toIntArray()) }
+        return cores.size.coerceIn(1, MAX_THREADS)
     }
 
-    /** All cores above the slowest kind, or none if that leaves no real choice. */
-    fun faster(frequencies: Map<Int, Long>): List<Int> {
-        val slowest = frequencies.values.minOrNull() ?: return emptyList()
-        return frequencies.filterValues { it > slowest }.keys.sorted().takeIf { it.size >= 2 }.orEmpty()
+    /** The cores between the slowest and the fastest kind; with only two kinds, half of the faster ones. */
+    fun middle(frequencies: Map<Int, Long>): List<Int> {
+        val kinds = frequencies.entries.groupBy({ it.value }, { it.key }).toSortedMap().values.map { it.sorted() }
+        return when (kinds.size) {
+            0, 1 -> emptyList()
+            2 -> kinds[1].take((kinds[1].size + 1) / 2)
+            else -> kinds.subList(1, kinds.size - 1).flatten()
+        }
     }
 
     private fun frequencies(): Map<Int, Long> =
@@ -33,6 +37,8 @@ internal object KaraokeCpu {
                 core to File("/sys/devices/system/cpu/cpu$core/cpufreq/cpuinfo_max_freq").readText().trim().toLong()
             }.getOrNull()
         }.toMap()
+
+    private const val MAX_THREADS = 4
 
     private external fun pinThread(cores: IntArray): Boolean
 }
