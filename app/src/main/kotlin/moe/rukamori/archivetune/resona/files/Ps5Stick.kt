@@ -66,6 +66,7 @@ object Ps5Stick {
     private const val TAG = "ResonaStick"
     private const val PREFS = "resona_stick"
     private const val KEY_TREE = "tree"
+    private const val KEY_NAME = "tree_name"
     private const val KEY_PLAYLISTS = "playlists"
     private const val KEY_FLAT = "flat"
     private const val KEY_FORMAT = "format"
@@ -115,7 +116,7 @@ object Ps5Stick {
 
     fun tree(context: Context): Uri? = prefs(context).getString(KEY_TREE, null)?.let(Uri::parse)
 
-    fun setTree(context: Context, uri: Uri?) = prefs(context).edit().putString(KEY_TREE, uri?.toString()).apply()
+    fun setTree(context: Context, uri: Uri?) = prefs(context).edit().putString(KEY_TREE, uri?.toString()).remove(KEY_NAME).apply()
 
     fun playlists(context: Context): Set<String> = prefs(context).getStringSet(KEY_PLAYLISTS, emptySet()).orEmpty()
 
@@ -156,7 +157,19 @@ object Ps5Stick {
 
     fun setCoverTest(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_COVER_TEST, value).apply()
 
-    fun stickName(context: Context): String? = tree(context)?.let { DocumentFile.fromTreeUri(context, it)?.name }
+    /** Name of the chosen stick, null only if none is chosen. Unplugged it has no name, so the last one is kept. */
+    fun stickName(context: Context): String? {
+        val tree = tree(context) ?: return null
+        val name = DocumentFile.fromTreeUri(context, tree)?.name
+        if (name != null) {
+            prefs(context).edit().putString(KEY_NAME, name).apply()
+            return name
+        }
+        return prefs(context).getString(KEY_NAME, null) ?: volume(context) ?: MUSIC
+    }
+
+    /** The chosen folder can be read now (stick plugged in, or a folder on the phone). */
+    fun isReachable(context: Context): Boolean = tree(context)?.let { DocumentFile.fromTreeUri(context, it)?.exists() } == true
 
     private fun music(context: Context, create: Boolean): DocumentFile? {
         val root = tree(context)?.let { DocumentFile.fromTreeUri(context, it) } ?: return null
