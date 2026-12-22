@@ -960,6 +960,14 @@ fun PlayerTimeLabel(
             modifier = Modifier.align(Alignment.CenterStart),
         )
 
+        // Resona: glowing "Lossless" or codec and bitrate of the playing song.
+        if (centerContent == null) {
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                color = textBackgroundColor,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+
         if (centerContent != null) {
             Box(
                 modifier = Modifier.align(Alignment.Center),
@@ -2002,16 +2010,6 @@ fun PlayerControlsContent(
             centerContent =
                 if (playerDesignStyle == PlayerDesignStyle.V7 && currentFormat != null) {
                     {
-                        val codec = currentFormat.mimeType.substringAfter("/").uppercase()
-                        val label =
-                            when {
-                                codec.contains("FLAC") || codec.contains("ALAC") -> "Lossless"
-                                codec.contains("OPUS") -> codec
-                                codec.contains("AAC") -> codec
-                                codec.contains("MP4A") -> "AAC"
-                                codec.contains("VORBIS") -> "Vorbis"
-                                else -> codec
-                            }
                         Surface(
                             shape = RoundedCornerShape(4.dp),
                             color = textBackgroundColor.copy(alpha = 0.12f),
@@ -2027,10 +2025,10 @@ fun PlayerControlsContent(
                                         tint = textBackgroundColor.copy(alpha = 0.8f),
                                     )
                                     Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = label,
+                                    moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                                        color = textBackgroundColor,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = textBackgroundColor.copy(alpha = 0.8f),
+                                        showWhileMixing = true,
                                     )
                                 }
                             }
@@ -2903,7 +2901,6 @@ private fun V8PlaybackProgress(
 
             if (currentFormat != null) {
                 V8QualityChip(
-                    currentFormat = currentFormat,
                     foreground = foreground,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -2923,15 +2920,9 @@ private fun V8PlaybackProgress(
 
 @Composable
 private fun V8QualityChip(
-    currentFormat: FormatEntity,
     foreground: Color,
     modifier: Modifier = Modifier,
 ) {
-    val label =
-        remember(currentFormat.mimeType, currentFormat.codecs) {
-            currentFormat.codecLabel()
-        }
-
     Surface(
         shape = RoundedCornerShape(6.dp),
         color = foreground.copy(alpha = 0.1f),
@@ -2953,11 +2944,10 @@ private fun V8QualityChip(
                 tint = foreground.copy(alpha = 0.72f),
                 modifier = Modifier.size(15.dp),
             )
-            Text(
-                text = label,
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                color = foreground,
                 style = MaterialTheme.typography.labelSmall,
-                color = foreground.copy(alpha = 0.72f),
-                maxLines = 1,
+                showWhileMixing = true,
             )
         }
     }
@@ -3539,6 +3529,11 @@ private fun V9PortraitContent(
                         modifier = Modifier.align(Alignment.CenterStart)
                     )
 
+                    moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(
+                        color = textBackgroundColor,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+
                     Text(
                         text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
                         style = MaterialTheme.typography.titleMedium,
@@ -3948,6 +3943,7 @@ private fun V9PlaybackProgress(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            moe.rukamori.archivetune.resona.lossless.ResonaPlayingQuality(color = textColor)
             Text(
                 text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
                 style = MaterialTheme.typography.titleMedium,

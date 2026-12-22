@@ -83,7 +83,7 @@ class PlayerConnection(
         }
     val currentFormat =
         mediaMetadata.flatMapLatest { mediaMetadata ->
-            database.format(mediaMetadata?.id)
+            service.losslessFiles.format(mediaMetadata?.id)
         }
 
     val queueTitle = MutableStateFlow<String?>(null)

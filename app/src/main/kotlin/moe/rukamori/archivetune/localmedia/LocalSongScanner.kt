@@ -49,6 +49,7 @@ import moe.rukamori.archivetune.db.entities.AlbumEntity
 import moe.rukamori.archivetune.db.entities.ArtistEntity
 import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.db.entities.LyricsEntity
+import moe.rukamori.archivetune.db.entities.withEmbeddedLyrics
 import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.db.entities.SongAlbumMap
 import moe.rukamori.archivetune.db.entities.SongArtistMap
@@ -652,15 +653,7 @@ class LocalSongScanner @Inject constructor(
     ) {
         val embeddedLyrics = track.embeddedLyrics
         if (embeddedLyrics != null) {
-            if (existingLyrics == null || existingLyrics.hasGenericSource()) {
-                database.upsert(
-                    LyricsEntity(
-                        id = track.id,
-                        lyrics = embeddedLyrics,
-                        source = LyricsEntity.Source.EMBEDDED.value,
-                    ),
-                )
-            }
+            existingLyrics.withEmbeddedLyrics(track.id, embeddedLyrics)?.let { database.upsert(it) }
             return
         }
 

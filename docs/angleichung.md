@@ -86,6 +86,9 @@ bleiben bewusst.
 | Resona Desktop für Linux (Runde 19) | nur Desktop | Compose Multiplatform im Android-Repo (`:desktop`), libmpv + yt-dlp, Suche, Warteschlange, Radio, Verlauf, Verlauf-Mixe, Bibliothek, MPRIS, Tray, Mini-Player; Releases `desktop-v0.x.y` | ja (Desktop v0.1.0–v0.1.2) |
 | Heimnetz-Sync (Runde 19) | gleich, Technik je Plattform | jedes Gerät mit jedem: Wiedergaben, Skips, Likes, eigene Playlists; Kopplung per QR/Code, AES-GCM; gleiche Testvektoren (`:sync` / `Trop/Resona/Sync`); Handy/iPad antworten solange die App offen ist | ja (Android v1.0.32, iPad v0.8.41, Desktop v0.1.2) |
 | Lossless-Status (22.12.) | gleich | Seite „Lossless-Status“: ganze Bibliothek oder eine Playlist, Filter Alle/Fehlt/Importiert; Einstieg über lokale Musik und das Playlist-Menü; gleiche Abgleich-Regeln und Tests (`LosslessMatching`) | Branch claude/project-thread-5joogu |
+| Lyrics importierter Songs (22.12.) | gleich | zuerst aus dem Internet (Titel/Künstler), der Text in der Datei nur als Ersatz; Android fragt nach einem Tag erneut, iPad nach 10 Minuten bzw. Neustart | Branch claude/project-thread-5joogu |
+| Leuchtende Qualitätsanzeige (22.12.) | gleich | zwischen den Zeiten im Player: „Lossless“, sonst Codec und Bitrate („Opus · 149 kbps“); gleiche Regeln und Tests (`PlayingQuality`); Android blendet sie während „Mixing“ aus | Branch claude/project-thread-5joogu |
+| Lossless-Datei statt Stream (22.12.) | gleich | jeder YouTube-Song spielt überall die passende importierte Lossless-Datei (auch Musikvideos, dann ohne Videobild und SponsorBlock); Like, Verlauf, Lyrics und Playlists bleiben am Song; defekte Datei: zurück zum Stream (`LosslessFiles` / `LosslessPlayback`) | Branch claude/project-thread-5joogu |
 
 ## Desktop-Spalte (Runde 19, Abschluss)
 

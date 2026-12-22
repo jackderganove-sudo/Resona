@@ -697,7 +697,7 @@ class MusicService :
     private val currentFormat =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
-                database.format(mediaMetadata?.id)
+                losslessFiles.format(mediaMetadata?.id)
             }.flowOn(Dispatchers.IO)
 
     private val normalizeFactor = MutableStateFlow(1f)
@@ -907,6 +907,9 @@ class MusicService :
 
     @Inject
     lateinit var resonaDownloadFiles: moe.rukamori.archivetune.resona.files.ResonaDownloadFiles
+
+    @Inject
+    lateinit var losslessFiles: moe.rukamori.archivetune.resona.lossless.LosslessFiles
 
     private lateinit var localPlaybackPlayer: SwappableLocalPlayer
     val localPlayer: ExoPlayer
@@ -8348,6 +8351,13 @@ class MusicService :
         recoverySnapshot: PlaybackRecoverySnapshot,
     ) {
         val currentMediaId = recoverySnapshot.mediaId
+        // Resona: a broken or meanwhile deleted lossless file, back to the stream.
+        if (losslessFiles.isPlaying(currentMediaId)) {
+            Timber.tag("MusicService").w(error, "Lossless file of %s failed, using the stream", currentMediaId)
+            losslessFiles.markFailed(currentMediaId)
+            preparePlaybackFromSnapshot(recoverySnapshot)
+            return
+        }
         activeModuleAudio[currentMediaId]?.let { selection ->
             if (!recoverModulePlaybackError(error, recoverySnapshot, selection)) finishUnrecoveredPlaybackError(error)
             return
@@ -8560,9 +8570,26 @@ class MusicService :
         val soundcloudSegments = SoundCloudPlayback.segmentFactory(mediaOkHttpClient)
 
         return DataSource.Factory {
+            // One data source reads one playback, also after seeks: file or stream is decided once.
+            var losslessDecided = false
+            var losslessUri: Uri? = null
             SchemeRoutingDataSource { dataSpec ->
                 val mediaId = dataSpec.key
+                if (!losslessDecided && mediaId != null) {
+                    losslessUri = losslessFiles.open(mediaId)
+                    losslessDecided = true
+                }
+                val lossless = losslessUri
                 when {
+                    // Resona: the imported lossless file of the song wins over download and stream.
+                    mediaId != null && lossless != null -> {
+                        database.getFormatByIdBlocking(mediaId)?.let { format ->
+                            audioNormalizationFactorCache[mediaId] =
+                                calculateAudioNormalizationFactor(format, normalizeAudio = true)
+                        }
+                        scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                        ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec -> spec.withUri(lossless) }
+                    }
                     dataSpec.uri.scheme == "mixcloud" || mediaId.isMixcloudMediaId() -> {
                         // History/library need the song row; recoverSong skips YouTube lookups for mixes.
                         if (mediaId != null) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
@@ -8903,7 +8930,10 @@ class MusicService :
 
     private fun createMediaSourceFactory(): androidx.media3.exoplayer.source.MediaSource.Factory =
         // Resona round 17: downloaded SoundCloud tracks play progressive, not as HLS.
-        moe.rukamori.archivetune.resona.sources.SourceDownloadAwareMediaSourceFactory(createModuleMediaSourceFactory()) { id ->
+        moe.rukamori.archivetune.resona.sources.SourceDownloadAwareMediaSourceFactory(
+            delegate = createModuleMediaSourceFactory(),
+            onItem = { losslessFiles.remember(it.metadata) },
+        ) { id ->
             resonaDownloadFiles.uriFor(id) != null || downloadCache.isFullyCached(id)
         }
 
@@ -8914,7 +8944,8 @@ class MusicService :
             bindings = moduleBindings,
             storage = moduleStorage,
             completedDownload = { id ->
-                moduleDownloadUtil.downloadManager.downloadIndex.getDownload(id)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
+                moduleDownloadUtil.downloadManager.downloadIndex.getDownload(id)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED ||
+                    losslessFiles.find(id) != null
             },
             selected = ::onModuleSourceOutcome,
         )

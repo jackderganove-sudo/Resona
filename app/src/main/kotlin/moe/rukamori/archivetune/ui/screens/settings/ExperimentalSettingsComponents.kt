@@ -941,7 +941,10 @@ private fun formatStats(
                 ),
             )
         }
-        add(NerdStat(R.drawable.info, stringResource(R.string.nerd_stats_itag_label), format.itag.toString()))
+        // Only YouTube streams have an itag.
+        if (format.itag > 0) {
+            add(NerdStat(R.drawable.info, stringResource(R.string.nerd_stats_itag_label), format.itag.toString()))
+        }
     }
 }
 

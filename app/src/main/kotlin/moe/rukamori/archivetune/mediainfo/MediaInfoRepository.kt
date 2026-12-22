@@ -25,9 +25,10 @@ import moe.rukamori.archivetune.modules.ModuleTrackDetailsResult
 class MediaInfoRepository @Inject constructor(
     private val database: MusicDatabase,
     private val moduleContent: ModuleContentRepository,
+    private val losslessFiles: moe.rukamori.archivetune.resona.lossless.LosslessFiles,
 ) {
     fun observeLocal(videoId: String): Flow<LocalMediaInfo> =
-        combine(database.song(videoId), database.format(videoId)) { song, format ->
+        combine(database.song(videoId), losslessFiles.format(videoId)) { song, format ->
             LocalMediaInfo(
                 title = song?.title,
                 artists = song?.artists?.takeIf { it.isNotEmpty() }?.joinToString { it.name },
