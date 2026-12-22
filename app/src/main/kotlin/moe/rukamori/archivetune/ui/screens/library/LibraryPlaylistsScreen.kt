@@ -231,7 +231,7 @@ fun LibraryPlaylistsScreen(
         remember(menuState, coroutineScope) {
             { playlist ->
                 menuState.show {
-                    PlaylistLibraryMenu(playlist, coroutineScope, menuState)
+                    PlaylistLibraryMenu(playlist, coroutineScope, menuState, navController)
                 }
             }
         }
@@ -563,12 +563,14 @@ internal fun PlaylistLibraryMenu(
     playlist: Playlist,
     coroutineScope: CoroutineScope,
     menuState: MenuState,
+    navController: NavController,
 ) {
     if (playlist.playlist.isEditable || playlist.songCount != 0) {
         PlaylistMenu(
             playlist = playlist,
             coroutineScope = coroutineScope,
             onDismiss = menuState::dismiss,
+            navController = navController,
         )
     } else {
         playlist.playlist.browseId?.let { browseId ->

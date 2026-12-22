@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
+import androidx.navigation.NavController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,7 @@ import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
+import moe.rukamori.archivetune.resona.lossless.LosslessRoutes
 import moe.rukamori.archivetune.ui.component.AssignTagsDialog
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.EditPlaylistDialog
@@ -106,6 +108,7 @@ public fun PlaylistMenu(
     songList: List<Song>? = emptyList(),
     onChangeCover: (() -> Unit)? = null,
     onRemoveCover: (() -> Unit)? = null,
+    navController: NavController? = null,
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
@@ -659,6 +662,17 @@ public fun PlaylistMenu(
 
         if (autoPlaylist != true) {
             MenuSection(title = stringResource(R.string.menu_section_library)) {
+                if (navController != null && hasSongs) {
+                    action(
+                        title = stringResource(R.string.resona_lossless_title),
+                        icon = R.drawable.library_add_check,
+                        navigates = true,
+                        onClick = {
+                            onDismiss()
+                            navController.navigate(LosslessRoutes.status(playlist.id))
+                        },
+                    )
+                }
                 action(
                     title = stringResource(R.string.sync_playlist),
                     icon = R.drawable.sync,

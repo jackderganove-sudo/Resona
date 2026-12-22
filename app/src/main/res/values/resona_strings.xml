@@ -409,4 +409,20 @@
     <string name="resona_queue_cached_songs">Cached songs</string>
     <string name="resona_queue_selection">Selection</string>
     <string name="resona_queue_mix_from_playlist">Mix from playlist</string>
+
+    <!-- Lossless import status -->
+    <string name="resona_lossless_title">Lossless status</string>
+    <string name="resona_lossless_library">Whole library</string>
+    <string name="resona_lossless_summary">%1$d of %2$d songs imported as lossless</string>
+    <string name="resona_lossless_filter_all">All (%1$d)</string>
+    <string name="resona_lossless_filter_missing">Missing (%1$d)</string>
+    <string name="resona_lossless_filter_imported">Imported (%1$d)</string>
+    <string name="resona_lossless_state_imported">Imported</string>
+    <string name="resona_lossless_state_lossy">Compressed only</string>
+    <string name="resona_lossless_state_missing">Missing</string>
+    <string name="resona_lossless_no_files">No local files found yet. Import your lossless files under “Local”, then you see here which songs are still missing.</string>
+    <string name="resona_lossless_open_local">Open local music</string>
+    <string name="resona_lossless_empty_source">No saved songs here. Open or sync the playlist once so that Resona knows its songs.</string>
+    <string name="resona_lossless_all_imported">Everything is imported as lossless.</string>
+    <string name="resona_lossless_none_imported">None of these songs is imported as lossless yet.</string>
 </resources>

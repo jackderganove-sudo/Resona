@@ -128,6 +128,20 @@ fun NavGraphBuilder.navigationBuilder(
     composable("local_songs") {
         LocalSongScreen(navController)
     }
+    // Resona: which songs are imported as lossless files, which are missing.
+    composable(
+        route = moe.rukamori.archivetune.resona.lossless.LosslessRoutes.STATUS,
+        arguments =
+            listOf(
+                navArgument(moe.rukamori.archivetune.resona.lossless.LosslessRoutes.PLAYLIST) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) {
+        moe.rukamori.archivetune.resona.lossless.LosslessStatusScreen(navController)
+    }
     composable(LocalSongSettingsRoute) { backStackEntry ->
         val localSongsEntry = remember(backStackEntry) { navController.getBackStackEntry("local_songs") }
         LocalSongSettings(navController, hiltViewModel(localSongsEntry))

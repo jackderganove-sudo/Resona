@@ -803,6 +803,20 @@ interface DatabaseDao {
     @Query("SELECT * FROM song WHERE isLocal = 1 ORDER BY title COLLATE NOCASE, id")
     fun localSongs(): Flow<List<Song>>
 
+    /** Whole library for the lossless status: library, liked and songs of the saved playlists. */
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM song
+        WHERE isLocal = 0 AND isPodcast = 0 AND title != ''
+          AND (inLibrary IS NOT NULL OR liked = 1 OR id IN (
+              SELECT songId FROM playlist_song_map
+              WHERE playlistId IN (SELECT id FROM playlist WHERE bookmarkedAt IS NOT NULL)))
+        ORDER BY title COLLATE NOCASE, id
+        """,
+    )
+    fun losslessCandidateSongs(): Flow<List<Song>>
+
     @Query("SELECT id FROM song WHERE isLocal = 1")
     suspend fun localSongIds(): List<String>
 
