@@ -57,6 +57,7 @@ import moe.rukamori.archivetune.LocalDownloadUtil
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.LocalSyncUtils
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.InnerTubeCookieKey
 import moe.rukamori.archivetune.constants.ListThumbnailSize
 import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
 import moe.rukamori.archivetune.constants.ThumbnailCornerRadius
@@ -67,10 +68,12 @@ import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.utils.completed
+import moe.rukamori.archivetune.innertube.utils.hasYouTubeLoginCookie
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
+import moe.rukamori.archivetune.resona.PlaylistMerge
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.ListDialog
 import moe.rukamori.archivetune.ui.component.MenuAction
@@ -123,6 +126,9 @@ fun YouTubePlaylistMenu(
             playlistPin?.let { pin -> speedDialPins.any { it.type == pin.type && it.id == pin.id } } == true
         }
 
+    val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
+    val isLoggedIn = remember(innerTubeCookie) { hasYouTubeLoginCookie(innerTubeCookie) }
+
     var showChoosePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showImportPlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showErrorPlaylistAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -131,51 +137,31 @@ fun YouTubePlaylistMenu(
         mutableStateOf(mutableListOf<MediaMetadata>())
     }
 
+    val getSongIds: suspend () -> List<String> = {
+        // The screen may have loaded only the first page: fetch the whole playlist.
+        val allSongs =
+            YouTube
+                .playlist(playlist.id)
+                .completed()
+                .getOrNull()
+                ?.songs
+                .orEmpty()
+                .ifEmpty { songs }
+                .map { it.toMediaMetadata() }
+        database.withTransaction {
+            allSongs.forEach(::insert)
+        }
+        allSongs.map { it.id }
+    }
+
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
-        onGetSong = {
-            val allSongs =
-                songs
-                    .ifEmpty {
-                        YouTube
-                            .playlist(playlist.id)
-                            .completed()
-                            .getOrNull()
-                            ?.songs
-                            .orEmpty()
-                    }.map {
-                        it.toMediaMetadata()
-                    }
-            database.withTransaction {
-                allSongs.forEach(::insert)
-            }
-            allSongs.map { it.id }
-        },
+        onGetSong = getSongIds,
         onDismiss = { showChoosePlaylistDialog = false },
-        onAddComplete = { songCount, playlistNames ->
-            val message =
-                when {
-                    songCount == 1 && playlistNames.size == 1 -> {
-                        context.getString(R.string.added_to_playlist, playlistNames.first())
-                    }
-
-                    songCount > 1 && playlistNames.size == 1 -> {
-                        context.getString(
-                            R.string.added_n_songs_to_playlist,
-                            songCount,
-                            playlistNames.first(),
-                        )
-                    }
-
-                    songCount == 1 -> {
-                        context.getString(R.string.added_to_n_playlists, playlistNames.size)
-                    }
-
-                    else -> {
-                        context.getString(R.string.added_n_songs_to_n_playlists, songCount, playlistNames.size)
-                    }
-                }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        isExcluded = { it.playlist.browseId == playlist.id },
+        onTargetsPicked = { targets ->
+            PlaylistMerge.start(context, database, isLoggedIn, targets, getSongIds)
+            onDismiss()
         },
     )
 

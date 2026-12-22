@@ -81,6 +81,24 @@ object ResonaPlaylistTools {
         return result
     }
 
+    /**
+     * Songs of [source] that are not in [existing] yet, in order and each only once.
+     * Same rule as [duplicatePositions]: same song id or same title + main artist.
+     */
+    fun missingSongs(existing: List<ToolSong>, source: List<ToolSong>): List<ToolSong> {
+        // Titles made only of symbols normalize to nothing; those compare by id alone.
+        fun key(song: ToolSong) = normalize(song.title).takeIf { it.isNotEmpty() }?.let { it + "|" + normalize(song.artist) }
+        val ids = existing.mapTo(HashSet()) { it.songId }
+        val keys = existing.mapNotNullTo(HashSet(), ::key)
+        return source.filter { song ->
+            val key = key(song)
+            val isNew = song.songId !in ids && (key == null || key !in keys)
+            ids += song.songId
+            key?.let(keys::add)
+            isNew
+        }
+    }
+
     /** Groups by main artist; groups smaller than [minGroup] go together into [otherName]. */
     fun splitByArtist(songs: List<ToolSong>, minGroup: Int = 3, otherName: String = "Other"): List<Pair<String, List<ToolSong>>> {
         val groups = songs.sortedBy { it.position }.groupBy { it.artist.ifBlank { otherName } }

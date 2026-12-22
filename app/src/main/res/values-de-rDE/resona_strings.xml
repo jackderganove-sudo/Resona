@@ -884,4 +884,21 @@
     <string name="resona_queue_cached_songs">Zwischengespeicherte Songs</string>
     <string name="resona_queue_selection">Auswahl</string>
     <string name="resona_queue_mix_from_playlist">Mix aus der Playlist</string>
+    <string name="resona_merge_hint">Nur Songs, die dort noch fehlen, werden hinzugefügt</string>
+    <string name="resona_merge_running">Playlist wird hinzugefügt …</string>
+    <string name="resona_merge_no_songs">Diese Playlist hat keine Songs zum Hinzufügen</string>
+    <string name="resona_merge_nothing_new">Alle Songs sind schon in „%1$s“</string>
+    <string name="resona_merge_failed">Songs konnten nicht zu „%1$s“ hinzugefügt werden</string>
+    <plurals name="resona_merge_added">
+        <item quantity="one">%1$d Song zu „%2$s“ hinzugefügt</item>
+        <item quantity="other">%1$d Songs zu „%2$s“ hinzugefügt</item>
+    </plurals>
+    <plurals name="resona_merge_skipped">
+        <item quantity="one">%1$d war schon drin</item>
+        <item quantity="other">%1$d waren schon drin</item>
+    </plurals>
+    <plurals name="resona_merge_not_added">
+        <item quantity="one">%1$d ging nicht</item>
+        <item quantity="other">%1$d gingen nicht</item>
+    </plurals>
 </resources>
