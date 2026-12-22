@@ -139,6 +139,7 @@ struct StickSyncView: View {
                 if done.compressed > 0 {
                     result! += " " + String(localized: "\(done.compressed) less played songs were compressed to make everything fit.")
                 }
+                result! += " " + String(localized: "Everything is written, you can unplug the stick.")
             } catch {
                 result = error.localizedDescription
             }

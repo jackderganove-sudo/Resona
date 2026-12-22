@@ -271,6 +271,13 @@ final class StickSync {
         return ext == "m4a" || (LocalMusicLibrary.isLocal(songId) && Self.directExtensions.contains(ext)) ? url : nil
     }
 
+    /// Really on the stick, not only in the cache: iPadOS has no eject for apps, so "done" must mean it can be unplugged.
+    private func flush(_ url: URL) {
+        guard let handle = try? FileHandle(forWritingTo: url) else { return }
+        try? handle.synchronize()
+        try? handle.close()
+    }
+
     private func fileSize(_ url: URL) -> Int64 {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
     }
@@ -417,6 +424,7 @@ final class StickSync {
                     } else {
                         try fm.copyItem(at: source.url, to: target)
                     }
+                    flush(target)
                     if let key = manifest.songs.first(where: { $0.value.path == path })?.key {
                         manifest.songs[key]?.format = StickManifest.currentFormat
                         manifest.songs[key]?.size = (try? fm.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
@@ -434,6 +442,7 @@ final class StickSync {
         }
         if !movesFinished { finishMoves() }
         try manifest.encoded().write(to: manifestURL, options: .atomic)
+        flush(manifestURL)
         return Result(copied: copied, missing: missing, compressed: compressed)
     }
 }
