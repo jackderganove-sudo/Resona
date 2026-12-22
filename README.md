@@ -3,10 +3,10 @@
 Resona is a YouTube Music client for Android. It is a fork of
 [ArchiveTune](https://github.com/rukamori/ArchiveTune) by rukamori and its
 contributors (GPLv3), with Resona's own additions ported over from the
-[iPad app](https://github.com/jackderganove-sudo/Resona).
+[iPad app](ipad/README.md).
 
 - Package name: `dev.jackderganove.resona` (installs next to ArchiveTune)
-- Releases: signed APKs on [GitHub Releases](https://github.com/jackderganove-sudo/Resona-Android/releases), built by CI on every push to `main`
+- Releases: signed APKs on [GitHub Releases](https://github.com/jackderganove-sudo/Resona/releases), built by CI on every push to `main`
 - The in-app updater checks this repository's releases, nothing else
 - No telemetry, no crash reporting, no remote kill switch
 
@@ -14,7 +14,7 @@ contributors (GPLv3), with Resona's own additions ported over from the
 
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on the phone.
 2. Tap **Add App** and paste
-   `https://github.com/jackderganove-sudo/Resona-Android`
+   `https://github.com/jackderganove-sudo/Resona`
 3. Leave the source on **GitHub**. Under **APK filter (regex)** enter
    `arm64` for modern phones (Pixel, most devices since 2017) or
    `universal` if you are unsure.
@@ -34,7 +34,7 @@ All releases are signed with the same key. Certificate SHA-256:
 ## Building
 
 ```bash
-git clone --recursive https://github.com/jackderganove-sudo/Resona-Android
+git clone --recursive https://github.com/jackderganove-sudo/Resona
 ./gradlew assembleGmsMobileUniversalDebug
 ```
 

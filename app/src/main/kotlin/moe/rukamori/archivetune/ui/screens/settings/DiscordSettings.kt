@@ -394,7 +394,7 @@ fun DiscordSettings(navController: NavController) {
     val (button2CustomUrl) =
         rememberPreference(
             key = DiscordActivityButton2CustomUrlKey,
-            defaultValue = "https://github.com/jackderganove-sudo/Resona-Android",
+            defaultValue = "https://github.com/jackderganove-sudo/Resona",
         )
 
     val (activityType, onActivityTypeChange) =
@@ -1297,7 +1297,7 @@ fun RichPresence(
     button2Label: String = "Go to Resona",
     button2Enabled: Boolean = true,
     button2UrlSource: String = "custom",
-    button2CustomUrl: String = "https://github.com/jackderganove-sudo/Resona-Android",
+    button2CustomUrl: String = "https://github.com/jackderganove-sudo/Resona",
     isPlaying: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -1408,7 +1408,7 @@ fun RichPresence(
                                 when (largeImageType.lowercase()) {
                                     "thumbnail" -> song?.song?.thumbnailUrl
                                     "artist" -> song?.artists?.firstOrNull()?.thumbnailUrl
-                                    "appicon" -> "https://raw.githubusercontent.com/jackderganove-sudo/Resona-Android/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_resona.png"
+                                    "appicon" -> "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_resona.png"
                                     "custom" -> largeImageCustomUrl.ifBlank { song?.song?.thumbnailUrl }
                                     else -> song?.song?.thumbnailUrl
                                 }
@@ -1438,7 +1438,7 @@ fun RichPresence(
                                 when (smallImageType.lowercase()) {
                                     "thumbnail" -> songThumb
                                     "artist" -> artistThumb
-                                    "appicon" -> "https://raw.githubusercontent.com/jackderganove-sudo/Resona-Android/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_resona.png"
+                                    "appicon" -> "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_resona.png"
                                     "custom" -> smallImageCustomUrl.takeIf { it.isNotBlank() } ?: songThumb
                                     "dontshow", "none" -> null
                                     else -> artistThumb

@@ -155,7 +155,7 @@ class UpdateSettingsViewModel
                 is UpdateSettingsAction.SetTestVersionsEnabled -> launchUpdate { updateSettings.setTestVersionsEnabled(action.enabled) }
                 UpdateSettingsAction.JoinEarlyAccess ->
                     eventChannel.trySend(
-                        UpdateSettingsEvent.OpenUri("https://github.com/jackderganove-sudo/Resona-Android/releases"),
+                        UpdateSettingsEvent.OpenUri("https://github.com/jackderganove-sudo/Resona/releases"),
                     )
                 UpdateSettingsAction.EarlyAccessLinkFailed -> error.value = R.string.early_access_open_failed
                 UpdateSettingsAction.DismissError -> error.value = null

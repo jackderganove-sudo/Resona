@@ -1,4 +1,4 @@
-name: Simulator tests
+name: iPad simulator tests
 
 # Unit + UI tests on the iPad simulator, crossfade measurement. Never
 # releases anything; no secrets are used (Last.fm keys stay out, no
@@ -7,9 +7,11 @@ on:
   push:
     # wip: test runs before anything reaches main (no release there).
     branches: [main, wip]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
+    paths:
+      - 'ipad/**'
+      - '!ipad/docs/**'
+      - '!ipad/**/*.md'
+      - '.github/workflows/ipad-tests.yml'
   workflow_dispatch:
     inputs:
       only_testing:
@@ -22,7 +24,7 @@ on:
         default: false
 
 concurrency:
-  group: resona-tests-${{ github.ref }}
+  group: ipad-tests-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -32,6 +34,9 @@ jobs:
   test:
     name: iPad simulator tests
     runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ipad
     timeout-minutes: 150
     permissions:
       contents: read
@@ -66,7 +71,7 @@ jobs:
         id: ffmpeg-cache
         uses: actions/cache/restore@v4
         with:
-          path: build/ffmpeg-kit-xcframeworks
+          path: ipad/build/ffmpeg-kit-xcframeworks
           key: ffmpeg-kit-${{ env.FFMPEG_KIT_TAG }}-arm64+sim-openssl-${{ runner.os }}-${{ runner.arch }}
 
       - name: Run simulator tests
@@ -79,10 +84,10 @@ jobs:
           SKIP_CROSSFADE: ${{ inputs.skip_crossfade }}
 
       - name: Save ffmpeg-kit XCFrameworks
-        if: always() && steps.ffmpeg-cache.outputs.cache-hit != 'true' && hashFiles('build/ffmpeg-kit-xcframeworks/**') != ''
+        if: always() && steps.ffmpeg-cache.outputs.cache-hit != 'true' && hashFiles('ipad/build/ffmpeg-kit-xcframeworks/**') != ''
         uses: actions/cache/save@v4
         with:
-          path: build/ffmpeg-kit-xcframeworks
+          path: ipad/build/ffmpeg-kit-xcframeworks
           key: ffmpeg-kit-${{ env.FFMPEG_KIT_TAG }}-arm64+sim-openssl-${{ runner.os }}-${{ runner.arch }}
 
       - name: Upload screenshots, crossfade, logs
@@ -91,12 +96,12 @@ jobs:
         with:
           name: test-output-${{ github.run_number }}
           path: |
-            build/test-output/screenshots
-            build/test-output/crossfade
-            build/test-output/pulse
-            build/test-output/logs
-            build/test-output/test-summary.json
-            build/test-output/test-list.json
+            ipad/build/test-output/screenshots
+            ipad/build/test-output/crossfade
+            ipad/build/test-output/pulse
+            ipad/build/test-output/logs
+            ipad/build/test-output/test-summary.json
+            ipad/build/test-output/test-list.json
           if-no-files-found: warn
 
       - name: Upload video
@@ -104,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ui-video-${{ github.run_number }}
-          path: build/test-output/ui-tests.mp4
+          path: ipad/build/test-output/ui-tests.mp4
           if-no-files-found: ignore
 
       - name: Upload xcresult
@@ -112,5 +117,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xcresult-${{ github.run_number }}
-          path: build/test-output/Resona.xcresult
+          path: ipad/build/test-output/Resona.xcresult
           if-no-files-found: ignore

@@ -16,7 +16,7 @@ from pathlib import Path
 
 REPO = "jackderganove-sudo/Resona"
 SOURCE_URL = f"https://raw.githubusercontent.com/{REPO}/app-source/apps.json"
-ICON_URL = f"https://raw.githubusercontent.com/{REPO}/main/Trop/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+ICON_URL = f"https://raw.githubusercontent.com/{REPO}/main/ipad/Trop/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
 BUNDLE_ID = "dev.jackderganove.resona"
 MAX_VERSIONS = 15
 

@@ -423,7 +423,7 @@ class AboutViewModel
                             id = "github",
                             iconResId = R.drawable.github,
                             labelResId = R.string.about_content_desc_github,
-                            url = "https://github.com/jackderganove-sudo/Resona-Android",
+                            url = "https://github.com/jackderganove-sudo/Resona",
                             emphasis = AboutLinkEmphasis.PRIMARY,
                         ),
                         // Resona builds on ArchiveTune (credits below); its

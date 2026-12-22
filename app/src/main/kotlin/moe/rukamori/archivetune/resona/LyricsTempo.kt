@@ -94,7 +94,7 @@ object LyricsTempo {
                 val connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 5_000
                     readTimeout = 5_000
-                    setRequestProperty("User-Agent", "Resona Android (https://github.com/jackderganove-sudo/Resona-Android)")
+                    setRequestProperty("User-Agent", "Resona Android (https://github.com/jackderganove-sudo/Resona)")
                 }
                 try {
                     if (connection.responseCode != 200) return@runCatching null

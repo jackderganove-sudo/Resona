@@ -1,21 +1,28 @@
-name: Build IPA
+name: iPad release
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['ipad-v*']
     # Documentation-only pushes don't build (and therefore don't release).
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
+    paths:
+      - 'ipad/**'
+      - '!ipad/docs/**'
+      - '!ipad/**/*.md'
+      - '.github/workflows/ipad-release.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'ipad/**'
+      - '!ipad/docs/**'
+      - '!ipad/**/*.md'
+      - '.github/workflows/ipad-release.yml'
   workflow_dispatch:
 
 # Queue instead of cancel: a cancelled run would throw away an in-flight
 # ffmpeg-kit build before it reaches the cache.
 concurrency:
-  group: resona-${{ github.ref }}
+  group: ipad-release-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -25,6 +32,9 @@ jobs:
   build:
     name: Build unsigned IPA
     runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ipad
     permissions:
       contents: write
     steps:
@@ -38,21 +48,21 @@ jobs:
       - name: Compute version
         id: version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/ipad-v* ]]; then
+            echo "version=${GITHUB_REF_NAME#ipad-v}" >> "$GITHUB_OUTPUT"
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          last=$(git tag -l 'v*' --sort=-v:refname | head -1)
-          last=${last:-v0.0.0}
+          last=$(git tag -l 'ipad-v*' --sort=-v:refname | head -1)
+          last=${last:-ipad-v0.8.50}
           echo "last=$last" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF" == "refs/heads/main" && "$GITHUB_EVENT_NAME" == "push" ]] \
-             && ! git tag --points-at HEAD | grep -q '^v'; then
-            IFS=. read -r major minor patch <<< "${last#v}"
+             && ! git tag --points-at HEAD | grep -q '^ipad-v'; then
+            IFS=. read -r major minor patch <<< "${last#ipad-v}"
             echo "version=$major.$minor.$((patch + 1))" >> "$GITHUB_OUTPUT"
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
-            echo "version=${last#v}" >> "$GITHUB_OUTPUT"
+            echo "version=${last#ipad-v}" >> "$GITHUB_OUTPUT"
             echo "release=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -72,7 +82,7 @@ jobs:
         id: ffmpeg-cache
         uses: actions/cache/restore@v4
         with:
-          path: build/ffmpeg-kit-xcframeworks
+          path: ipad/build/ffmpeg-kit-xcframeworks
           key: ffmpeg-kit-${{ env.FFMPEG_KIT_TAG }}-arm64+sim-openssl-${{ runner.os }}-${{ runner.arch }}
 
       - name: Build IPA
@@ -89,10 +99,10 @@ jobs:
       # Saved even when the Swift build fails, so a compile error never
       # throws away the expensive ffmpeg build.
       - name: Save ffmpeg-kit XCFrameworks
-        if: always() && steps.ffmpeg-cache.outputs.cache-hit != 'true' && hashFiles('build/ffmpeg-kit-xcframeworks/**') != ''
+        if: always() && steps.ffmpeg-cache.outputs.cache-hit != 'true' && hashFiles('ipad/build/ffmpeg-kit-xcframeworks/**') != ''
         uses: actions/cache/save@v4
         with:
-          path: build/ffmpeg-kit-xcframeworks
+          path: ipad/build/ffmpeg-kit-xcframeworks
           key: ffmpeg-kit-${{ env.FFMPEG_KIT_TAG }}-arm64+sim-openssl-${{ runner.os }}-${{ runner.arch }}
 
       - name: Show compiler errors
@@ -106,7 +116,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Resona-${{ github.run_number }}
-          path: build/Resona.ipa
+          path: ipad/build/Resona.ipa
           if-no-files-found: error
 
       - name: Upload build log
@@ -114,17 +124,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.run_number }}
-          path: build/xcodebuild.log
+          path: ipad/build/xcodebuild.log
           if-no-files-found: ignore
 
       - name: Publish release (tag push)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/ipad-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ github.ref_name }}" build/Resona.ipa \
             --title "Resona ${{ github.ref_name }}" \
-            --generate-notes
+            --generate-notes --latest=false
 
       # Every green build on main becomes a release: tag v<version>, IPA
       # attached directly, notes = commit subjects since the previous tag.
@@ -135,25 +145,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="v${{ steps.version.outputs.version }}"
+          tag="ipad-v${{ steps.version.outputs.version }}"
           last="${{ steps.version.outputs.last }}"
           if git rev-parse -q --verify "refs/tags/$last" >/dev/null; then range="$last..HEAD"; else range="HEAD"; fi
-          git log "$range" --no-merges --pretty='- %s' | grep -v '^- Merge' > build/changelog.md || true
+          git log "$range" --no-merges --pretty='- %s' -- . | grep -v '^- Merge' > build/changelog.md || true
           [ -s build/changelog.md ] || echo "- Bug fixes and improvements" > build/changelog.md
           gh release create "$tag" build/Resona.ipa \
             --target "$GITHUB_SHA" \
             --title "Resona $tag" \
-            --notes-file build/changelog.md
+            --notes-file build/changelog.md --latest=false
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Feather/AltStore source on the app-source branch (raw URL in README).
       - name: Update app source (apps.json)
-        if: steps.version.outputs.release == 'true' || startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true' || startsWith(github.ref, 'refs/tags/ipad-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          tag="v$version"
+          tag="ipad-v$version"
           size=$(stat -f%z build/Resona.ipa)
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/Resona.ipa"
           [ -f build/changelog.md ] || gh release view "$tag" --json body -q .body > build/changelog.md || echo "- Bug fixes and improvements" > build/changelog.md

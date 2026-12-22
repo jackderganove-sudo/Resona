@@ -5,7 +5,7 @@ pkgver=@VERSION@
 pkgrel=1
 pkgdesc="Resona – YouTube Music, SoundCloud and Mixcloud player (desktop)"
 arch=('x86_64')
-url="https://github.com/jackderganove-sudo/Resona-Android"
+url="https://github.com/jackderganove-sudo/Resona"
 license=('GPL-3.0-or-later')
 depends=('mpv' 'yt-dlp' 'hicolor-icon-theme')
 optdepends=('pipewire-pulse: choose output devices'
@@ -15,9 +15,9 @@ optdepends=('pipewire-pulse: choose output devices'
 provides=('resona-desktop')
 conflicts=('resona-desktop' 'resona')
 options=('!strip' '!debug')
-source=("resona-desktop-$pkgver-linux-x86_64.tar.gz::https://github.com/jackderganove-sudo/Resona-Android/releases/download/desktop-v$pkgver/resona-desktop-$pkgver-linux-x86_64.tar.gz"
-        "resona-icons-$pkgver.tar.gz::https://github.com/jackderganove-sudo/Resona-Android/releases/download/desktop-v$pkgver/resona-icons-$pkgver.tar.gz"
-        "resona.desktop::https://raw.githubusercontent.com/jackderganove-sudo/Resona-Android/desktop-v$pkgver/desktop/packaging/resona.desktop")
+source=("resona-desktop-$pkgver-linux-x86_64.tar.gz::https://github.com/jackderganove-sudo/Resona/releases/download/desktop-v$pkgver/resona-desktop-$pkgver-linux-x86_64.tar.gz"
+        "resona-icons-$pkgver.tar.gz::https://github.com/jackderganove-sudo/Resona/releases/download/desktop-v$pkgver/resona-icons-$pkgver.tar.gz"
+        "resona.desktop::https://raw.githubusercontent.com/jackderganove-sudo/Resona/desktop-v$pkgver/desktop/packaging/resona.desktop")
 sha256sums=('@SHA_TAR@'
             '@SHA_ICONS@'
             '@SHA_DESKTOP@')
