@@ -16,6 +16,8 @@ struct PlaylistMoreSheet: View {
     @State private var editedName = ""
     @State private var showSplit = false
     @State private var showDuplicates = false
+    @State private var showLossless = false
+    @State private var showMerge = false
     @State private var saving = false
     @State private var saved = false
 
@@ -76,6 +78,16 @@ struct PlaylistMoreSheet: View {
                     }
                     Divider()
                 }
+                if !playlist.songs.isEmpty {
+                    MenuRow(
+                        icon: "text.badge.plus",
+                        title: "Add to Playlist",
+                        subtitle: "Add the songs that are missing in another playlist"
+                    ) {
+                        showMerge = true
+                    }
+                    Divider()
+                }
                 MenuRow(
                     icon: "list.bullet",
                     title: "Add to Queue",
@@ -95,6 +107,14 @@ struct PlaylistMoreSheet: View {
                 }
                 Divider()
                 if !playlist.songs.isEmpty {
+                    MenuRow(
+                        icon: "checklist",
+                        title: "Lossless status",
+                        subtitle: "Which songs are imported as lossless files, which are missing"
+                    ) {
+                        showLossless = true
+                    }
+                    Divider()
                     MenuRow(
                         icon: "tablecells",
                         title: "Export as CSV",
@@ -120,6 +140,12 @@ struct PlaylistMoreSheet: View {
         }
         .sheet(isPresented: $showDuplicates) {
             PlaylistDuplicatesSheet(playlist: playlist) { onSync?() }.resonaGlassSheet()
+        }
+        .sheet(isPresented: $showLossless) {
+            LosslessStatusSheet(playlist: playlist).resonaGlassSheet()
+        }
+        .sheet(isPresented: $showMerge) {
+            PlaylistMergeSheet(title: playlist.title, sourceId: playlist.playlistId) { playlist.songs }
         }
         .textPrompt(
             "Rename Playlist",

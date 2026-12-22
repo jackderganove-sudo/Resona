@@ -605,6 +605,8 @@ final class NowPlaying {
         guard !nextId.isOtherSourceMediaId else { return }
         SponsorBlockIntegration.shared.warm(for: nextId)
         loggedTask(Log.nowPlaying, "Pre-resolve failed") {
+            // An imported lossless file needs no stream.
+            guard await LosslessPlayback.shared.fileURL(for: nextId) == nil else { return }
             _ = try await PlaybackManager.shared.resolve(videoId: nextId)
             Log.nowPlaying.debug("Pre-resolved next track: \(nextId)")
         }

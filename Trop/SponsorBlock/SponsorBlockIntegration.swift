@@ -87,6 +87,7 @@ final class SponsorBlockIntegration {
             return 0
         }
         guard SponsorBlock.isEnabled,
+              LosslessPlayback.shared.activeURL(videoId) == nil,
               let first = found.first,
               first.start < 0.5
         else { return 0 }
@@ -108,7 +109,8 @@ final class SponsorBlockIntegration {
             }
             return
         }
-        guard nowPlaying.isPlaying, !SponsorBlock.isDisabled(for: id) else {
+        // The segments belong to the YouTube video, not to an imported file playing instead.
+        guard nowPlaying.isPlaying, !SponsorBlock.isDisabled(for: id), LosslessPlayback.shared.activeURL(id) == nil else {
             if SponsorBlockState.shared.activeSegmentEnd != nil { SponsorBlockState.shared.activeSegmentEnd = nil }
             return
         }

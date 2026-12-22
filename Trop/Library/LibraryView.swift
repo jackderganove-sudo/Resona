@@ -19,6 +19,7 @@ struct LibraryView: View {
     @State private var selectedFilter: LibraryFilter?
     @State private var showCreateDialog = false
     @State private var playlistToDelete: PlaylistEntity?
+    @State private var playlistToMerge: PlaylistEntity?
     @State private var playlistSongCounts: [String: Int] = [:]
     @State private var playlistMosaics: [String: [String]] = [:]
     @State private var playlistDownloadedCounts: [String: Int] = [:]
@@ -153,6 +154,18 @@ struct LibraryView: View {
                     Task { await deletePlaylist(p) }
                 }
             }
+            .sheet(isPresented: .init(
+                get: { playlistToMerge != nil },
+                set: { if !$0 { playlistToMerge = nil } }
+            ), onDismiss: {
+                Task { await loadContent() }
+            }, content: {
+                if let source = playlistToMerge {
+                    PlaylistMergeSheet(title: source.name, sourceId: source.id) {
+                        try await PlaylistMerge.songs(of: source)
+                    }
+                }
+            })
         }
     }
 
@@ -258,6 +271,11 @@ struct LibraryView: View {
                         isDownloaded: isFullyDownloaded(playlist),
                         onPlay: { Task { await play(playlist) } },
                         menuItems: {
+                            Button {
+                                playlistToMerge = playlist
+                            } label: {
+                                Label("Add to Playlist", systemImage: "text.badge.plus")
+                            }
                             if playlist.isEditable {
                                 Button(role: .destructive) {
                                     playlistToDelete = playlist
@@ -273,6 +291,11 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.expressive(scale: 0.98))
                 .contextMenu {
+                    Button {
+                        playlistToMerge = playlist
+                    } label: {
+                        Label("Add to Playlist", systemImage: "text.badge.plus")
+                    }
                     if playlist.isEditable {
                         Button(role: .destructive) {
                             playlistToDelete = playlist

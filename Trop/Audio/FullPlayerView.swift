@@ -881,6 +881,7 @@ struct FullPlayerView: View {
                 }
                 .font(.poppins(14, weight: .medium).monospacedDigit())
                 .foregroundStyle(tint.opacity(0.9))
+                .overlay { PlayingQualityLabel(videoId: np.videoId, isPlaying: np.isPlaying, tint: tint) }
                 .padding(.horizontal, 4)
             }
             // UI tests read why there is (no) curve; invisible.

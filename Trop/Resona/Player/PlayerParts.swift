@@ -487,12 +487,16 @@ struct StreamInfoLine: View {
             .font(.poppins(12))
             .foregroundStyle(.white.opacity(0.55))
             .lineLimit(1)
-            .task(id: videoId) { await load() }
+            .task(id: PlayingSource(videoId: videoId)) { await load() }
     }
 
     private func load() async {
         text = ""
         guard let videoId else { return }
+        if let file = PlayingQuality.file(videoId: videoId) {
+            text = Self.describe(mime: file.mime, codecs: nil, bitrate: file.bitrate, sampleRate: 0, contentLength: file.sizeBytes)
+            return
+        }
         // Give the resolver a moment so a freshly started song has its stream.
         for attempt in 0..<6 {
             let stream = await StreamCache.shared.get(videoId: videoId)

@@ -8,7 +8,8 @@
 //  playlists as Music/<Playlist>/<Nr> - <Artist> - <Title>.m4a, manifest
 //  Music/.resona-sync.json with a format version, FAT32-safe names, only
 //  files the manifest knows are moved or deleted. The stick is picked with
-//  the document picker (security-scoped bookmark), sync is manual.
+//  the document picker (security-scoped bookmark), sync is manual. A song with
+//  an imported FLAC gets that file unchanged (best quality, can be switched off).
 //
 
 import Foundation
@@ -121,7 +122,12 @@ enum StickStep: Equatable {
 /// Port of Android's ResonaFilePlan for the stick (one copy per playlist).
 enum StickPlan {
     struct Playlist { let id: String; let name: String; let songIds: [String] }
-    struct SongInfo { let title: String; let artist: String }
+    struct SongInfo {
+        let title: String
+        let artist: String
+        /// Another one only if the file on the stick is an imported FLAC or MP3.
+        var ext = "m4a"
+    }
 
     static func plan(old: StickManifest, playlists: [Playlist], info: (String) -> SongInfo?) -> ([StickStep], StickManifest) {
         var steps: [StickStep] = []
@@ -149,7 +155,7 @@ enum StickPlan {
             for (index, songId) in p.songIds.enumerated() where !seen.contains(songId) {
                 seen.insert(songId)
                 guard let song = info(songId) else { continue }
-                let name = StickFileNames.unique(StickFileNames.song(number: index + 1, artist: song.artist, title: song.title),
+                let name = StickFileNames.unique(StickFileNames.song(number: index + 1, artist: song.artist, title: song.title, ext: song.ext),
                                                  taken: takenNames[folder, default: []])
                 takenNames[folder, default: []].insert(name)
                 wanted.append(("\(p.id)/\(songId)", "\(folder)/\(name)"))
@@ -166,7 +172,10 @@ enum StickPlan {
         for (key, song) in old.songs {
             let path = afterRename(song.path)
             let songId = String(key.split(separator: "/").last ?? "")
-            if let target = wantedPaths[key] {
+            if let target = wantedPaths[key], fileExtension(target) != fileExtension(path) {
+                // Another format is another file: added again below.
+                deletes.append(.delete(songId: songId, path: path))
+            } else if let target = wantedPaths[key] {
                 var moved = song
                 moved.path = target
                 if target != path { moves.append(.move(songId: songId, from: path, to: target)) }
@@ -188,6 +197,8 @@ enum StickPlan {
                                      playlists: Dictionary(uniqueKeysWithValues: playlists.map { ($0.id, $0.songIds) }))
         return (renames + deletes + moves + dropFolders + adds, manifest)
     }
+
+    private static func fileExtension(_ path: String) -> String { (path as NSString).pathExtension.lowercased() }
 }
 
 /// Manual sync with a stick picked in the document picker (bookmark kept).
@@ -195,7 +206,40 @@ enum StickPlan {
 final class StickSync {
     static let shared = StickSync()
     private let bookmarkKey = "resona.ps5Stick.bookmark"
+    private let nameKey = "resona.ps5Stick.name"
     private let playlistsKey = "resona.ps5Stick.playlists"
+    private let bestQualityKey = "resona.ps5Stick.bestQuality"
+    private let compressKey = "resona.ps5Stick.compressIfFull"
+
+    struct Result {
+        var copied = 0
+        var missing = 0
+        /// Songs with a lossless file that are on the stick compressed.
+        var compressed = 0
+    }
+
+    private struct Source {
+        var url: URL
+        /// Written as AAC, because the file itself does not fit.
+        var convert = false
+
+        var ext: String { convert ? "m4a" : url.pathExtension.lowercased() }
+    }
+
+    /// Imported formats that go on the stick unchanged; the PS5 reads no WAV, AIFF or OGG from USB.
+    nonisolated static let directExtensions: Set<String> = ["flac", "mp3", "m4a"]
+
+    /// Imported FLAC files instead of the downloads where there is one (default on).
+    var bestQuality: Bool {
+        get { UserDefaults.standard.object(forKey: bestQualityKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: bestQualityKey) }
+    }
+
+    /// Least played songs compressed when the stick is too small for all lossless files (default on).
+    var compressIfFull: Bool {
+        get { UserDefaults.standard.object(forKey: compressKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: compressKey) }
+    }
 
     var selectedPlaylists: Set<String> {
         get { Set(UserDefaults.standard.stringArray(forKey: playlistsKey) ?? []) }
@@ -207,7 +251,15 @@ final class StickSync {
         defer { url.stopAccessingSecurityScopedResource() }
         if let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
             UserDefaults.standard.set(data, forKey: bookmarkKey)
+            UserDefaults.standard.set(url.lastPathComponent, forKey: nameKey)
         }
+    }
+
+    /// Name of the chosen stick, also while it is unplugged; nil only if none is chosen.
+    var stickName: String? {
+        if let name = stickURL?.lastPathComponent { return name }
+        guard UserDefaults.standard.data(forKey: bookmarkKey) != nil else { return nil }
+        return UserDefaults.standard.string(forKey: nameKey) ?? "USB"
     }
 
     var stickURL: URL? {
@@ -216,8 +268,68 @@ final class StickSync {
         return try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
     }
 
+    /// The file for the stick: the matching imported FLAC (other lossless formats are not on
+    /// Sony's list for USB music, so those songs keep the download), the imported file itself
+    /// if the playlist contains one, or the download (ffmpeg .m4a = format 2).
+    private func source(for songId: String) async -> URL? {
+        if bestQuality, let url = await LosslessPlayback.shared.fileURL(for: songId), url.pathExtension.lowercased() == "flac" {
+            return url
+        }
+        guard let url = await DownloadManager.shared.localURL(for: songId) else { return nil }
+        let ext = url.pathExtension.lowercased()
+        return ext == "m4a" || (LocalMusicLibrary.isLocal(songId) && Self.directExtensions.contains(ext)) ? url : nil
+    }
+
+    /// Really on the stick, not only in the cache: iPadOS has no eject for apps, so "done" must mean it can be unplugged.
+    private func flush(_ url: URL) {
+        guard let handle = try? FileHandle(forWritingTo: url) else { return }
+        try? handle.synchronize()
+        try? handle.close()
+    }
+
+    private func fileSize(_ url: URL) -> Int64 {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+    }
+
+    /// Replaces lossless files in `sources` by compressed ones until everything fits; returns how many.
+    private func compressToFit(_ sources: inout [String: Source], playlists: [StickPlan.Playlist],
+                               durations: [String: Int], capacity: Int64) async -> Int {
+        let plays: [String: Int] = (try? await DatabaseService.shared.read { db in
+            try Row.fetchAll(db, sql: "SELECT song_id, COUNT(*) AS plays FROM event WHERE skipped = 0 GROUP BY song_id")
+                .reduce(into: [:]) { $0[$1["song_id"] as String] = $1["plays"] as Int }
+        }) ?? [:]
+        var copies: [String: Int] = [:]
+        var order: [String] = []
+        for playlist in playlists {
+            for id in Set(playlist.songIds) { copies[id, default: 0] += 1 }
+            order += playlist.songIds
+        }
+        var seen = Set<String>()
+        var choice: [StickSpace.Song] = []
+        var downloads: [String: URL] = [:]
+        var other: Int64 = 0
+        for id in order where seen.insert(id).inserted {
+            guard let source = sources[id] else { continue }
+            let bytes = fileSize(source.url)
+            guard source.ext == "flac" else {
+                other += StickSpace.onStick(bytes) * Int64(copies[id] ?? 1)
+                continue
+            }
+            if let url = await DownloadManager.shared.localURL(for: id), url.pathExtension.lowercased() == "m4a" { downloads[id] = url }
+            // AAC at 256 kbit/s if there is no download yet.
+            let estimate = durations[id].flatMap { $0 > 0 ? Int64($0) * 33_000 + 100_000 : nil } ?? 8 * 1024 * 1024
+            choice.append(.init(id: id, copies: copies[id] ?? 1, losslessBytes: bytes,
+                                compressedBytes: downloads[id].map { fileSize($0) } ?? estimate, plays: plays[id] ?? 0))
+        }
+        let compressed = StickSpace.compressed(choice, otherBytes: other, capacity: capacity)
+        for id in compressed {
+            if let url = downloads[id] { sources[id] = Source(url: url) } else { sources[id]?.convert = true }
+        }
+        return compressed.count
+    }
+
     /// Copies the chosen playlists' downloaded files; missing downloads are skipped (counted).
-    func sync(allowDrop: Bool, progress: @escaping (Int, Int) -> Void) async throws -> (copied: Int, missing: Int) {
+    func sync(allowDrop: Bool, progress: @escaping (Int, Int) -> Void) async throws -> Result {
         guard let root = stickURL else { throw CocoaError(.fileNoSuchFile) }
         guard root.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
         defer { root.stopAccessingSecurityScopedResource() }
@@ -228,24 +340,43 @@ final class StickSync {
         let old = StickManifest.decode(try? Data(contentsOf: manifestURL))
 
         let selected = selectedPlaylists
-        let rows: [(String, String, String, String, String?)] = try await DatabaseService.shared.read { db in
+        let rows: [(String, String, String, String, String?, Int?)] = try await DatabaseService.shared.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT p.id AS pid, p.name AS pname, m.song_id AS sid, s.title AS title, s.artist_name AS artist
+                SELECT p.id AS pid, p.name AS pname, m.song_id AS sid, s.title AS title, s.artist_name AS artist, s.duration AS duration
                 FROM playlist p JOIN playlist_song_map m ON m.playlist_id = p.id JOIN song s ON s.id = m.song_id
                 ORDER BY p.id, m.position
-                """).map { row -> (String, String, String, String, String?) in
-                    (row["pid"], row["pname"], row["sid"], row["title"], row["artist"])
+                """).map { row -> (String, String, String, String, String?, Int?) in
+                    (row["pid"], row["pname"], row["sid"], row["title"], row["artist"], row["duration"])
                 }
         }
         var order: [String] = []
         var byPlaylist: [String: (name: String, songs: [String])] = [:]
         var infos: [String: StickPlan.SongInfo] = [:]
-        for (pid, name, sid, title, artist) in rows where selected.contains(pid) {
+        var durations: [String: Int] = [:]
+        for (pid, name, sid, title, artist, duration) in rows where selected.contains(pid) {
             if byPlaylist[pid] == nil { order.append(pid); byPlaylist[pid] = (name, []) }
             byPlaylist[pid]!.songs.append(sid)
             infos[sid] = StickPlan.SongInfo(title: title, artist: artist ?? "")
+            durations[sid] = duration
+        }
+        var sources: [String: Source] = [:]
+        for sid in Array(infos.keys) {
+            try Task.checkCancellation()
+            guard let url = await source(for: sid) else { continue }
+            sources[sid] = Source(url: url)
         }
         let playlists = order.map { StickPlan.Playlist(id: $0, name: byPlaylist[$0]!.name, songIds: byPlaylist[$0]!.songs) }
+        var compressed = 0
+        let free = (try? root.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0
+        // 0 = the stick's file provider doesn't say.
+        if bestQuality, compressIfFull, free > 0 {
+            let dropped = Set(old.folders.filter { byPlaylist[$0.key] == nil }.values)
+            let own = old.songs.values.filter { song in
+                allowDrop || !dropped.contains(String(song.path.split(separator: "/").first ?? ""))
+            }.reduce(Int64(0)) { $0 + fileSize(music.appendingPathComponent($1.path)) }
+            compressed = await compressToFit(&sources, playlists: playlists, durations: durations, capacity: Int64(free) + own)
+        }
+        for (sid, source) in sources { infos[sid]?.ext = source.ext }
         var (steps, manifest) = StickPlan.plan(old: old, playlists: playlists, info: { infos[$0] })
         if !allowDrop {
             steps.removeAll { if case .deleteFolder = $0 { return true } else { return false } }
@@ -264,47 +395,63 @@ final class StickSync {
         var movesFinished = false
         let total = steps.filter { if case .add = $0 { return true } else { return false } }.count
         var copied = 0, missing = 0, done = 0
-        for step in steps {
-            try Task.checkCancellation()
-            switch step {
-            case .renameFolder(_, let from, let to):
-                try? fm.moveItem(at: music.appendingPathComponent(from), to: music.appendingPathComponent(to))
-            case .deleteFolder(_, let folder):
-                for song in old.songs.values where song.path.hasPrefix(folder + "/") {
-                    try? fm.removeItem(at: music.appendingPathComponent(song.path))
+        var pending = Set(steps.compactMap { step -> String? in if case .add(_, let path) = step { return path } else { return nil } })
+        do {
+            for step in steps {
+                try Task.checkCancellation()
+                switch step {
+                case .renameFolder(_, let from, let to):
+                    try? fm.moveItem(at: music.appendingPathComponent(from), to: music.appendingPathComponent(to))
+                case .deleteFolder(_, let folder):
+                    for song in old.songs.values where song.path.hasPrefix(folder + "/") {
+                        try? fm.removeItem(at: music.appendingPathComponent(song.path))
+                    }
+                    let dir = music.appendingPathComponent(folder)
+                    if (try? fm.contentsOfDirectory(atPath: dir.path))?.isEmpty == true { try? fm.removeItem(at: dir) }
+                case .delete(_, let path):
+                    try? fm.removeItem(at: music.appendingPathComponent(path))
+                case .move(_, let from, _):
+                    // Two phases, so renumbering (01 ↔ 02) never hits a file that is still there.
+                    try? fm.moveItem(at: music.appendingPathComponent(from), to: music.appendingPathComponent(from + ".resona-move"))
+                case .add(let songId, let path):
+                    if !movesFinished { finishMoves(); movesFinished = true }
+                    done += 1
+                    progress(done, total)
+                    guard let source = sources[songId] else {
+                        missing += 1
+                        manifest.songs = manifest.songs.filter { $0.value.path != path }
+                        continue
+                    }
+                    let target = music.appendingPathComponent(path)
+                    try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try? fm.removeItem(at: target)
+                    if source.convert {
+                        let file = try await DownloadManager.shared.compressedCopy(of: source.url, title: infos[songId]?.title ?? "",
+                                                                                   artist: infos[songId]?.artist ?? "")
+                        defer { try? fm.removeItem(at: file) }
+                        try fm.copyItem(at: file, to: target)
+                    } else {
+                        try fm.copyItem(at: source.url, to: target)
+                    }
+                    flush(target)
+                    if let key = manifest.songs.first(where: { $0.value.path == path })?.key {
+                        manifest.songs[key]?.format = StickManifest.currentFormat
+                        manifest.songs[key]?.size = (try? fm.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
+                    }
+                    pending.remove(path)
+                    copied += 1
                 }
-                let dir = music.appendingPathComponent(folder)
-                if (try? fm.contentsOfDirectory(atPath: dir.path))?.isEmpty == true { try? fm.removeItem(at: dir) }
-            case .delete(_, let path):
-                try? fm.removeItem(at: music.appendingPathComponent(path))
-            case .move(_, let from, _):
-                // Two phases, so renumbering (01 ↔ 02) never hits a file that is still there.
-                try? fm.moveItem(at: music.appendingPathComponent(from), to: music.appendingPathComponent(from + ".resona-move"))
-            case .add(let songId, let path):
-                if !movesFinished { finishMoves(); movesFinished = true }
-                done += 1
-                progress(done, total)
-                // Only the app's own downloads (ffmpeg .m4a = format 2); songs imported
-                // from the Files app may be MP3/FLAC and would get a wrong name.
-                guard let source = await DownloadManager.shared.localURL(for: songId),
-                      source.pathExtension.lowercased() == "m4a" else {
-                    missing += 1
-                    manifest.songs = manifest.songs.filter { $0.value.path != path }
-                    continue
-                }
-                let target = music.appendingPathComponent(path)
-                try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? fm.removeItem(at: target)
-                try fm.copyItem(at: source, to: target)
-                if let key = manifest.songs.first(where: { $0.value.path == path })?.key {
-                    manifest.songs[key]?.format = StickManifest.currentFormat
-                    manifest.songs[key]?.size = (try? fm.attributesOfItem(atPath: target.path)[.size] as? Int64) ?? 0
-                }
-                copied += 1
             }
+        } catch {
+            // Stick full, pulled or cancelled: the manifest keeps what is really there, the next sync goes on.
+            if !movesFinished { finishMoves() }
+            manifest.songs = manifest.songs.filter { !pending.contains($0.value.path) }
+            try? manifest.encoded().write(to: manifestURL, options: .atomic)
+            throw error
         }
         if !movesFinished { finishMoves() }
         try manifest.encoded().write(to: manifestURL, options: .atomic)
-        return (copied, missing)
+        flush(manifestURL)
+        return Result(copied: copied, missing: missing, compressed: compressed)
     }
 }

@@ -562,7 +562,13 @@ struct SongDetailsView: View {
     @ViewBuilder
     private var streamSection: some View {
         section("Stream") {
-            if let s = stream {
+            if let file = PlayingQuality.file(videoId: song.videoId) {
+                row("Source", EmbeddedLyrics.providerName)
+                row("Audio quality", PlayingQuality.label(mime: file.mime, codecs: nil, bitrate: 0, sizeBytes: file.sizeBytes,
+                                                          durationSeconds: file.durationSeconds) ?? "")
+                row("Bitrate", "\(file.bitrate / 1000) kbps")
+                row("Size", ByteCountFormatter.string(fromByteCount: file.sizeBytes, countStyle: .file))
+            } else if let s = stream {
                 row("Client", s.clientName)
                 row("ITAG", "\(s.itag)", monospaced: true)
                 row("Bitrate", "\(s.bitrate / 1000) kbps")

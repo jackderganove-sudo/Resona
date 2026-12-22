@@ -24,6 +24,7 @@ enum DetailRoute: Hashable, Identifiable {
         case .genre(let title, _): return "genre_\(title)"
         case .stats: return "stats"
         case .localMusic: return "localMusic"
+        case .losslessStatus: return "losslessStatus"
         case .spotifySaved: return "spotifySaved"
         }
     }
@@ -42,6 +43,8 @@ enum DetailRoute: Hashable, Identifiable {
     case stats
     /// Imported audio files (round 10).
     case localMusic
+    /// Which songs are imported as lossless files, which are missing.
+    case losslessStatus
     /// Spotify "Liked Songs" played from YouTube Music (round 10).
     case spotifySaved
 }
@@ -87,6 +90,8 @@ struct DetailRouteDestinationView: View {
             StatsView()
         case .localMusic:
             LocalMusicView()
+        case .losslessStatus:
+            LosslessStatusView()
         case .spotifySaved:
             SpotifySavedTracksView()
         }

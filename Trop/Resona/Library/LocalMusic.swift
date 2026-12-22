@@ -180,6 +180,10 @@ struct LocalMusicView: View {
                     Button("Import files") { showImporter = true }
                         .buttonStyle(.m3Filled)
                         .padding(.top, 6)
+                    NavigationLink(value: DetailRoute.losslessStatus) {
+                        Label("Lossless status", systemImage: "checklist")
+                    }
+                    .accessibilityIdentifier("localMusic.losslessStatus")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
@@ -198,6 +202,11 @@ struct LocalMusicView: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
+                NavigationLink(value: DetailRoute.losslessStatus) {
+                    Label("Lossless status", systemImage: "checklist")
+                }
+                .accessibilityIdentifier("localMusic.losslessStatus")
+                .listRowBackground(Color.clear)
                 ForEach(Array(library.tracks.enumerated()), id: \.element.id) { index, track in
                     Button {
                         PlaybackQueue.play(songs, startIndex: index, log: Log.downloadManager, context: "Local music")

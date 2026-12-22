@@ -14,7 +14,9 @@ struct StickSyncView: View {
     @Environment(\.m3) private var m3
     @State private var playlists: [(id: String, name: String)] = []
     @State private var selected = StickSync.shared.selectedPlaylists
-    @State private var stickName = StickSync.shared.stickURL?.lastPathComponent
+    @State private var bestQuality = StickSync.shared.bestQuality
+    @State private var compressIfFull = StickSync.shared.compressIfFull
+    @State private var stickName = StickSync.shared.stickName
     @State private var picking = false
     @State private var running = false
     @State private var progress = (0, 0)
@@ -42,6 +44,31 @@ struct StickSyncView: View {
             }
 
             M3Section {
+                SettingsToggleRow("Best quality (lossless)", isOn: Binding(
+                    get: { bestQuality },
+                    set: { on in
+                        bestQuality = on
+                        StickSync.shared.bestQuality = on
+                    }
+                ))
+            } footer: {
+                Text("Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.")
+            }
+
+            M3Section {
+                SettingsToggleRow("Compress if space runs out", isOn: Binding(
+                    get: { compressIfFull },
+                    set: { on in
+                        compressIfFull = on
+                        StickSync.shared.compressIfFull = on
+                    }
+                ))
+                .disabled(!bestQuality)
+            } footer: {
+                Text("If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.")
+            }
+
+            M3Section {
                 ForEach(playlists, id: \.id) { playlist in
                     SettingsToggleRow(playlist.name, isOn: Binding(
                         get: { selected.contains(playlist.id) },
@@ -54,7 +81,7 @@ struct StickSyncView: View {
             } header: {
                 Text("Playlists")
             } footer: {
-                Text("Only downloaded songs are copied; download the playlists first.")
+                Text("Only downloaded or imported songs are copied; download the playlists first.")
             }
 
             M3Section {
@@ -83,7 +110,7 @@ struct StickSyncView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { picked in
             if case .success(let url) = picked {
                 StickSync.shared.remember(stick: url)
-                stickName = StickSync.shared.stickURL?.lastPathComponent
+                stickName = StickSync.shared.stickName
             }
         }
         .confirmationDialog("Remove playlists from the stick?", isPresented: $confirmDrop, titleVisibility: .visible) {
@@ -109,8 +136,13 @@ struct StickSyncView: View {
                     Task { @MainActor in progress = (done, total) }
                 }
                 result = String(localized: "\(done.copied) songs copied, \(done.missing) not downloaded.")
+                if done.compressed > 0 {
+                    result! += " " + String(localized: "\(done.compressed) less played songs were compressed to make everything fit.")
+                }
+                result! += " " + String(localized: "Everything is written, you can unplug the stick.")
             } catch {
-                result = error.localizedDescription
+                let pluggedIn = StickSync.shared.stickURL != nil
+                result = pluggedIn ? error.localizedDescription : String(localized: "The stick is not plugged in.")
             }
             running = false
         }
