@@ -75,6 +75,10 @@ fun Ps5StickSettingsGroup() {
 
     fun startSync() {
         info = null
+        if (stick != null && !Ps5Stick.isReachable(context)) {
+            info = context.getString(R.string.resona_stick_not_plugged_in)
+            return
+        }
         scope.launch {
             val preview = Ps5Stick.preview(context)
             when {
@@ -172,7 +176,8 @@ fun Ps5StickSettingsGroup() {
                 title = { Text(stringResource(if (running) R.string.resona_stick_syncing else R.string.resona_stick_sync_now)) },
                 description =
                     when {
-                        p == null -> info ?: stringResource(R.string.resona_stick_sync_desc)
+                        !running && info != null -> info
+                        p == null -> stringResource(R.string.resona_stick_sync_desc)
                         p.phase == Ps5Stick.Phase.LOADING_MISSING -> stringResource(R.string.resona_stick_loading, p.done, p.total)
                         p.phase == Ps5Stick.Phase.COPYING -> stringResource(R.string.resona_stick_progress, p.done, p.total, p.bytes / (1024 * 1024))
                         p.phase == Ps5Stick.Phase.DONE ->
