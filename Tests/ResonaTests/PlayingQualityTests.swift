@@ -1,5 +1,5 @@
 import XCTest
-@testable import Resona
+@testable import Trop
 
 /// Same cases as Android's PlayingQualityTest.
 @MainActor
