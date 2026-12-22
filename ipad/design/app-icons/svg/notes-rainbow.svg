@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><radialGradient id="bg-notes-rainbow" cx="0.3" cy="0.22" r="1.05" fx="0.3" fy="0.22"><stop offset="0" stop-color="#1E1E26"/><stop offset="1" stop-color="#050507"/></radialGradient><linearGradient id="fg-notes-rainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5F6D"/><stop offset="0.35" stop-color="#FFC371"/><stop offset="0.65" stop-color="#4BE3A0"/><stop offset="1" stop-color="#5B8CFF"/></linearGradient></defs>
+<rect x="0" y="0" width="1024" height="1024" fill="url(#bg-notes-rainbow)"/>
+
+<g fill="url(#fg-notes-rainbow)">
+<ellipse cx="0" cy="0" rx="112" ry="82" transform="translate(352 738) rotate(-24)"/>
+<ellipse cx="0" cy="0" rx="112" ry="82" transform="translate(694 666) rotate(-24)"/>
+<rect x="414" y="300" width="48" height="430" rx="6"/>
+<rect x="756" y="228" width="48" height="430" rx="6"/>
+<path d="M414,300 L804,228 L804,338 L414,410 Z"/>
+</g>
+</svg>

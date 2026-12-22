@@ -1,0 +1,36 @@
+{
+ "key": "/spartacus/",
+ "url": "https://www.mixcloud.com/spartacus/",
+ "name": "Spartacus",
+ "username": "spartacus",
+ "pictures": {
+  "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9",
+  "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9"
+ },
+ "biog": "Part of the Mixcloud team - since Mixcloud was just a good idea.",
+ "created_time": "2009-03-10T07:32:56Z",
+ "updated_time": "2009-03-10T07:32:56Z",
+ "follower_count": 774,
+ "following_count": 102,
+ "cloudcast_count": 5,
+ "favorite_count": 74,
+ "listen_count": 2563,
+ "is_pro": true,
+ "is_premium": true,
+ "city": "London",
+ "country": "United Kingdom",
+ "picture_primary_color": "0c1711",
+ "type": "user",
+ "metadata": {
+  "connections": {
+   "cloudcasts": "https://api.mixcloud.com/spartacus/cloudcasts/",
+   "favorites": "https://api.mixcloud.com/spartacus/favorites/",
+   "feed": "https://api.mixcloud.com/spartacus/feed/",
+   "followers": "https://api.mixcloud.com/spartacus/followers/",
+   "following": "https://api.mixcloud.com/spartacus/following/",
+   "listens": "https://api.mixcloud.com/spartacus/listens/",
+   "playlists": "https://api.mixcloud.com/spartacus/playlists/",
+   "hosts": "https://api.mixcloud.com/spartacus/hosts/"
+  }
+ }
+}

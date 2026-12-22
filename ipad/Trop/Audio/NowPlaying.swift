@@ -1,0 +1,723 @@
+//
+//  NowPlaying.swift
+//  Trop
+//
+//  Created by 686udjie on 2/07/2026.
+//
+
+import AVFoundation
+import Foundation
+import Observation
+import Nuke
+import SwiftUI
+
+@Observable
+@MainActor
+final class NowPlaying {
+    static let shared = NowPlaying()
+
+    var title = ""
+    var artist = ""
+    var albumTitle = ""
+    var videoId: String?
+    var artists: [YTArtist] = []
+    var isPlaying = false
+    var currentTime: TimeInterval = 0
+    var duration: TimeInterval = 0
+    var progress: Float {
+        duration > 0 ? Float(currentTime / duration) : 0
+    }
+    var thumbnailImage: Image?
+    var thumbnailUIImage: UIImage?
+    var thumbnailVersion = 0
+    var dominantColors: [Color] = [Color(red: 0.15, green: 0.15, blue: 0.2), Color(red: 0.05, green: 0.05, blue: 0.08)]
+
+    var accentColor: Color? {
+        guard videoId != nil, let primary = dominantColors.first else { return nil }
+        return primary
+    }
+
+    var queueSongs: [SongItem] = []
+    var queueIndex = 0
+
+    var isShuffleOn = false
+    var isRepeatOn = false
+
+    var hasVideo: Bool = false
+    var isVideoMode: Bool = false
+    var isVideoReady: Bool = false
+    var musicVideoType: String?
+
+    private var originalQueue: [SongItem]?
+
+    var hasNext: Bool {
+        queueIndex + 1 < queueSongs.count
+    }
+
+    var hasPrevious: Bool {
+        queueIndex > 0
+    }
+
+    var isBarPresented: Bool {
+        videoId != nil
+    }
+
+    private var timer: Timer?
+    var lastManualSkipTime: Date?
+    private var isResolvingNext = false
+    /// Timestamps of the last mid-play failure per videoId, to bound retries.
+
+    private static let queueKey = "nowPlaying.queue"
+    private static let queueIndexKey = "nowPlaying.queueIndex"
+    private static let shuffleKey = "nowPlaying.shuffle"
+    private static let repeatKey = "nowPlaying.repeat"
+
+    private init() {
+        restoreQueueIfNeeded()
+    }
+
+    deinit {
+        Task { @MainActor [weak self] in self?.stopTimer() }
+    }
+
+    // MARK: - Persistent queue
+
+    private func restoreQueueIfNeeded() {
+        guard SettingsStore.shared.persistQueue,
+              let data = UserDefaults.standard.data(forKey: Self.queueKey),
+              let songs = try? JSONDecoder().decode([SongItem].self, from: data),
+              !songs.isEmpty else { return }
+        queueSongs = songs
+        // integer(forKey:) returns 0 even when key missing – distinguish via object(forKey:)
+        let storedIndex: Int
+        if UserDefaults.standard.object(forKey: Self.queueIndexKey) != nil {
+            storedIndex = UserDefaults.standard.integer(forKey: Self.queueIndexKey)
+        } else {
+            storedIndex = 0
+        }
+        queueIndex = min(max(storedIndex, 0), songs.count - 1)
+        isShuffleOn = UserDefaults.standard.bool(forKey: Self.shuffleKey)
+        isRepeatOn = UserDefaults.standard.bool(forKey: Self.repeatKey)
+        queueIndex = max(0, queueIndex)
+    }
+
+    func persistQueueState() {
+        guard SettingsStore.shared.persistQueue else { return }
+        if queueSongs.isEmpty {
+            UserDefaults.standard.removeObject(forKey: Self.queueKey)
+            UserDefaults.standard.removeObject(forKey: Self.queueIndexKey)
+            UserDefaults.standard.removeObject(forKey: Self.shuffleKey)
+            UserDefaults.standard.removeObject(forKey: Self.repeatKey)
+            return
+        }
+        if let data = try? JSONEncoder().encode(queueSongs) {
+            UserDefaults.standard.set(data, forKey: Self.queueKey)
+        }
+        UserDefaults.standard.set(queueIndex, forKey: Self.queueIndexKey)
+        UserDefaults.standard.set(isShuffleOn, forKey: Self.shuffleKey)
+        UserDefaults.standard.set(isRepeatOn, forKey: Self.repeatKey)
+    }
+
+    func setQueue(_ songs: [SongItem], startIndex: Int) {
+        queueSongs = songs
+        queueIndex = min(max(startIndex, 0), max(songs.count - 1, 0))
+        originalQueue = nil
+        isShuffleOn = false
+        persistQueueState()
+    }
+
+    /// Ensures `queueIndex` points at a valid entry
+    func repairQueueIndex() {
+        if queueSongs.isEmpty {
+            queueIndex = 0
+            return
+        }
+        if let videoId, let idx = queueSongs.firstIndex(where: { $0.videoId == videoId }) {
+            queueIndex = idx
+        } else {
+            queueIndex = min(max(queueIndex, 0), queueSongs.count - 1)
+        }
+    }
+
+    func upcomingSongs(prefixLimit: Int? = nil) -> [SongItem] {
+        let next = queueIndex + 1
+        guard queueSongs.indices.contains(next) else { return [] }
+        let rest = Array(queueSongs[next...])
+        guard let prefixLimit else { return rest }
+        return Array(rest.prefix(prefixLimit))
+    }
+
+    /// Shuffles upcoming songs, keeping the current one; tapping again re-shuffles.
+    func shuffleQueue() {
+        guard queueSongs.count > 1 else {
+            isShuffleOn = true
+            return
+        }
+        if originalQueue == nil {
+            originalQueue = queueSongs
+        }
+        let prefix = queueIndex > 0 ? Array(queueSongs[0..<queueIndex]) : []
+        let current = queueSongs[queueIndex]
+        var rest = queueIndex + 1 < queueSongs.count ? Array(queueSongs[(queueIndex + 1)...]) : []
+        rest.shuffle()
+        queueSongs = prefix + [current] + rest
+        queueIndex = prefix.count
+        isShuffleOn = true
+        persistQueueState()
+    }
+
+    /// Restore the original (unshuffled) queue order.
+    func disableShuffle() {
+        guard queueSongs.indices.contains(queueIndex) else { return }
+        if let orig = originalQueue {
+            let currentVideoId = queueSongs[queueIndex].videoId
+            queueSongs = orig
+            // The shuffled index is meaningless against the original array
+            // (radio appends, deletes and reorders change lengths).
+            let restored = orig.firstIndex(where: { $0.videoId == currentVideoId }) ?? queueIndex
+            queueIndex = min(restored, max(orig.count - 1, 0))
+        }
+        originalQueue = nil
+        isShuffleOn = false
+        persistQueueState()
+    }
+
+    func moveQueueSongs(from source: IndexSet, to destination: Int) {
+        guard !source.isEmpty, queueSongs.indices.contains(source.first ?? -1) else { return }
+        queueSongs.move(fromOffsets: source, toOffset: destination)
+        repairQueueIndex()
+        persistQueueState()
+    }
+
+    /// Queue "Play next": moves the songs behind the current one.
+    func moveQueueSongsToNext(_ indices: IndexSet) {
+        let result = QueueEditing.movingToNext(queueSongs, current: queueIndex, indices: indices)
+        queueSongs = result.songs
+        queueIndex = result.current
+        persistQueueState()
+    }
+
+    /// Removes several upcoming/played songs (never the playing one).
+    func removeQueueSongs(_ indices: IndexSet) {
+        let removedIds = Set(indices.compactMap { queueSongs.indices.contains($0) && $0 != queueIndex ? queueSongs[$0].videoId : nil })
+        let result = QueueEditing.removing(queueSongs, current: queueIndex, indices: indices)
+        queueSongs = result.songs
+        queueIndex = result.current
+        originalQueue = originalQueue?.filter { !removedIds.contains($0.videoId) }
+        persistQueueState()
+    }
+
+    /// A recommendation chip's radio replaces everything after the current
+    /// song; the shuffle memory no longer applies.
+    func replaceUpcoming(with songs: [SongItem]) {
+        queueSongs = QueueEditing.replacingUpcoming(queueSongs, current: queueIndex, with: songs)
+        originalQueue = nil
+        isShuffleOn = false
+        persistQueueState()
+    }
+
+    func repeatCurrent() {
+        guard queueSongs.indices.contains(queueIndex) else { return }
+        playCurrentSong(logContext: "repeatCurrent") {
+            self.isRepeatOn = false
+        }
+    }
+
+    func playNext(automatic: Bool = false) {
+        guard hasNext else { return }
+        guard !isResolvingNext else { return }
+        if !automatic {
+            lastManualSkipTime = Date()
+            CrossfadeEngine.shared.cancel()
+        }
+        queueIndex += 1
+        playCurrentSong(logContext: "playNext")
+    }
+
+    func playPrevious() {
+        guard hasPrevious else { return }
+        guard !isResolvingNext else { return }
+        lastManualSkipTime = Date()
+        CrossfadeEngine.shared.cancel()
+        queueIndex -= 1
+        playCurrentSong(logContext: "playPrevious")
+    }
+
+    /// Starts the song at `queueIndex`: pushes metadata, persists the queue,
+    /// and resolves the stream, clearing `isResolvingNext` afterwards.
+    /// Shared by repeatCurrent/playNext/playPrevious and QueueView playback.
+    func playCurrentSong(
+        logContext: String,
+        manageResolvingFlag: Bool = true,
+        afterResolve: (() -> Void)? = nil
+    ) {
+        guard queueSongs.indices.contains(queueIndex) else { return }
+        if manageResolvingFlag {
+            isResolvingNext = true
+        }
+        let song = queueSongs[queueIndex]
+        update(with: song)
+        persistQueueState()
+        Task {
+            do {
+                try await PlaybackManager.shared.resolveAndPlay(videoId: song.videoId)
+            } catch {
+                Log.nowPlaying.error("\(logContext) failed: \(error)")
+                if self.videoId == song.videoId {
+                    isPlaying = false
+                }
+            }
+            if manageResolvingFlag {
+                isResolvingNext = false
+            }
+            afterResolve?()
+        }
+    }
+
+    func update(title: String, artist: String?, videoId: String, album: String? = nil, artists: [YTArtist] = [], thumbnailUrl: String? = nil) {
+        self.isPlaying = true
+        self.title = title
+        self.artists = artists
+        self.artist = cleanArtistDisplay(artist ?? "")
+        if artists.isEmpty { ArtistNameResolver.shared.remember(artist, for: videoId) }
+        self.albumTitle = album ?? ""
+        self.currentTime = 0
+        self.duration = 0
+        self.videoId = videoId
+        self.hasVideo = false
+        self.isVideoMode = false
+        self.isVideoReady = false
+        RadioNoRepeat.songStarted(videoId)
+        startTimer()
+        loadThumbnail(videoId: videoId, thumbnailUrl: thumbnailUrl)
+        preloadNextTrack()
+        CanvasPrefetch.request(videoId: videoId, title: title, artist: self.artist, album: album)
+    }
+
+    /// Convenience pushing a `SongItem`'s metadata into the player state.
+    func update(with song: SongItem) {
+        update(
+            title: song.title,
+            artist: song.artists.map(\.name).joined(separator: ", "),
+            videoId: song.videoId,
+            album: song.album,
+            artists: song.artists,
+            thumbnailUrl: song.thumbnailUrl
+        )
+    }
+
+    /// Records video availability: the watchable-video verdict comes from
+    /// the shared availability check (row type preferred, authoritative
+    /// lookup as fallback); this only stores it alongside the type and
+    /// pre-warms when there is one to show.
+    func updateVideoAvailability(musicVideoType: String? = nil, hasVideo: Bool = false) {
+        if let musicVideoType {
+            self.musicVideoType = musicVideoType
+        }
+        self.hasVideo = hasVideo
+        if hasVideo {
+            PlayerController.shared.preloadVideoURL()
+        }
+    }
+
+    /// Pre-warms artwork for the previous and upcoming songs so swiping the
+    /// mini player bar shows their art instantly.
+    func preloadNeighborArtwork() {
+        var urls = upcomingSongs(prefixLimit: 3)
+            .compactMap(\.thumbnailUrl)
+            .compactMap { URL(string: ArtworkURLs.highRes($0) ?? $0) }
+        let neighborIds = queueSongs.indices.compactMap { index -> String? in
+            guard index == queueIndex - 1 || (index > queueIndex && index <= queueIndex + 3) else { return nil }
+            return queueSongs[index].videoId
+        }
+        urls.append(contentsOf: neighborIds.compactMap { URL(string: Self.artworkURL(for: $0)) })
+        guard !urls.isEmpty else { return }
+        Task { await ImagePreloader.shared.append(urls) }
+    }
+
+    /// Artist string from `artists`, falling back to `artist`.
+    var displayArtist: String {
+        let fromArray = artistDisplayString(from: artists)
+        if !fromArray.isEmpty { return fromArray }
+        if !artist.isEmpty { return artist }
+        // No credits and no author from the stream: resolved fallback.
+        return videoId.map { ArtistNameResolver.shared.artist(forVideoId: $0) } ?? ""
+    }
+
+    func stopped(videoId: String?, isEof: Bool = true) {
+        guard self.videoId == videoId else { return }
+        if let skipTime = lastManualSkipTime, Date().timeIntervalSince(skipTime) < 2, isResolvingNext {
+            return
+        }
+        guard isEof else {
+            recoverFromPlaybackFailure(videoId: videoId)
+            return
+        }
+        currentTime = duration
+        if let finishedId = videoId,
+           duration >= 600 || musicVideoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" {
+            Task { await EpisodePlaybackStore.shared.markPlayed(videoId: finishedId) }
+        }
+        if isRepeatOn {
+            repeatCurrent()
+            return
+        }
+        if hasNext {
+            playNext(automatic: true)
+        } else if SettingsStore.shared.autoplaySimilar, let endedVideoId = videoId {
+            autoplaySimilar(from: endedVideoId)
+        } else {
+            // End of queue, pause but keep the last song shown in the player.
+            isPlaying = false
+            stopTimer()
+            PlayerController.shared.updateNowPlayingProgress()
+            Task { await PlaybackStateService.shared.stopTracking() }
+        }
+    }
+
+    /// Continues playback with a radio queue built from the last song when the
+    /// queue runs out and "Autoplay Similar" is enabled.
+    private func autoplaySimilar(from videoId: String) {
+        Task {
+            do {
+                // Round 15: radio without repeats – seeds take turns, recently
+                // played songs are left out, reload instead of repeating.
+                let enabled = RadioNoRepeat.config.enabled
+                let blocked = RadioNoRepeat.blockedNow()
+                if RadioNoRepeat.session.seed == nil { RadioNoRepeat.session = .init(seed: videoId) }
+                var songs: [SongItem] = []
+                var attempts = 0
+                var lastError: Error?
+                repeat {
+                    var seed = videoId
+                    if enabled {
+                        let seeds = RadioNoRepeat.seeds(radioSeed: RadioNoRepeat.session.seed ?? videoId,
+                                                        playedInRadio: RadioNoRepeat.session.played)
+                        seed = RadioNoRepeat.seed(for: seeds, reload: RadioNoRepeat.session.reloads) ?? videoId
+                        RadioNoRepeat.session.reloads += 1
+                    }
+                    do {
+                        if seed.isOtherSourceMediaId {
+                            // Round 17: radio after a mix = popular mixes of its tags.
+                            songs = try await MixcloudRadio.songs(after: seed, blocked: enabled ? blocked : [])
+                        } else {
+                            let radio = try await PersonalizationService.shared.fetchRadio(videoId: seed)
+                            songs = enabled ? RadioNoRepeat.fresh(radio.songs, id: \.videoId, blocked: blocked) : radio.songs
+                        }
+                    } catch {
+                        lastError = error
+                    }
+                    attempts += 1
+                } while songs.isEmpty && enabled && attempts < RadioNoRepeat.maxReloads
+                if songs.isEmpty, let lastError { throw lastError }
+                guard !songs.isEmpty else {
+                    isPlaying = false
+                    return
+                }
+                self.queueSongs = songs
+                self.queueIndex = 0
+                self.isShuffleOn = false
+                let first = songs[0]
+                update(with: first)
+                try await PlaybackManager.shared.resolveAndPlay(videoId: first.videoId)
+                self.persistQueueState()
+            } catch {
+                Log.nowPlaying.error("Autoplay similar failed: \(error)")
+                isPlaying = false
+            }
+        }
+    }
+
+    /// A stream that failed to load or died mid-play (not EOF, not a manual
+    /// skip): the error log gets the client and HTTP status, the client is
+    /// skipped for this song when it failed early or with an HTTP error, and
+    /// the next client is tried. Every client failed → banner with "Retry".
+    private func recoverFromPlaybackFailure(videoId: String?) {
+        guard let videoId else {
+            isPlaying = false
+            return
+        }
+        PlayerController.shared.handleVideoStreamFailure()
+        let status = PlayerController.shared.takeLastHTTPStatus()
+        isPlaying = false
+        Log.nowPlaying.notice("Stream failed, trying the next client for \(videoId)")
+        Task {
+            await PlayerConfigStore.shared.notifyStreamRejection()
+            let retry = await PlaybackManager.shared.playerFailed(
+                videoId: videoId, httpStatus: status, detail: "player could not load the stream")
+            guard retry, self.videoId == videoId else { return }
+            do {
+                try await PlaybackManager.shared.resolveAndPlay(videoId: videoId)
+            } catch {
+                Log.nowPlaying.error("Recovery failed: \(error)")
+                if self.videoId == videoId {
+                    isPlaying = false
+                }
+            }
+        }
+    }
+
+    static func artworkURL(for videoId: String) -> String {
+        ArtworkURLs.fallback(for: videoId)
+    }
+
+    private var lastLoadedVideoId: String?
+
+    private func loadThumbnail(videoId: String, thumbnailUrl: String? = nil) {
+        guard videoId != lastLoadedVideoId else { return }
+        lastLoadedVideoId = videoId
+        // Safety net: callers that resolve without song metadata pass nil.
+        // The queue usually still knows this track's artwork — use it rather
+        // than falling back to the low-res ytimg default.
+        var thumb = thumbnailUrl
+        if thumb == nil {
+            thumb = queueSongs.first { $0.videoId == videoId }?.thumbnailUrl
+        }
+
+        Task {
+            // For downloaded songs, try to extract embedded artwork from the local file first.
+            if let localURL = await DownloadManager.shared.localURL(for: videoId) {
+                loadArtworkFromLocalFile(localURL, videoId: videoId)
+                return
+            }
+            loadThumbnailFromCDN(videoId: videoId, thumbnailUrl: thumb)
+        }
+    }
+
+    private func loadArtworkFromLocalFile(_ fileURL: URL, videoId: String) {
+        Task {
+            let asset = AVURLAsset(url: fileURL)
+            let metadata = try? await asset.load(.metadata)
+            var artworkImage: UIImage?
+            if let metadata {
+                for item in metadata {
+                    if let data = try? await item.load(.dataValue),
+                       let image = UIImage(data: data) {
+                        artworkImage = image
+                        break
+                    }
+                }
+            }
+
+            // Downloads made before the artwork fix embedded the small list
+            // thumbnail. Below ~1000 px: show it at once, then load the sharp
+            // cover online and re-embed it so it stays sharp offline.
+            let pixels = artworkImage.map { max($0.size.width * $0.scale, $0.size.height * $0.scale) } ?? 0
+            let isLowRes = artworkImage != nil && pixels < 1000
+            await MainActor.run {
+                guard lastLoadedVideoId == videoId else { return }
+                if let artworkImage {
+                    publishArtwork(artworkImage)
+                    if isLowRes, DownloadManager.shared.isOnline {
+                        let thumb = queueSongs.first { $0.videoId == videoId }?.thumbnailUrl
+                        loadThumbnailFromCDN(videoId: videoId, thumbnailUrl: thumb)
+                        DownloadManager.shared.refreshEmbeddedArtwork(videoId: videoId, thumbnailUrl: thumb)
+                    }
+                } else {
+                    loadThumbnailFromCDN(videoId: videoId)
+                }
+            }
+        }
+    }
+
+    /// Publishes a loaded image as the current artwork (cropped square).
+    ///
+    /// Resona: cropping (border scan), colour extraction and decoding run
+    /// off the main thread so a track change never stalls taps/animations.
+    private func publishArtwork(_ image: UIImage) {
+        let videoId = lastLoadedVideoId
+        Task.detached(priority: .userInitiated) { [image] in
+            let cropped = image.centerCroppedSquare()
+            let decoded = cropped.preparingForDisplay() ?? cropped
+            let colors = decoded.extractDominantColors()
+            await MainActor.run {
+                guard self.lastLoadedVideoId == videoId else { return }
+                self.thumbnailUIImage = decoded
+                self.thumbnailImage = Image(uiImage: decoded)
+                self.thumbnailVersion &+= 1
+                self.dominantColors = colors
+                PlayerController.shared.updateNowPlayingArtwork()
+            }
+        }
+    }
+
+    private func loadThumbnailFromCDN(videoId: String, thumbnailUrl: String? = nil) {
+        // Best source first: the track's own artwork upgraded to full
+        // resolution, then ytimg step-downs, then the guaranteed hqdefault.
+        let urls = ArtworkURLs.candidates(videoId: videoId, thumbnailUrl: thumbnailUrl)
+        guard !urls.isEmpty else {
+            thumbnailUIImage = nil
+            thumbnailImage = Image(systemName: "music.note")
+            thumbnailVersion &+= 1
+            updateDominantColors(from: nil)
+            return
+        }
+
+        // Phase 1: instant paint from the best cached candidate. A lesser
+        // cached variant must not shadow a better one — Phase 2 upgrades.
+        var paintedIndex: Int?
+        for (index, url) in urls.enumerated() {
+            if let cached = ArtworkLoader.cachedImage(for: url) {
+                publishArtwork(cached)
+                paintedIndex = index
+                break
+            }
+        }
+
+        // Phase 2: fetch candidates better than the painted one (or all of
+        // them when nothing was painted). First success wins and swaps in.
+        let fetchCount = paintedIndex ?? urls.count
+        if fetchCount == 0 {
+            return
+        }
+        if paintedIndex == nil {
+            thumbnailImage = nil
+        }
+        Task {
+            for url in urls.prefix(fetchCount) {
+                guard lastLoadedVideoId == videoId else { return }
+                do {
+                    let platformImage = try await ArtworkLoader.image(for: url)
+                    await MainActor.run {
+                        guard self.lastLoadedVideoId == videoId else { return }
+                        self.publishArtwork(platformImage)
+                    }
+                    return
+                } catch {
+                    continue
+                }
+            }
+            if paintedIndex == nil {
+                await MainActor.run {
+                    guard self.lastLoadedVideoId == videoId else { return }
+                    thumbnailImage = Image(systemName: "music.note")
+                    thumbnailVersion &+= 1
+                    updateDominantColors(from: nil)
+                }
+            }
+        }
+    }
+
+    private func preloadNextTrack() {
+        guard hasNext, SettingsStore.shared.preloadNextSong else { return }
+        let nextId = queueSongs[queueIndex + 1].videoId
+        // Round 17: no prefetching for other sources (one Mixcloud request per playback).
+        guard !nextId.isOtherSourceMediaId else { return }
+        SponsorBlockIntegration.shared.warm(for: nextId)
+        loggedTask(Log.nowPlaying, "Pre-resolve failed") {
+            // An imported lossless file needs no stream.
+            guard await LosslessPlayback.shared.fileURL(for: nextId) == nil else { return }
+            _ = try await PlaybackManager.shared.resolve(videoId: nextId)
+            Log.nowPlaying.debug("Pre-resolved next track: \(nextId)")
+        }
+    }
+
+    private func startTimer() {
+        stopTimer()
+        // Add to `.common` so progress keeps updating while the user scrolls
+        // or drags the slider (the default mode pauses the timer).
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.timerTick()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    @MainActor
+    private func timerTick() {
+        currentTime = PlayerController.shared.currentTime
+        duration = PlayerController.shared.duration
+        PlayerController.shared.updateNowPlayingProgress()
+        SponsorBlockIntegration.shared.tick()
+        if let videoId, duration >= 600 || musicVideoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" {
+            let vid = videoId
+            let pos = currentTime
+            let dur = duration
+            Task {
+                await EpisodePlaybackStore.shared.savePosition(videoId: vid, position: pos, duration: dur)
+            }
+        }
+    }
+
+    private func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    @MainActor
+    private func updateDominantColors(from uiImage: UIImage?) {
+        guard let uiImage = uiImage else {
+            self.dominantColors = [Color(red: 0.15, green: 0.15, blue: 0.2), Color(red: 0.05, green: 0.05, blue: 0.08)]
+            return
+        }
+        self.dominantColors = uiImage.extractDominantColors()
+    }
+}
+
+// MARK: - Module-level artist name cleaner
+
+/// Builds a clean, comma-separated artist string from an artist array, dropping
+/// names that clean down to empty (junk/blank entries) so no dangling separator
+/// is left behind.
+func artistDisplayString(from artists: [YTArtist]) -> String {
+    artists
+        .map { cleanArtistDisplay($0.name) }
+        .filter { !$0.isEmpty }
+        .joined(separator: ", ")
+}
+
+func cleanArtistDisplay(_ name: String) -> String {
+    var tempName = name
+
+    // Strip " - Topic"
+    for suffix in [" - Topic", " - topic", " - TOPIC"] where tempName.lowercased().hasSuffix(suffix.lowercased()) {
+        tempName = String(tempName.dropLast(suffix.count))
+    }
+
+    // Strip trailing year "(2025)" / "[2025]"
+    if let r = try? NSRegularExpression(pattern: "\\s*[\\(\\[]\\d{4}[\\)\\]]\\s*$") {
+        tempName = r.stringByReplacingMatches(
+            in: tempName,
+            range: NSRange(tempName.startIndex..., in: tempName),
+            withTemplate: ""
+        )
+    }
+
+    // Split on commas, ampersands, and bullet separators (•, ·, |) then drop junk segments
+    let separatorSet = CharacterSet(charactersIn: ",&•·|")
+    let parts = tempName
+        .components(separatedBy: separatorSet)
+        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .filter { !$0.isEmpty }
+
+    let cleanParts = parts.filter { !_isJunkArtistSegment($0) }
+    if cleanParts.isEmpty {
+        return ""
+    }
+    return cleanParts.joined(separator: ", ")
+}
+
+private func _isJunkArtistSegment(_ segment: String) -> Bool {
+    let lower = segment.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if lower.isEmpty || lower == "•" || lower == "·" { return true }
+
+    let junkLabels: Set<String> = [
+        "song", "video", "track", "music", "podcast", "episode",
+        "album", "playlist", "released", "year", "plays", "views",
+        "downloads", "listeners", "subscribers", "watchers", "likes"
+    ]
+    if junkLabels.contains(lower) { return true }
+
+    let patterns = [
+        // Number optionally followed by K/M/B/T and an optional metric word
+        "^[\\d,\\.]+[KMBT]?\\s*(views|downloads|listeners|subscribers|plays|watchers|likes?)?$",
+        "^\\d{4}$",              // bare year
+        "^[\\d,\\.\\s]+[KMBT]?$" // purely numeric / abbreviated counts
+    ]
+    for pattern in patterns where lower.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil {
+        return true
+    }
+    return false
+}

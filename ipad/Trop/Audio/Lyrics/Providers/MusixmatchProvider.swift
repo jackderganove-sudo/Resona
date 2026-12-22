@@ -1,0 +1,186 @@
+//
+//  MusixmatchProvider.swift
+//  Trop
+//
+//  Created by 686udjie on 16/07/2026.
+//
+
+// https://github.com/spicetify/cli/blob/main/CustomApps/lyrics-plus/ProviderMusixmatch.js
+
+import Foundation
+
+struct MusixmatchProvider: LyricsProvider {
+    let id = "musixmatch"
+    let name = "Musixmatch"
+
+    private let baseURL = "https://apic-appmobile.musixmatch.com/ws/1.1/macro.subtitles.get"
+    private let tokenURL = "https://apic-appmobile.musixmatch.com/ws/1.1/token.get?app_id=mac-ios-v2.0&"
+
+    // Guest token is fetched once and reused across requests.
+    private static var guestToken: String?
+
+    func fetch(query: LyricsQuery) async throws -> [LyricLine] {
+        // The user's own login (Settings → Lyrics) first: better hit rate
+        // and limits. A rejected token is flagged and the guest path used.
+        if let userToken = LyricsAccountSecrets.shared.secret(.musixmatch) {
+            do {
+                return try await fetchWithUserToken(userToken, query: query)
+            } catch MusixmatchUserTokenError.rejected {
+                LyricsAccountStatus.markExpired(.musixmatch)
+            } catch {
+                throw error
+            }
+        }
+        let token = try await fetchToken()
+        var components = URLComponents(string: baseURL)!
+        let dur = Int(query.duration)
+        components.queryItems = [
+            URLQueryItem(name: "format", value: "json"),
+            URLQueryItem(name: "namespace", value: "lyrics_richsynched"),
+            URLQueryItem(name: "subtitle_format", value: "mxm"),
+            URLQueryItem(name: "app_id", value: "mac-ios-v2.0"),
+            URLQueryItem(name: "q_track", value: query.title),
+            URLQueryItem(name: "q_artist", value: query.artist),
+            URLQueryItem(name: "q_artists", value: query.artist),
+            URLQueryItem(name: "q_album", value: query.album ?? ""),
+            URLQueryItem(name: "q_duration", value: String(dur)),
+            URLQueryItem(name: "f_subtitle_length", value: String(dur)),
+            URLQueryItem(name: "usertoken", value: token),
+            URLQueryItem(name: "part", value: "track_lyrics_translation_status,track_structure,track_performer_tagging")
+        ]
+
+        guard let url = components.url else { throw LyricsError.invalidURL }
+        var request = URLRequest(url: url)
+        applyHeaders(to: &request)
+
+        let json = try await LyricsHTTP.getJSON(request)
+        return try parse(json)
+    }
+
+    // MARK: - Own account (desktop user token)
+
+    private enum MusixmatchUserTokenError: Error { case rejected }
+
+    private func fetchWithUserToken(_ token: String, query: LyricsQuery) async throws -> [LyricLine] {
+        var components = URLComponents(string: "https://apic-desktop.musixmatch.com/ws/1.1/macro.subtitles.get")!
+        let dur = Int(query.duration)
+        components.queryItems = [
+            URLQueryItem(name: "format", value: "json"),
+            URLQueryItem(name: "namespace", value: "lyrics_richsynched"),
+            URLQueryItem(name: "subtitle_format", value: "mxm"),
+            URLQueryItem(name: "app_id", value: MusixmatchAccount.appId),
+            URLQueryItem(name: "q_track", value: query.title),
+            URLQueryItem(name: "q_artist", value: query.artist),
+            URLQueryItem(name: "q_artists", value: query.artist),
+            URLQueryItem(name: "q_album", value: query.album ?? ""),
+            URLQueryItem(name: "q_duration", value: String(dur)),
+            URLQueryItem(name: "f_subtitle_length", value: String(dur)),
+            URLQueryItem(name: "usertoken", value: token)
+        ]
+        guard let url = components.url else { throw LyricsError.invalidURL }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.setValue("AWSELBCORS=0; AWSELB=0", forHTTPHeaderField: "Cookie")
+        let json = try await LyricsHTTP.getJSON(request)
+        let status = (((json["message"] as? [String: Any])?["header"] as? [String: Any])?["status_code"] as? NSNumber)?.intValue
+        if status == 401 { throw MusixmatchUserTokenError.rejected }
+        return try parse(json)
+    }
+
+    // MARK: - Token
+
+    private func fetchToken() async throws -> String {
+        if let cached = Self.guestToken { return cached }
+        guard let url = URL(string: tokenURL) else { throw LyricsError.invalidURL }
+        var request = URLRequest(url: url)
+        applyHeaders(to: &request)
+
+        let json = try await LyricsHTTP.getJSON(request)
+        guard let message = json["message"] as? [String: Any],
+              let body = message["body"] as? [String: Any],
+              let token = body["user_token"] as? String, !token.isEmpty else {
+            throw LyricsError.notFound
+        }
+        Self.guestToken = token
+        return token
+    }
+
+    // MARK: - Parsing
+
+    private func parse(_ json: [String: Any]) throws -> [LyricLine] {
+        guard let message = json["message"] as? [String: Any],
+              let body = message["body"] as? [String: Any],
+              let macro = body["macro_calls"] as? [String: Any] else {
+            throw LyricsError.notFound
+        }
+
+        // Matcher must ==
+        guard let matcher = macro["matcher.track.get"] as? [String: Any],
+              let mMessage = matcher["message"] as? [String: Any],
+              let mHeader = mMessage["header"] as? [String: Any],
+              (mHeader["status_code"] as? Int) == 200 else {
+            throw LyricsError.notFound
+        }
+
+        let mBody = mMessage["body"] as? [String: Any] ?? [:]
+        let track = mBody["track"] as? [String: Any] ?? [:]
+        if track["instrumental"] as? Bool == true {
+            return [LyricLine(text: "♪ Instrumental ♪", startTime: nil)]
+        }
+
+        // Restricted lyrics cannot be shown
+        if let lyricsCall = macro["track.lyrics.get"] as? [String: Any],
+           let lMessage = lyricsCall["message"] as? [String: Any],
+           let lBody = lMessage["body"] as? [String: Any],
+           let lyrics = lBody["lyrics"] as? [String: Any],
+           (lyrics["restricted"] as? Bool) == true {
+            throw LyricsError.notFound
+        }
+
+        // Synced
+        if let subsCall = macro["track.subtitles.get"] as? [String: Any],
+           let sMessage = subsCall["message"] as? [String: Any],
+           let sBody = sMessage["body"] as? [String: Any],
+           let subList = sBody["subtitle_list"] as? [[String: Any]],
+           let first = subList.first,
+           let subtitle = first["subtitle"] as? [String: Any],
+           let bodyStr = subtitle["subtitle_body"] as? String,
+           let data = bodyStr.data(using: .utf8),
+           let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
+            let lines = arr.compactMap { item -> LyricLine? in
+                guard let text = item["text"] as? String,
+                      !text.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+                // `total` is seconds; a line at exactly 0:00 is still synced.
+                let timeInfo = item["time"] as? [String: Any]
+                let time = (timeInfo?["total"] as? Double) ?? (timeInfo?["total"] as? NSNumber)?.doubleValue
+                return LyricLine(text: text, startTime: time.map { max(0, $0) })
+            }
+            if !lines.isEmpty { return lines }
+        }
+
+        // Unsynced
+        if let lyricsCall = macro["track.lyrics.get"] as? [String: Any],
+           let lMessage = lyricsCall["message"] as? [String: Any],
+           let lBody = lMessage["body"] as? [String: Any],
+           let lyrics = lBody["lyrics"] as? [String: Any],
+           let bodyStr = lyrics["lyrics_body"] as? String {
+            let lines = LyricsText.plainLines(bodyStr)
+            if !lines.isEmpty { return lines }
+        }
+
+        throw LyricsError.notFound
+    }
+
+    // MARK: - Headers
+
+    private func applyHeaders(to request: inout URLRequest) {
+        request.setValue("apic-appmobile.musixmatch.com", forHTTPHeaderField: "Host")
+        request.setValue("apic-appmobile.musixmatch.com", forHTTPHeaderField: "authority")
+        request.setValue("x-mxm-token-guid=", forHTTPHeaderField: "X-Cookie")
+        request.setValue("10.1.1", forHTTPHeaderField: "x-mxm-app-version")
+        request.setValue("Musixmatch/2025120901 CFNetwork/3860.300.31 Darwin/25.2.0", forHTTPHeaderField: "X-User-Agent")
+        request.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+        request.setValue("keep-alive", forHTTPHeaderField: "Connection")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+    }
+}

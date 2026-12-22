@@ -1,0 +1,108 @@
+{
+ "data": [
+  {
+   "key": "/spartacus/cinematic-soundscapes/",
+   "url": "https://www.mixcloud.com/spartacus/cinematic-soundscapes/",
+   "name": "Cinematic Soundscapes",
+   "tags": [
+    {
+     "key": "/genres/chillout/",
+     "url": "https://www.mixcloud.com/genres/chillout/",
+     "name": "Chillout"
+    },
+    {
+     "key": "/genres/soundtrack/",
+     "url": "https://www.mixcloud.com/genres/soundtrack/",
+     "name": "Soundtrack"
+    },
+    {
+     "key": "/genres/modern-classical/",
+     "url": "https://www.mixcloud.com/genres/modern-classical/",
+     "name": "Modern classical"
+    }
+   ],
+   "created_time": "2014-09-10T14:42:03Z",
+   "updated_time": "2026-12-13T11:46:31Z",
+   "play_count": 1527,
+   "favorite_count": 48,
+   "comment_count": 1,
+   "listener_count": 386,
+   "repost_count": 10,
+   "pictures": {
+    "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/extaudio/1/a/6/1/eaa7-151a-48a9-96f6-12df7773a25d.jpg",
+    "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/1/a/6/1/eaa7-151a-48a9-96f6-12df7773a25d.jpg",
+    "1024wx1024h": "https://thumbnailer.mixcloud.com/unsafe/1024x1024/extaudio/1/a/6/1/eaa7-151a-48a9-96f6-12df7773a25d.jpg"
+   },
+   "slug": "cinematic-soundscapes",
+   "user": {
+    "key": "/spartacus/",
+    "url": "https://www.mixcloud.com/spartacus/",
+    "name": "Spartacus",
+    "username": "spartacus",
+    "pictures": {
+     "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9",
+     "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9"
+    }
+   },
+   "hosts": [],
+   "audio_length": 2631
+  },
+  {
+   "key": "/spartacus/a-chilled-playlist/",
+   "url": "https://www.mixcloud.com/spartacus/a-chilled-playlist/",
+   "name": "A chilled playlist",
+   "tags": [
+    {
+     "key": "/genres/chillout/",
+     "url": "https://www.mixcloud.com/genres/chillout/",
+     "name": "Chillout"
+    },
+    {
+     "key": "/genres/jazz/",
+     "url": "https://www.mixcloud.com/genres/jazz/",
+     "name": "Jazz"
+    },
+    {
+     "key": "/genres/ambient/",
+     "url": "https://www.mixcloud.com/genres/ambient/",
+     "name": "Ambient"
+    },
+    {
+     "key": "/genres/modern-classical/",
+     "url": "https://www.mixcloud.com/genres/modern-classical/",
+     "name": "Modern classical"
+    }
+   ],
+   "created_time": "2014-08-27T13:15:44Z",
+   "updated_time": "2026-12-01T20:43:45Z",
+   "play_count": 2490,
+   "favorite_count": 123,
+   "comment_count": 8,
+   "listener_count": 961,
+   "repost_count": 22,
+   "pictures": {
+    "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/extaudio/0/0/b/e/3819-dc71-4deb-bdc6-fb8069d5f8fe.jpg",
+    "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/0/0/b/e/3819-dc71-4deb-bdc6-fb8069d5f8fe.jpg",
+    "1024wx1024h": "https://thumbnailer.mixcloud.com/unsafe/1024x1024/extaudio/0/0/b/e/3819-dc71-4deb-bdc6-fb8069d5f8fe.jpg"
+   },
+   "slug": "a-chilled-playlist",
+   "user": {
+    "key": "/spartacus/",
+    "url": "https://www.mixcloud.com/spartacus/",
+    "name": "Spartacus",
+    "username": "spartacus",
+    "pictures": {
+     "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9",
+     "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9"
+    }
+   },
+   "hosts": [],
+   "audio_length": 4567
+  }
+ ],
+ "paging": {
+  "next": "https://api.mixcloud.com/spartacus/cloudcasts/?limit=2&until=2014-08-27+13%3A15%3A44",
+  "previous": "https://api.mixcloud.com/spartacus/cloudcasts/?limit=2&since=2014-09-10+14%3A42%3A03"
+ },
+ "name": "Spartacus's Cloudcasts"
+}

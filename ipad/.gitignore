@@ -1,0 +1,24 @@
+# Xcode
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/*.xcworkspace/
+
+*.xcodeproj/*.xcworkspace/*
+!*.xcodeproj/*.xcworkspace/contents.xcworkspacedata
+!*.xcodeproj/*.xcworkspace/xcshareddata/
+Trop.xcodeproj/xcshareddata/xcschemes/Trop.xcscheme
+
+*.xcodeproj/*.xcworkspace/xcshareddata/*
+!*.xcodeproj/*.xcworkspace/xcshareddata/swiftpm/
+
+# Other
+.DS_Store
+/build
+__pycache__/
+reference/frames/
+
+# ONNX Runtime from NuGet (scripts/fetch_onnxruntime.sh)
+Vendor/OnnxRuntime/onnxruntime.xcframework/
+Vendor/OnnxRuntime/.build/
+Vendor/OnnxRuntime/.swiftpm/

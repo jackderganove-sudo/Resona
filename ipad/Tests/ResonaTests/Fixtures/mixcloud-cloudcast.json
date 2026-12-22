@@ -1,0 +1,50 @@
+{
+ "key": "/spartacus/party-time/",
+ "url": "https://www.mixcloud.com/spartacus/party-time/",
+ "name": "Party Time",
+ "tags": [
+  {
+   "key": "/genres/funky-house/",
+   "url": "https://www.mixcloud.com/genres/funky-house/",
+   "name": "Funky house"
+  },
+  {
+   "key": "/genres/funk/",
+   "url": "https://www.mixcloud.com/genres/funk/",
+   "name": "Funk"
+  },
+  {
+   "key": "/genres/soul/",
+   "url": "https://www.mixcloud.com/genres/soul/",
+   "name": "Soul"
+  }
+ ],
+ "created_time": "2009-08-02T16:55:01Z",
+ "updated_time": "2026-12-13T06:54:10Z",
+ "play_count": 10219,
+ "favorite_count": 39,
+ "comment_count": 5,
+ "listener_count": 304,
+ "repost_count": 9,
+ "pictures": {
+  "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/extaudio/6/1/a/1/279f-e3c0-4871-aa8e-c4cf5466edb8.png",
+  "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/6/1/a/1/279f-e3c0-4871-aa8e-c4cf5466edb8.png",
+  "1024wx1024h": "https://thumbnailer.mixcloud.com/unsafe/1024x1024/extaudio/6/1/a/1/279f-e3c0-4871-aa8e-c4cf5466edb8.png"
+ },
+ "slug": "party-time",
+ "user": {
+  "key": "/spartacus/",
+  "url": "https://www.mixcloud.com/spartacus/",
+  "name": "Spartacus",
+  "username": "spartacus",
+  "pictures": {
+   "large": "https://thumbnailer.mixcloud.com/unsafe/300x300/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9",
+   "extra_large": "https://thumbnailer.mixcloud.com/unsafe/600x600/profile/2/7/9/e/c70a-cdba-4fb6-a57d-c16f5520fdc9"
+  }
+ },
+ "hosts": [],
+ "audio_length": 3361,
+ "description": "Given I'm on the Mixcloud team, I thought I really should have something up here.  Here's an hour's worth of funky music to get you ready for partying, enjoy the music and ignore the quality (or lack ",
+ "sections": [],
+ "picture_primary_color": "040002"
+}
