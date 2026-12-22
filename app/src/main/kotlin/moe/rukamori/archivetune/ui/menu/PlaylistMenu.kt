@@ -44,6 +44,7 @@ import moe.rukamori.archivetune.LocalDownloadUtil
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.LocalSyncUtils
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.InnerTubeCookieKey
 import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
 import moe.rukamori.archivetune.db.entities.Playlist
 import moe.rukamori.archivetune.db.entities.PlaylistSong
@@ -52,9 +53,11 @@ import moe.rukamori.archivetune.extensions.isSyncEnabled
 import moe.rukamori.archivetune.extensions.isUserLoggedIn
 import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.innertube.YouTube
+import moe.rukamori.archivetune.innertube.utils.hasYouTubeLoginCookie
 import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
+import moe.rukamori.archivetune.resona.PlaylistMerge
 import moe.rukamori.archivetune.ui.component.AssignTagsDialog
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.EditPlaylistDialog
@@ -120,6 +123,8 @@ public fun PlaylistMenu(
         remember(speedDialPins, playlistPin) {
             speedDialPins.any { it.type == playlistPin.type && it.id == playlistPin.id }
         }
+    val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
+    val isLoggedIn = remember(innerTubeCookie) { hasYouTubeLoginCookie(innerTubeCookie) }
     var songs by remember {
         mutableStateOf(emptyList<Song>())
     }
@@ -352,6 +357,25 @@ public fun PlaylistMenu(
         )
     }
 
+    var showAddToPlaylistDialog by remember {
+        mutableStateOf(false)
+    }
+
+    AddToPlaylistDialog(
+        isVisible = showAddToPlaylistDialog,
+        onGetSong = { songs.map(Song::id) },
+        onDismiss = { showAddToPlaylistDialog = false },
+        isExcluded = { candidate ->
+            candidate.id == playlist.id ||
+                (candidate.playlist.browseId != null && candidate.playlist.browseId == playlist.playlist.browseId)
+        },
+        onTargetsPicked = { targets ->
+            val songIds = songs.map(Song::id)
+            PlaylistMerge.start(context, database, isLoggedIn, targets) { songIds }
+            onDismiss()
+        },
+    )
+
     var showHidePlaylistDialog by remember {
         mutableStateOf(false)
     }
@@ -556,6 +580,14 @@ public fun PlaylistMenu(
                         onDismiss()
                         playerConnection.addToQueue(songs.map { it.toMediaItem() })
                     },
+                ),
+            )
+            add(
+                MenuAction(
+                    label = stringResource(R.string.add_to_playlist),
+                    icon = R.drawable.playlist_add,
+                    enabled = hasSongs,
+                    onClick = { showAddToPlaylistDialog = true },
                 ),
             )
             add(

@@ -26,6 +26,24 @@ class PlaylistToolsTest {
     }
 
     @Test
+    fun missingSongsSkipsWhatIsAlreadyThere() {
+        val existing = listOf(
+            song("a", "Erfundenes Lied", "Band Eins", 0),
+            song("s1", "★", "Band Eins", 1),
+        )
+        val source = listOf(
+            song("b", "Neues Lied", "Band Zwei", 0),
+            song("a", "Anderer Titel", "Band Eins", 1), // same id
+            song("c", "erfundenes lied!", "Band Eins", 2), // re-upload of a
+            song("d", "Erfundenes Lied", "Band Drei", 3), // other artist
+            song("b", "Neues Lied", "Band Zwei", 4), // twice in the source
+            song("s2", "♥", "Band Eins", 5), // symbols only: compared by id
+        )
+        assertEquals(listOf("b", "d", "s2"), ResonaPlaylistTools.missingSongs(existing, source).map { it.songId })
+        assertEquals(emptyList<ToolSong>(), ResonaPlaylistTools.missingSongs(source, source))
+    }
+
+    @Test
     fun smallArtistGroupsGoToOther() {
         val songs = (0 until 4).map { song("a$it", "A$it", "Band A", it) } +
             (0 until 3).map { song("b$it", "B$it", "Band B", 10 + it) } +
