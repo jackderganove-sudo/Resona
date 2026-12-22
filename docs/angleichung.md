@@ -85,6 +85,7 @@ bleiben bewusst.
 | Verlauf-Import (Runde 18) | gleich, Technik je Plattform | Last.fm (Name/Export), Spotify, Google Takeout; gleiche Parser, Zuordnung und Tests; Vorschau, „Nicht zugeordnet“, Rückgängig. Android Vordergrunddienst, iPad solange die App offen ist | Branch |
 | Resona Desktop für Linux (Runde 19) | nur Desktop | Compose Multiplatform im Android-Repo (`:desktop`), libmpv + yt-dlp, Suche, Warteschlange, Radio, Verlauf, Verlauf-Mixe, Bibliothek, MPRIS, Tray, Mini-Player; Releases `desktop-v0.x.y` | ja (Desktop v0.1.0–v0.1.2) |
 | Heimnetz-Sync (Runde 19) | gleich, Technik je Plattform | jedes Gerät mit jedem: Wiedergaben, Skips, Likes, eigene Playlists; Kopplung per QR/Code, AES-GCM; gleiche Testvektoren (`:sync` / `Trop/Resona/Sync`); Handy/iPad antworten solange die App offen ist | ja (Android v1.0.32, iPad v0.8.41, Desktop v0.1.2) |
+| Lossless-Status (22.12.) | gleich | Seite „Lossless-Status“: ganze Bibliothek oder eine Playlist, Filter Alle/Fehlt/Importiert; Einstieg über lokale Musik und das Playlist-Menü; gleiche Abgleich-Regeln und Tests (`LosslessMatching`) | Branch claude/project-thread-5joogu |
 
 ## Desktop-Spalte (Runde 19, Abschluss)
 

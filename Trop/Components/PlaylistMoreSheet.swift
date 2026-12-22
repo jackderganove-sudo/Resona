@@ -16,6 +16,7 @@ struct PlaylistMoreSheet: View {
     @State private var editedName = ""
     @State private var showSplit = false
     @State private var showDuplicates = false
+    @State private var showLossless = false
     @State private var saving = false
     @State private var saved = false
 
@@ -96,6 +97,14 @@ struct PlaylistMoreSheet: View {
                 Divider()
                 if !playlist.songs.isEmpty {
                     MenuRow(
+                        icon: "checklist",
+                        title: "Lossless status",
+                        subtitle: "Which songs are imported as lossless files, which are missing"
+                    ) {
+                        showLossless = true
+                    }
+                    Divider()
+                    MenuRow(
                         icon: "tablecells",
                         title: "Export as CSV",
                         subtitle: "Title, artists, album, duration and link of every song"
@@ -120,6 +129,9 @@ struct PlaylistMoreSheet: View {
         }
         .sheet(isPresented: $showDuplicates) {
             PlaylistDuplicatesSheet(playlist: playlist) { onSync?() }.resonaGlassSheet()
+        }
+        .sheet(isPresented: $showLossless) {
+            LosslessStatusSheet(playlist: playlist).resonaGlassSheet()
         }
         .textPrompt(
             "Rename Playlist",
