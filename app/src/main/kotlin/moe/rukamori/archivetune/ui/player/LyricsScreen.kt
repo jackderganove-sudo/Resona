@@ -559,15 +559,6 @@ fun LyricsScreen(
                         .fillMaxSize()
                         .consumeUnhandledPointerInput(),
             )
-            KaraokeLyricsBar(
-                foregroundColor = foregroundColor,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .lyricsStageEntrance(transitionProgress, HEADER_STAGE_START, HEADER_STAGE_END, HeaderTextStageTravel),
-            )
-
             Column(
                 modifier =
                     Modifier
@@ -591,6 +582,14 @@ fun LyricsScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp),
+                )
+                KaraokeLyricsBar(
+                    foregroundColor = foregroundColor,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .lyricsStageEntrance(transitionProgress, HEADER_STAGE_START, HEADER_STAGE_END, HeaderTextStageTravel),
                 )
 
                 if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
