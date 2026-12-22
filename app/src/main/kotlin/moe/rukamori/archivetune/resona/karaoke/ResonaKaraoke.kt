@@ -57,7 +57,8 @@ object ResonaKaraoke {
     private const val TAG = "ResonaKaraoke"
     private const val MAX_SECONDS = 12 * 60
     private const val AHEAD_SECONDS = 60
-    private const val NEXT_SONG_CHUNKS = 5
+    /** About half a minute in reserve: with the screen off the first pieces of a song take longest. */
+    private const val NEXT_SONG_CHUNKS = 10
 
     /** Decoding starts this much before the playhead; a jump further ahead than that starts it anew. */
     private const val LEAD_IN_SECONDS = 5
