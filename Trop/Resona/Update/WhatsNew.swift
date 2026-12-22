@@ -182,13 +182,7 @@ final class WhatsNewCenter {
     /// Releases newer than `since` and not newer than `installed`, newest
     /// first (at most 5).
     nonisolated static func releases(after since: String, upTo installed: String) async -> [WhatsNewRelease] {
-        guard let url = URL(string: "https://api.github.com/repos/\(UpdateChecker.repository)/releases?per_page=30") else { return [] }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 10
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        guard let list = await UpdateChecker.sourceReleases() else { return [] }
         return select(list, after: since, upTo: installed)
     }
 
