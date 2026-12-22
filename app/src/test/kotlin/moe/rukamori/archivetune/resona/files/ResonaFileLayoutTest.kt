@@ -127,4 +127,32 @@ class ResonaFileLayoutTest {
         assertTrue(FileStep.Move("a", "Eins - 01 - Platzhalter Band - Erfundener Titel.m4a", "Zwei - 01 - Platzhalter Band - Erfundener Titel.m4a") in renamed)
         assertTrue(FileStep.Delete("c", "Eins - 02 - Niemand - Dritter Song.m4a") in renamed)
     }
+
+    @Test
+    fun aLosslessFileReplacesTheDownloadAndBack() {
+        val playlists = listOf(WantedPlaylist("p1", "Eins", listOf("a", "c")))
+        val withFlac: (String) -> SongInfo? = { id -> songs[id]?.let { if (id == "a") it.copy(extension = "flac") else it } }
+        val m4a = "Eins/01 - Platzhalter Band - Erfundener Titel.m4a"
+        val flac = "Eins/01 - Platzhalter Band - Erfundener Titel.flac"
+        val (_, first) = ResonaFilePlan.plan(ResonaManifest(), playlists, emptyList(), info, true)
+        val (on, second) = ResonaFilePlan.plan(first, playlists, emptyList(), withFlac, true)
+        assertEquals(listOf(FileStep.Delete("a", m4a), FileStep.Add("a", flac)), on)
+        assertEquals(flac, second.songs.getValue("p1/a").path)
+        assertTrue(ResonaFilePlan.plan(second, playlists, emptyList(), withFlac, true).first.isEmpty())
+        val (off, _) = ResonaFilePlan.plan(second, playlists, emptyList(), info, true)
+        assertEquals(listOf(FileStep.Delete("a", flac), FileStep.Add("a", m4a)), off)
+        // Renumbered: the FLAC is renamed, not copied again.
+        val (moved, _) = ResonaFilePlan.plan(second, listOf(WantedPlaylist("p1", "Eins", listOf("c", "a"))), emptyList(), withFlac, true)
+        assertTrue(FileStep.Move("a", flac, "Eins/02 - Platzhalter Band - Erfundener Titel.flac") in moved)
+        assertTrue(moved.none { it is FileStep.Add })
+    }
+
+    @Test
+    fun onlyFormatsForThePs5AreCopiedAsTheyAre() {
+        assertEquals("flac", Ps5Stick.directExtension("audio/flac"))
+        assertEquals("mp3", Ps5Stick.directExtension("audio/mpeg"))
+        assertEquals("m4a", Ps5Stick.directExtension("audio/mp4"))
+        assertEquals(null, Ps5Stick.directExtension("audio/x-wav"))
+        assertEquals(null, Ps5Stick.directExtension("audio/ogg"))
+    }
 }

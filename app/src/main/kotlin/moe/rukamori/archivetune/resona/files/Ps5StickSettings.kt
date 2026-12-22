@@ -52,6 +52,7 @@ fun Ps5StickSettingsGroup() {
     var stick by remember { mutableStateOf(Ps5Stick.stickName(context)) }
     var selected by remember { mutableStateOf(Ps5Stick.playlists(context)) }
     var flat by remember { mutableStateOf(Ps5Stick.flat(context)) }
+    var lossless by remember { mutableStateOf(Ps5Stick.lossless(context)) }
     var mp3 by remember { mutableStateOf(Ps5Stick.format(context) == "mp3") }
     var coverTest by remember { mutableStateOf(Ps5Stick.coverTest(context)) }
     var choosing by remember { mutableStateOf(false) }
@@ -104,6 +105,17 @@ fun Ps5StickSettingsGroup() {
                 description = stringResource(R.string.resona_stick_playlists_count, selected.size),
                 icon = { Icon(painterResource(R.drawable.queue_music), contentDescription = null) },
                 onClick = { choosing = true },
+            )
+        }
+        item {
+            SwitchPreference(
+                title = { Text(stringResource(R.string.resona_stick_lossless)) },
+                description = stringResource(R.string.resona_stick_lossless_desc),
+                checked = lossless,
+                onCheckedChange = {
+                    lossless = it
+                    Ps5Stick.setLossless(context, it)
+                },
             )
         }
         item {

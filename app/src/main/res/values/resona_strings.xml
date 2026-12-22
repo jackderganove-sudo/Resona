@@ -117,6 +117,8 @@
     <string name="resona_stick_drop_text">These folders are no longer selected: %1$s. Only songs Resona copied are deleted.</string>
     <string name="resona_stick_drop_yes">Remove</string>
     <string name="resona_stick_drop_keep">Keep</string>
+    <string name="resona_stick_lossless">Best quality (lossless)</string>
+    <string name="resona_stick_lossless_desc">Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.</string>
     <string name="resona_stick_mp3">MP3 instead of M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR with ID3v2.3 tags and cover – if the PS5 does not play the M4A files. Switching writes all songs on the stick again.</string>
     <string name="resona_stick_cover_test">Cover test folders</string>

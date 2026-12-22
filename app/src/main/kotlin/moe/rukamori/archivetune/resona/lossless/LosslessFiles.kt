@@ -88,6 +88,11 @@ class LosslessFiles
             if (metadata != null) queued.put(metadata.id, metadata)
         }
 
+        /** Waits until the imported files are known, for work that must not miss any (the PS5 stick). */
+        suspend fun awaitFiles() {
+            index.first { it != null }
+        }
+
         /** Id of the file to play instead of [mediaId], or null. Not for the main thread. */
         fun find(mediaId: String): String? {
             if (mediaId in failed || mediaId.isLocalMediaId() || mediaId.isOtherSourceMediaId()) return null
@@ -146,7 +151,7 @@ class LosslessFiles
             }
         }
 
-        private fun isReadable(file: String): Boolean =
+        fun isReadable(file: String): Boolean =
             runCatching { context.contentResolver.openFileDescriptor(file.toUri(), "r")?.use { true } }.getOrNull() == true
 
         private companion object {

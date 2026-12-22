@@ -590,6 +590,8 @@
     <string name="resona_stick_drop_text">Diese Ordner sind nicht mehr ausgewählt: %1$s. Gelöscht werden nur Songs, die Resona kopiert hat.</string>
     <string name="resona_stick_drop_yes">Entfernen</string>
     <string name="resona_stick_drop_keep">Behalten</string>
+    <string name="resona_stick_lossless">Beste Qualität (Lossless)</string>
+    <string name="resona_stick_lossless_desc">Songs mit importierter FLAC-Datei kommen als FLAC auf den Stick, alle anderen aus dem Download. Braucht mehr Platz. Umschalten tauscht die betroffenen Songs beim nächsten Abgleich aus.</string>
     <string name="resona_stick_mp3">MP3 statt M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR mit ID3v2.3-Tags und Cover – falls die PS5 die M4A-Dateien nicht abspielt. Umschalten schreibt alle Songs auf dem Stick neu.</string>
     <string name="resona_stick_cover_test">Cover-Test-Ordner</string>
