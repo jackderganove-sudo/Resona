@@ -20,7 +20,9 @@ import android.os.Build
 import android.os.StatFs
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.system.ErrnoException
 import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -94,9 +96,9 @@ object Ps5Stick {
     const val KEY_ALLOW_DROP = "allow_drop"
 
     /** [etaSeconds]: remaining time from the speed so far (round 12), null until known. */
-    data class Progress(val done: Int, val total: Int, val bytes: Long, val totalBytes: Long, val phase: Phase, val etaSeconds: Long? = null, val compressed: Int = 0)
+    data class Progress(val done: Int, val total: Int, val bytes: Long, val totalBytes: Long, val phase: Phase, val etaSeconds: Long? = null, val compressed: Int = 0, val failed: Int = 0)
 
-    enum class Phase { LOADING_MISSING, COPYING, DONE, CANCELLED, FAILED, NO_SPACE }
+    enum class Phase { LOADING_MISSING, COPYING, DONE, CANCELLED, FAILED, NO_SPACE, UNPLUGGED }
 
     data class Preview(
         val steps: List<FileStep>,
@@ -317,11 +319,19 @@ object Ps5Stick {
         return DirectFile(uri, extension, bytes)
     }
 
-    /** Sizes of our files on the stick by path; older manifests don't have them. */
+    /**
+     * [old] with the real sizes of our files. A song that is gone or has another size than we wrote
+     * (stick pulled out too early) counts as an old format and is written again in place.
+     */
     private fun withSizes(context: Context, old: ResonaManifest): ResonaManifest {
-        if (old.songs.values.none { it.size <= 0 }) return old
         val dirs = StickDirs(music(context, create = false) ?: return old)
-        return old.copy(songs = old.songs.mapValues { (_, song) -> if (song.size > 0) song else song.copy(size = dirs.find(song.path)?.length() ?: 0) })
+        return old.copy(
+            songs =
+                old.songs.mapValues { (_, song) ->
+                    val size = dirs.find(song.path)?.length() ?: 0
+                    if (size > 0 && (song.size <= 0 || song.size == size)) song.copy(size = size) else song.copy(size = size, format = 0)
+                },
+        )
     }
 
     /** Replaces lossless files in [direct] by compressed ones until everything fits; returns how many. */
@@ -397,8 +407,8 @@ object Ps5Stick {
             infos[id] = SongInfo(id, song.song.title, song.artists.joinToString(", ") { a -> a.name }, direct[id]?.extension)
         }
         val (planned, manifest) = ResonaFilePlan.plan(old, playlists, emptyList(), { infos[it] }, copiesPerPlaylist = true, flat = flat(context), extension = format(context))
-        // Files in an older format (MediaMuxer's, which the PS5 refused) are copied again in place.
-        val touched = planned.filterIsInstance<FileStep.Add>().map { it.path }.toSet() + planned.filterIsInstance<FileStep.Move>().map { it.to }.toSet()
+        // Files in an older format (MediaMuxer's, which the PS5 refused) and damaged ones are copied again in place, after the moves.
+        val touched = planned.filterIsInstance<FileStep.Add>().map { it.path }.toSet()
         val rewrite = manifest.songs.filter { (key, song) -> (old.songs[key]?.format ?: ResonaFileFormat.CURRENT) < ResonaFileFormat.CURRENT && song.path !in touched }
             .map { (key, song) -> FileStep.Add(key.substringAfter('/'), song.path) }
         val steps = planned + rewrite
@@ -469,6 +479,8 @@ object Ps5Stick {
         val adds = preview.steps.count { it is FileStep.Add }
         var done = 0
         var bytes = 0L
+        var failed = 0
+        var unplugged = false
         val written = HashMap<String, Long>()
         val dirs = StickDirs(music)
         val oldSongs = oldManifest(context).songs.values
@@ -476,6 +488,7 @@ object Ps5Stick {
         try {
             for (step in preview.steps) {
                 currentCoroutineContext().ensureActive()
+                if (unplugged) break
                 runCatching {
                     when (step) {
                         is FileStep.RenameFolder -> dirs.renameFolder(step.from, step.to)
@@ -488,12 +501,19 @@ object Ps5Stick {
                         is FileStep.Add -> {
                             val direct = preview.direct[step.songId]
                             val source = direct?.uri ?: files.uriFor(step.songId)
-                            if (source != null) {
+                            if (source == null) {
+                                failed++
+                            } else {
                                 val began = System.currentTimeMillis()
                                 val convert = direct?.convert ?: step.path.endsWith(".mp3")
-                                val n = if (convert) copyConverted(context, dirs, source, step.path, files.tagsFor(step.songId)) else copy(context, dirs, source, step.path)
+                                val n =
+                                    writeTwice(step.songId) {
+                                        if (convert) copyConverted(context, dirs, source, step.path, files.tagsFor(step.songId)) else copy(context, dirs, source, step.path)
+                                    }
                                 bytes += n
-                                if (n > 0) written[step.path] = n
+                                if (n > 0) written[step.path] = n else failed++
+                                // Pulled out in the middle: the remaining songs would only fail one by one.
+                                if (n == 0L && !isReachable(context)) unplugged = true
                                 val ms = System.currentTimeMillis() - began
                                 Log.i(TAG, "stick write %s: %.1f MB in %.1f s (%.1f MB/s)".format(java.util.Locale.ROOT, step.songId, n / 1048576.0, ms / 1000.0, n / 1048576.0 / maxOf(ms / 1000.0, 0.001)))
                             }
@@ -510,9 +530,13 @@ object Ps5Stick {
             _progress.value = Progress(done, adds, bytes, preview.bytesNeeded, Phase.CANCELLED)
             throw e
         }
+        if (unplugged) {
+            _progress.value = Progress(done, adds, bytes, preview.bytesNeeded, Phase.UNPLUGGED)
+            return Phase.UNPLUGGED
+        }
         saveManifest(context, music, preview.manifest, written, preview.steps)
         runCatching { coverTestFolders(context, music, files) }.onFailure { Log.w(TAG, "cover test: ${it.javaClass.simpleName}") }
-        _progress.value = Progress(done, adds, bytes, preview.bytesNeeded, Phase.DONE, compressed = preview.compressed)
+        _progress.value = Progress(done, adds, bytes, preview.bytesNeeded, Phase.DONE, compressed = preview.compressed, failed = failed)
         return Phase.DONE
     }
 
@@ -532,6 +556,22 @@ object Ps5Stick {
         runCatching {
             writeSynced(context, file.uri) { it.write(text.toByteArray()); 0L }
         }
+    }
+
+    /** [write] again if the first try fails (a loose adapter often only drops out for a moment); 0 if both do. */
+    private suspend fun writeTwice(songId: String, write: suspend () -> Long): Long {
+        repeat(2) { attempt ->
+            try {
+                val n = write()
+                if (n > 0) return n
+                Log.w(TAG, "stick write $songId, try ${attempt + 1}: nothing written")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "stick write $songId, try ${attempt + 1}: ${e.javaClass.simpleName} ${e.message}")
+            }
+        }
+        return 0
     }
 
     /** As MP3 or M4A, depending on the name in [path]. */
@@ -560,7 +600,16 @@ object Ps5Stick {
         val target = folder.createFile(mime, name) ?: return 0
         if (target.name != name) target.renameTo(name)
         dirs.remember(path, target)
-        return writeSynced(context, target.uri, write)
+        try {
+            val bytes = writeSynced(context, target.uri, write)
+            val onStick = target.length()
+            if (bytes <= 0 || onStick != bytes) throw java.io.IOException("$onStick of $bytes bytes on the stick")
+            return bytes
+        } catch (e: Exception) {
+            // Half a song would be listed on the PS5 and stop in the middle.
+            runCatching { dirs.delete(path) }
+            throw e
+        }
     }
 
     /** Really on the stick when this returns, not only in the phone's cache: "done" means it can be unplugged. */
@@ -569,9 +618,18 @@ object Ps5Stick {
             val out = java.io.BufferedOutputStream(java.io.FileOutputStream(file.fileDescriptor), COPY_BUFFER)
             val bytes = write(out)
             out.flush()
-            runCatching { file.fileDescriptor.sync() }
+            sync(file.fileDescriptor)
             bytes
         } ?: 0
+
+    /** Write errors of the stick often only show up here. Only "this file can't be synced" is no error. */
+    private fun sync(file: java.io.FileDescriptor) {
+        try {
+            Os.fsync(file)
+        } catch (e: ErrnoException) {
+            if (e.errno != OsConstants.EINVAL && e.errno != OsConstants.ENOSYS) throw java.io.IOException("sync: ${OsConstants.errnoName(e.errno)}", e)
+        }
+    }
 
     private const val COPY_BUFFER = 1024 * 1024
 
@@ -799,18 +857,26 @@ class StickSyncWorker(
 
     @android.annotation.SuppressLint("MissingPermission")
     private fun notifyResult(phase: Ps5Stick.Phase) {
-        val text =
+        val failed = Ps5Stick.progress.value?.failed ?: 0
+        val message =
             when (phase) {
                 Ps5Stick.Phase.DONE -> R.string.resona_stick_done
                 Ps5Stick.Phase.NO_SPACE -> R.string.resona_stick_no_space
+                Ps5Stick.Phase.UNPLUGGED -> R.string.resona_stick_unplugged
                 else -> R.string.resona_stick_failed
+            }
+        val text =
+            if (phase == Ps5Stick.Phase.DONE && failed > 0) {
+                applicationContext.getString(R.string.resona_stick_songs_failed, failed)
+            } else {
+                applicationContext.getString(message)
             }
         val notification =
             NotificationCompat.Builder(applicationContext, Ps5Stick.CHANNEL)
                 .setSmallIcon(R.drawable.ic_download)
                 .setContentTitle(applicationContext.getString(R.string.resona_stick_title))
-                .setContentText(applicationContext.getString(text))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(applicationContext.getString(text)))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
                 .apply {
                     if (phase == Ps5Stick.Phase.DONE) {

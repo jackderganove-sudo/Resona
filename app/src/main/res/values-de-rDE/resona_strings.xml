@@ -599,6 +599,8 @@
     <string name="resona_stick_lossless_desc">Songs mit importierter FLAC-Datei kommen als FLAC auf den Stick, alle anderen aus dem Download. Braucht mehr Platz. Umschalten tauscht die betroffenen Songs beim nächsten Abgleich aus.</string>
     <string name="resona_stick_compress">Bei wenig Platz komprimieren</string>
     <string name="resona_stick_compress_desc">Passen nicht alle Songs als FLAC auf den Stick, kommen die am wenigsten gehörten komprimiert darauf, nur so viele wie nötig.</string>
+    <string name="resona_stick_songs_failed">%1$d Songs ließen sich nicht fehlerfrei schreiben und fehlen auf dem Stick. Gleiche noch einmal ab; passiert es wieder, liegt es am Stick oder am Adapter.</string>
+    <string name="resona_stick_unplugged">Die Verbindung zum Stick ist abgebrochen. Steck ihn neu ein und gleiche noch einmal ab.</string>
     <string name="resona_stick_compressed">%1$d selten gehörte Songs wurden komprimiert, damit alles passt.</string>
     <string name="resona_stick_mp3">MP3 statt M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR mit ID3v2.3-Tags und Cover – falls die PS5 die M4A-Dateien nicht abspielt. Umschalten schreibt alle Songs auf dem Stick neu.</string>
