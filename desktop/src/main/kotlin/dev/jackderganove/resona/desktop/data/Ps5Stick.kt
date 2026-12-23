@@ -1,5 +1,6 @@
 package dev.jackderganove.resona.desktop.data
 
+import dev.jackderganove.resona.desktop.system.Platform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.resona.files.FileStep
@@ -8,17 +9,24 @@ import moe.rukamori.archivetune.resona.files.ResonaManifest
 import moe.rukamori.archivetune.resona.files.SongInfo
 import moe.rukamori.archivetune.resona.files.WantedPlaylist
 import java.io.File
+import java.nio.file.Files
 
 /**
  * "PS5 stick" like on Android (round 12): chosen playlists are mirrored to a USB stick as
  * Music/<Playlist>/<Nr> - <Artist> - <Title>.m4a with the same manifest (Music/.resona-sync.json),
  * so a stick filled by the phone can be continued on the desktop and the other way round.
- * Sticks are found under /run/media/$USER (udisks), /media/$USER and /mnt.
+ * Sticks are found under /run/media/$USER (udisks) and /media/$USER, on macOS under /Volumes.
  */
 class Ps5Stick(private val db: Database, private val downloads: Downloads) {
     data class Stick(val name: String, val root: File)
 
     fun sticks(): List<Stick> {
+        if (Platform.isMac) {
+            // The system volume is a link to "/", Time Machine and disk images are not writable.
+            return File("/Volumes").listFiles().orEmpty()
+                .filter { it.isDirectory && !Files.isSymbolicLink(it.toPath()) && !it.name.startsWith(".") && it.canWrite() }
+                .map { Stick(it.name, it) }
+        }
         val user = System.getProperty("user.name")
         return listOf(File("/run/media/$user"), File("/media/$user"))
             .flatMap { it.listFiles()?.toList().orEmpty() }

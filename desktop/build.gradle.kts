@@ -1,6 +1,7 @@
-// Round 19: Resona for the Linux desktop. Compose Multiplatform (desktop/JVM) in the Android
+// Round 19: Resona for the Linux desktop, since 12/2026 also for macOS. Compose Multiplatform (desktop/JVM) in the Android
 // repo, reusing the plain-JVM modules :core (YouTube Music), :sources (SoundCloud, Mixcloud)
-// and :history (listening rules, offline mixes). Playback through the system libmpv (JNA),
+// and :history (listening rules, offline mixes). Playback through libmpv (JNA; from the system on
+// Linux, bundled in the Mac app, see packaging/mac/),
 // YouTube streams resolved by mpv's yt-dlp hook.
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
@@ -14,6 +15,9 @@ plugins {
 kotlin {
     jvmToolchain(21)
 }
+
+val isMac = System.getProperty("os.name").startsWith("Mac")
+val isIntelMac = isMac && System.getProperty("os.arch") == "x86_64"
 
 val desktopVersion: String = (findProperty("resona.desktop.version") as String?) ?: "0.1.0"
 
@@ -44,7 +48,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.jna)
     implementation("org.json:json:20250517")
-    implementation("com.microsoft.onnxruntime:onnxruntime:1.31.1")
+    // 1.23.0 is the last version checked that still contains the library for Intel Macs.
+    implementation("com.microsoft.onnxruntime:onnxruntime:" + if (isIntelMac) "1.23.0" else "1.31.1")
     implementation(libs.sqlite.jdbc)
     implementation(libs.dbus.java.core)
     implementation(libs.dbus.java.transport.native.unixsocket)
@@ -115,7 +120,8 @@ compose.desktop {
     application {
         mainClass = "dev.jackderganove.resona.desktop.MainKt"
         // add-opens: lets Main.setWmClass() set WM_CLASS "resona" (Hyprland window rules, StartupWMClass).
-        jvmArgs += listOf("-Dsun.java2d.uiScale.enabled=true", "-Xmx512m", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        jvmArgs += "-Xmx512m"
+        if (!isMac) jvmArgs += listOf("-Dsun.java2d.uiScale.enabled=true", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "resona"
@@ -123,6 +129,25 @@ compose.desktop {
             description = "Resona – YouTube Music, SoundCloud and Mixcloud player"
             vendor = "Resona"
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.dynalink", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported")
+            macOS {
+                packageName = "Resona"
+                dockName = "Resona"
+                bundleID = "dev.jackderganove.resona.desktop"
+                // jpackage refuses versions starting with 0; packaging/mac/build-dmg.sh writes the real one.
+                packageVersion = "1.0.0"
+                minimumSystemVersion = "12.0"
+                appCategory = "public.app-category.music"
+                (findProperty("resona.desktop.icns") as String?)?.let { iconFile.set(file(it)) }
+                infoPlist {
+                    extraKeysRawXml =
+                        """
+                        <key>NSLocalNetworkUsageDescription</key>
+                        <string>Resona gleicht Likes, Playlists und Verlauf mit deinen Geräten im Heimnetz ab.</string>
+                        <key>NSBonjourServices</key>
+                        <array><string>_resona-sync._tcp</string></array>
+                        """.trimIndent()
+                }
+            }
             linux {
                 shortcut = true
                 menuGroup = "AudioVideo"

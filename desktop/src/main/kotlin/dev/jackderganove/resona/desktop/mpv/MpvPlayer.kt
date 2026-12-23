@@ -1,11 +1,12 @@
 package dev.jackderganove.resona.desktop.mpv
 
 import com.sun.jna.Pointer
+import dev.jackderganove.resona.desktop.system.Platform
 import java.util.Locale
 
 /**
  * Audio-only mpv instance. YouTube links are resolved by mpv's yt-dlp hook (`ytdl=yes`),
- * so the desktop needs `mpv` and `yt-dlp` installed (see docs/desktop.md).
+ * so Linux needs `mpv` and `yt-dlp` installed (see docs/desktop.md); the Mac app contains both.
  * Events are delivered on a dedicated thread to [listener].
  */
 class MpvPlayer(
@@ -38,8 +39,9 @@ class MpvPlayer(
 
     init {
         LibC.INSTANCE?.setlocale(LibC.LC_NUMERIC, "C")
+        Platform.toolPath?.let { LibC.INSTANCE?.setenv("PATH", it, 1) }
         handle = mpv.mpv_create() ?: throw IllegalStateException("mpv_create failed")
-        for ((k, v) in OPTIONS + extraOptions) mpv.mpv_set_option_string(handle, k, v)
+        for ((k, v) in OPTIONS + macOptions() + extraOptions) mpv.mpv_set_option_string(handle, k, v)
         val rc = mpv.mpv_initialize(handle)
         check(rc >= 0) { "mpv_initialize failed: ${mpv.mpv_error_string(rc)}" }
         mpv.mpv_observe_property(handle, ID_TIME, "time-pos", LibMpv.FORMAT_DOUBLE)
@@ -115,6 +117,9 @@ class MpvPlayer(
         private const val ID_PAUSE = 3L
         private const val ID_CACHE = 4L
         private const val ID_IDLE = 5L
+
+        private fun macOptions(): List<Pair<String, String>> =
+            if (!Platform.isMac) emptyList() else listOfNotNull(Platform.findTool("yt-dlp")?.let { "script-opts" to "ytdl_hook-ytdl_path=$it" })
 
         val OPTIONS =
             listOf(

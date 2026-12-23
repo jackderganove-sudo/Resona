@@ -1,9 +1,33 @@
-# Resona Desktop (Linux) – Installation
+# Resona Desktop (Linux und macOS) – Installation
 
 Resona Desktop gibt es auf GitHub unter **Releases** (Tag `desktop-v…`, zusätzlich auch
-am jeweils neuesten Android-Release). Alle Pakete sind für x86_64 und bringen ihr eigenes Java mit.
+am jeweils neuesten Android-Release). Die Linux-Pakete sind für x86_64, die Mac-App gibt es für
+Apple-Chips und für Intel. Alle bringen ihr eigenes Java mit.
 
-## Voraussetzungen
+## macOS
+
+Ab macOS 12. mpv, yt-dlp, ffmpeg und whisper.cpp stecken schon in der App.
+
+1. Die passende Datei laden: `Resona-<version>-macos-arm64.dmg` (Apple-Chip, M1 und neuer) oder
+   `Resona-<version>-macos-x86_64.dmg` (Intel). Welcher Chip: Apfel-Menü › „Über diesen Mac“.
+2. Die .dmg öffnen und Resona in „Programme“ ziehen.
+3. Die App ist nicht bei Apple angemeldet (das kostet jährlich Geld), deshalb blockiert macOS den
+   ersten Start. Einmal im Terminal freigeben, danach startet sie normal:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Resona.app
+   ```
+   Nach jedem Update ist das wieder nötig.
+
+- Medientasten und das Kontrollzentrum steuern Resona. ⌘ ersetzt bei den Tastenkürzeln Strg.
+- Daten: `~/Library/Application Support/Resona/`, Downloads: `~/Musik/Resona/`.
+- Lädt YouTube nicht mehr, hilft meist eine neuere Resona-Version. Schneller geht es mit einem
+  eigenen `yt-dlp` in `~/Library/Application Support/Resona/tools/`, das hat Vorrang.
+- Enthalten sind libmpv aus [IINA](https://github.com/iina/iina) (GPLv3),
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp), [deno](https://github.com/denoland/deno),
+  [FFmpeg](https://ffmpeg.org) (LGPL) und [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
+- Selbst bauen (auf einem Mac): Schritte im Job `mac` von `.github/workflows/desktop.yml`.
+
+## Voraussetzungen (Linux)
 
 - **mpv** (libmpv) und **yt-dlp** – ohne sie spielt nichts.
 - optional: `pipewire-pulse` (Lautsprecher-Auswahl), `ffmpeg` + `whisper.cpp` (KI-Sync),
@@ -68,7 +92,7 @@ Leertaste Play/Pause · ←/→ 5 s spulen · Strg+←/→ voriger/nächster Son
 Strg+F Suche · Strg+L Lyrics · Strg+D zum Drop · Strg+M Mini-Lyrics · Esc zurück ·
 Medientasten über MPRIS.
 
-## Dateien
+## Dateien (Linux)
 
 - Einstellungen: `~/.config/resona/`
 - Datenbank, eigene Lyrics, KI-Modelle: `~/.local/share/resona/`
