@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +44,14 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import moe.rukamori.archivetune.R
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost as MaterialSnackbarHost
@@ -214,13 +222,32 @@ fun SnackbarHost(
 @Composable
 fun ResonaGlassSnackbar(data: SnackbarData) {
     val shape = RoundedCornerShape(16.dp)
+    // Material's SnackbarData overload pads outside of its modifier, so a border there framed
+    // empty space; with the plain overload the edge sits on the snackbar itself.
     Snackbar(
-        snackbarData = data,
-        modifier = Modifier.border(resonaGlassEdge(), shape),
+        modifier = Modifier.padding(12.dp).border(resonaGlassEdge(), shape),
+        action = data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(onClick = { data.performAction() }) {
+                    Text(label, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        },
+        dismissAction = if (data.visuals.withDismissAction) {
+            {
+                IconButton(onClick = { data.dismiss() }) {
+                    Icon(painterResource(R.drawable.close), stringResource(R.string.close))
+                }
+            }
+        } else {
+            null
+        },
         shape = shape,
-        containerColor = resonaGlassPopupColor(),
+        // Solid: it lies over text.
+        containerColor = resonaReadableGlassTint(),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        actionColor = MaterialTheme.colorScheme.primary,
         dismissActionContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    ) {
+        Text(data.visuals.message)
+    }
 }
