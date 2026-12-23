@@ -206,6 +206,7 @@ jobs:
             grep -E "FAILED|Exception|error:|e: " test.log | head -60; tail -40 test.log; exit 1; }
 
       - name: Start check (from the .dmg)
+        if: ${{ !cancelled() }}
         run: desktop/scripts/start-check-mac.sh "$PWD/out/Resona-$VERSION-macos-${{ matrix.arch }}.dmg" "$RUNNER_TEMP/shot"
 
       - uses: actions/upload-artifact@v4
