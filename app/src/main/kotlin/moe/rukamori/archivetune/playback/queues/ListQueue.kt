@@ -15,6 +15,7 @@ class ListQueue(
     val items: List<MediaItem>,
     val startIndex: Int = 0,
     val position: Long = 0L,
+    override var sourceRoute: String? = null,
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
 

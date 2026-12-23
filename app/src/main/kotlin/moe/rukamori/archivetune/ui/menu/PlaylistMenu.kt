@@ -60,6 +60,7 @@ import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.resona.lossless.LosslessRoutes
 import moe.rukamori.archivetune.resona.PlaylistMerge
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.ui.component.AssignTagsDialog
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.EditPlaylistDialog
@@ -497,6 +498,7 @@ public fun PlaylistMenu(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = playlist.playlist.name,
+                                sourceRoute = PlayingFromRoutes.localPlaylist(playlist.id),
                                 items = songs.map(Song::toMediaItem),
                             ),
                         )
@@ -513,6 +515,7 @@ public fun PlaylistMenu(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = playlist.playlist.name,
+                                sourceRoute = PlayingFromRoutes.localPlaylist(playlist.id),
                                 items = songs.shuffled().map(Song::toMediaItem),
                             ),
                         )

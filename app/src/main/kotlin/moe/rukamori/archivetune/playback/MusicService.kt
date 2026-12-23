@@ -620,6 +620,12 @@ class MusicService :
     private var initialQueueJob: Job? = null
     val queueRecommendations = MutableStateFlow(QueueRecommendations())
     var queueTitle: String? = null
+        set(value) {
+            // Another title means another source; the new route is set right after the title.
+            if (field != value) queueSourceRoute = null
+            field = value
+        }
+    var queueSourceRoute: String? = null
     private var blockedArtistIds: Set<String> = emptySet()
     private var hideMusicVideos = false
     private var infiniteQueueJob: Job? = null
@@ -2710,6 +2716,7 @@ class MusicService :
                 } ?: (source as? YouTubeQueue)?.takeIf { it.isRadio }
                 currentQueue = if (source.isRadio) EmptyQueue else source
                 queueTitle = initialStatus.title
+                queueSourceRoute = persistedQueue.sourceRoute
                 if (initialStatus.items.isEmpty()) return@withContext false
                 suppressAutoPlayback = false
                 player.setMediaItems(
@@ -4490,6 +4497,7 @@ class MusicService :
         queuePageJob = null
         currentQueue = queue
         queueTitle = null
+        queueSourceRoute = null
         val permanentShuffle = dataStore.get(PermanentShuffleKey, false) && queue !== recapAudioQueue
         if (!permanentShuffle) {
             player.shuffleModeEnabled = false
@@ -4572,6 +4580,7 @@ class MusicService :
             if (initialStatus.title != null) {
                 queueTitle = initialStatus.title
             }
+            queueSourceRoute = queue.sourceRoute
             if (initialStatus.items.isEmpty() && preloadItem == null) {
                 currentQueue = EmptyQueue
                 queueTitle = null
@@ -4776,6 +4785,7 @@ class MusicService :
         clearQueueContinuation()
         currentQueue = queue
         queueTitle = title
+        queueSourceRoute = queue.sourceRoute
     }
 
     fun clearQueueContinuation() {
@@ -9536,6 +9546,7 @@ class MusicService :
                         mediaItemIndex = currentMediaItemIndex,
                         position = currentPosition,
                     ).copy(
+                        sourceRoute = queueSourceRoute,
                         entryMetadata = entrySnapshot.map { (_, item) ->
                             moe.rukamori.archivetune.models.PersistQueueEntry(item.queueEntryId ?: java.util.UUID.randomUUID().toString(), item.isQueueRecommendation)
                         },

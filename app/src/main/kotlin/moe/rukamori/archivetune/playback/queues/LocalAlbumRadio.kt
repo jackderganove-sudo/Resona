@@ -17,12 +17,14 @@ import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.withQueueEntry
 import moe.rukamori.archivetune.innertube.pages.QueueChip
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 
 class LocalAlbumRadio(
     internal val albumWithSongs: AlbumWithSongs,
     internal val startIndex: Int = 0,
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
+    override val sourceRoute: String = PlayingFromRoutes.album(albumWithSongs.album.id)
     override val recommendationOnlyContinuation: Boolean = true
     override var queueChips: List<QueueChip> = emptyList()
         private set

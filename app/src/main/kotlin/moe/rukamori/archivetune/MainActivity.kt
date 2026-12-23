@@ -242,6 +242,8 @@ import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.constants.NavigationBarModeKey
 import moe.rukamori.archivetune.constants.PauseSearchHistoryKey
 import moe.rukamori.archivetune.constants.DevTestModeUntilKey
+import moe.rukamori.archivetune.resona.playingfrom.LocalPlayingFromClick
+import moe.rukamori.archivetune.resona.playingfrom.rememberPlayingFromClick
 import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
@@ -2452,7 +2454,10 @@ class MainActivity : ComponentActivity() {
                                                     }
                                                 }
 
-                                            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides playerBackDispatcherOwner) {
+                                            CompositionLocalProvider(
+                                                LocalNavigationEventDispatcherOwner provides playerBackDispatcherOwner,
+                                                LocalPlayingFromClick provides rememberPlayingFromClick(navController, playerBottomSheetState),
+                                            ) {
                                                 BottomSheetPlayer(
                                                     state = playerBottomSheetState,
                                                     navController = navController,
