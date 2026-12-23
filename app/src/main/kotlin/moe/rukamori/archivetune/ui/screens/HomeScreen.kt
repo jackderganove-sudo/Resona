@@ -71,6 +71,7 @@ import moe.rukamori.archivetune.home.HomeEvent
 import moe.rukamori.archivetune.home.HomeScreenState
 import moe.rukamori.archivetune.home.HomeUiState
 import moe.rukamori.archivetune.home.hasVisibleContent
+import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.pages.HomePage
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.extensions.toMediaItem
@@ -399,8 +400,9 @@ private fun HomeContent(
                             key = "home_remote_quick_picks",
                             contentType = "quick_picks",
                         ) {
-                            RemoteQuickPicksSection(
-                                section = remoteQuickPicks,
+                            QuickPicksSection(
+                                storedSongs = emptyList(),
+                                remoteSongs = remember(remoteQuickPicks) { remoteQuickPicks.items.filterIsInstance<SongItem>() },
                                 mediaMetadata = mediaMetadata,
                                 isPlaying = isPlaying,
                                 displayMode = uiState.quickPicksDisplayMode,
@@ -408,6 +410,7 @@ private fun HomeContent(
                                 playerConnection = playerConnection,
                                 menuState = menuState,
                                 haptic = haptic,
+                                onLoadMore = { onAction(HomeAction.LoadMoreQuickPicks) },
                                 modifier = Modifier.animateItem(),
                             )
                         }
@@ -429,7 +432,8 @@ private fun HomeContent(
                             contentType = "quick_picks",
                         ) {
                             QuickPicksSection(
-                                quickPicks = uiState.quickPicks,
+                                storedSongs = uiState.quickPicks,
+                                remoteSongs = uiState.moreQuickPicks,
                                 mediaMetadata = mediaMetadata,
                                 isPlaying = isPlaying,
                                 displayMode = uiState.quickPicksDisplayMode,
@@ -437,6 +441,7 @@ private fun HomeContent(
                                 playerConnection = playerConnection,
                                 menuState = menuState,
                                 haptic = haptic,
+                                onLoadMore = { onAction(HomeAction.LoadMoreQuickPicks) },
                                 modifier = Modifier.animateItem(),
                             )
                         }

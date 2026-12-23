@@ -1916,6 +1916,32 @@ interface DatabaseDao {
     )
     fun historyPlays(): Flow<List<HistoryPlayRow>>
 
+    /** Plays in the app only: imported plays do not know how long a song was really heard. */
+    @Query(
+        """
+        SELECT songId, timestamp, playTime, durationMs, skipped FROM event
+        WHERE timestamp >= :since AND importId IS NULL
+        UNION ALL
+        SELECT songId, timestamp, playTime, durationMs, 1 AS skipped FROM listen_skip
+        WHERE timestamp >= :since AND importId IS NULL
+        """,
+    )
+    suspend fun playsSince(since: LocalDateTime): List<HistoryPlayRow>
+
+    @Query(
+        """
+        SELECT id FROM song
+        WHERE isLocal = 0 AND isPodcast = 0
+          AND ((liked = 1 AND likedDate >= :since) OR inLibrary >= :since)
+        ORDER BY MAX(COALESCE(likedDate, 0), COALESCE(inLibrary, 0)) DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun songIdsKeptSince(
+        since: LocalDateTime,
+        limit: Int,
+    ): List<String>
+
     @Query("SELECT songId, timestamp FROM event")
     suspend fun eventTimes(): List<EventTimeRow>
 

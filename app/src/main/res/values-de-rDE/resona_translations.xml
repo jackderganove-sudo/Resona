@@ -29,7 +29,7 @@
     <string name="history_play_chapter">%1$s abspielen</string>
     <string name="history_clear_search">Suche löschen</string>
     <string name="local_song_settings_auto_scan">Automatisch suchen</string>
-    <string name="local_song_settings_auto_scan_on">Sucht bei jedem Öffnen der lokalen Songs nach neuen und entfernten Songs.</string>
+    <string name="local_song_settings_auto_scan_on">Sucht bei jedem Öffnen von Resona nach neuen Songs, beim Öffnen der lokalen Songs auch nach entfernten.</string>
     <string name="local_song_settings_auto_scan_off">Lokale Songs werden nur aktualisiert, wenn du das Gerät selbst durchsuchst.</string>
     <string name="local_song_settings_found">Gefunden</string>
     <string name="local_song_settings_removed">Entfernt</string>

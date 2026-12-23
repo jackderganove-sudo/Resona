@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -74,7 +75,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,6 +109,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Size
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.filter
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.ListThumbnailSize
 import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
@@ -288,14 +293,36 @@ fun HomeSectionHeader(
     }
 }
 
+private sealed interface QuickPickEntry {
+    val id: String
+
+    /** From the database ("based on last song listened"). */
+    data class Stored(
+        val song: Song,
+    ) : QuickPickEntry {
+        override val id: String get() = song.id
+    }
+
+    data class Remote(
+        val song: SongItem,
+    ) : QuickPickEntry {
+        override val id: String get() = song.id
+    }
+}
+
+/**
+ * Shows [storedSongs], then [remoteSongs]. The shelf has no end: [onLoadMore] is called
+ * while the last cards are near and adds more [remoteSongs].
+ */
 @OptIn(
+    ExperimentalFoundationApi::class,
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalFoundationApi::class,
 )
 @Composable
 fun QuickPicksSection(
-    quickPicks: List<Song>,
+    storedSongs: List<Song>,
+    remoteSongs: List<SongItem>,
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     displayMode: QuickPicksDisplayMode,
@@ -303,288 +330,199 @@ fun QuickPicksSection(
     playerConnection: PlayerConnection,
     menuState: MenuState,
     haptic: HapticFeedback,
+    onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val distinctQuickPicks = remember(quickPicks) { quickPicks.distinctBy { it.id } }
+    val entries =
+        remember(storedSongs, remoteSongs) {
+            (storedSongs.map(QuickPickEntry::Stored) + remoteSongs.map(QuickPickEntry::Remote))
+                .distinctBy(QuickPickEntry::id)
+        }
+    if (entries.isEmpty()) return
 
-    when (displayMode) {
-        QuickPicksDisplayMode.CARD -> {
-            BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-                val heroHeight =
-                    when {
-                        maxWidth >= 840.dp -> 380.dp
-                        maxWidth >= 600.dp -> 356.dp
-                        else -> 332.dp
+    fun play(entry: QuickPickEntry) {
+        if (entry.id == mediaMetadata?.id) {
+            playerConnection.player.togglePlayPause()
+            return
+        }
+        playerConnection.playQueue(
+            when (entry) {
+                is QuickPickEntry.Stored ->
+                    if (entry.song.song.isLocal) {
+                        ListQueue(items = listOf(entry.song.toMediaItem()))
+                    } else {
+                        YouTubeQueue.radio(entry.song.toMediaMetadata())
                     }
-                val heroMaxWidth =
-                    (maxWidth - 48.dp)
-                        .coerceAtLeast(232.dp)
-                        .coerceAtMost(440.dp)
-                val density = LocalDensity.current
-                val requestWidthPx = with(density) { heroMaxWidth.roundToPx().coerceAtLeast(1) }
-                val requestHeightPx = with(density) { heroHeight.roundToPx().coerceAtLeast(1) }
 
-                HorizontalCenteredHeroCarousel(
-                    state = rememberCarouselState { distinctQuickPicks.size },
-                    preferredItemWidth = heroMaxWidth,
-                    itemSpacing = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(heroHeight),
-                ) { index ->
-                    val song = distinctQuickPicks[index]
-                    val isActive = song.id == mediaMetadata?.id
-                    QuickPickHeroCard(
-                        title = song.song.title,
-                        subtitle = song.artists.joinToString { it.name },
-                        thumbnailUrl = song.song.thumbnailUrl,
-                        requestWidthPx = requestWidthPx,
-                        requestHeightPx = requestHeightPx,
-                        isActive = isActive,
-                        isPlaying = isPlaying,
-                        onClick = {
-                            if (isActive) {
-                                playerConnection.player.togglePlayPause()
-                            } else {
-                                playerConnection.playQueue(
-                                    if (song.song.isLocal) {
-                                        ListQueue(items = listOf(song.toMediaItem()))
-                                    } else {
-                                        YouTubeQueue.radio(song.toMediaMetadata())
-                                    },
-                                )
-                            }
-                        },
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            menuState.show {
-                                SongMenu(
-                                    originalSong = song,
-                                    navController = navController,
-                                    onDismiss = menuState::dismiss,
-                                )
-                            }
-                        },
+                is QuickPickEntry.Remote ->
+                    YouTubeQueue(
+                        endpoint = entry.song.endpoint ?: WatchEndpoint(videoId = entry.song.id),
+                        preloadItem = entry.song.toMediaMetadata(),
                     )
-                }
+            },
+        )
+    }
+
+    fun showMenu(entry: QuickPickEntry) {
+        menuState.show {
+            when (entry) {
+                is QuickPickEntry.Stored ->
+                    SongMenu(
+                        originalSong = entry.song,
+                        navController = navController,
+                        onDismiss = menuState::dismiss,
+                    )
+
+                is QuickPickEntry.Remote ->
+                    YouTubeSongMenu(
+                        song = entry.song,
+                        navController = navController,
+                        onDismiss = menuState::dismiss,
+                    )
             }
         }
+    }
 
-        QuickPicksDisplayMode.LIST -> {
-            SongStackShelf(
-                items = distinctQuickPicks,
-                key = { it.id },
-                state = rememberLazyListState(),
-                modifier = modifier,
-            ) { song ->
-                SongListItem(
-                    song = song,
-                    showInLibraryIcon = true,
-                    isActive = song.id == mediaMetadata?.id,
-                    isPlaying = isPlaying,
-                    isSwipeable = false,
-                    trailingContent = {
-                        IconButton(
-                            onClick = {
-                                menuState.show {
-                                    SongMenu(
-                                        originalSong = song,
-                                        navController = navController,
-                                        onDismiss = menuState::dismiss,
-                                    )
-                                }
-                            },
-                        ) {
+    fun showMenuOnLongPress(entry: QuickPickEntry) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        showMenu(entry)
+    }
+
+    // Loading more only appends, so another first song means new picks: start at the front again.
+    key(entries.first().id) {
+        when (displayMode) {
+            QuickPicksDisplayMode.CARD -> {
+                val carouselState = rememberCarouselState { entries.size }
+                LoadMoreQuickPicksEffect(entries.size, onLoadMore) { carouselState.currentItem }
+
+                BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+                    val heroHeight =
+                        when {
+                            maxWidth >= 840.dp -> 380.dp
+                            maxWidth >= 600.dp -> 356.dp
+                            else -> 332.dp
+                        }
+                    val heroMaxWidth =
+                        (maxWidth - 48.dp)
+                            .coerceAtLeast(232.dp)
+                            .coerceAtMost(440.dp)
+                    val density = LocalDensity.current
+                    val requestWidthPx = with(density) { heroMaxWidth.roundToPx().coerceAtLeast(1) }
+                    val requestHeightPx = with(density) { heroHeight.roundToPx().coerceAtLeast(1) }
+
+                    HorizontalCenteredHeroCarousel(
+                        state = carouselState,
+                        preferredItemWidth = heroMaxWidth,
+                        itemSpacing = 10.dp,
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(heroHeight),
+                    ) { index ->
+                        val entry = entries[index]
+                        QuickPickHeroCard(
+                            title =
+                                when (entry) {
+                                    is QuickPickEntry.Stored -> entry.song.song.title
+                                    is QuickPickEntry.Remote -> entry.song.title
+                                },
+                            subtitle =
+                                when (entry) {
+                                    is QuickPickEntry.Stored -> entry.song.artists.joinToString { it.name }
+                                    is QuickPickEntry.Remote -> entry.song.artists.joinToString { it.name }
+                                },
+                            thumbnailUrl =
+                                when (entry) {
+                                    is QuickPickEntry.Stored -> entry.song.song.thumbnailUrl
+                                    is QuickPickEntry.Remote -> entry.song.thumbnail
+                                },
+                            requestWidthPx = requestWidthPx,
+                            requestHeightPx = requestHeightPx,
+                            isActive = entry.id == mediaMetadata?.id,
+                            isPlaying = isPlaying,
+                            onClick = { play(entry) },
+                            onLongClick = { showMenuOnLongPress(entry) },
+                        )
+                    }
+                }
+            }
+
+            QuickPicksDisplayMode.LIST -> {
+                val listState = rememberLazyListState()
+                LoadMoreQuickPicksEffect(entries.size, onLoadMore) {
+                    val lastStack = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    (lastStack + 1) * SongStackSize - 1
+                }
+
+                SongStackShelf(
+                    items = entries,
+                    key = QuickPickEntry::id,
+                    state = listState,
+                    modifier = modifier,
+                ) { entry ->
+                    val isActive = entry.id == mediaMetadata?.id
+                    val trailingContent: @Composable RowScope.() -> Unit = {
+                        IconButton(onClick = { showMenu(entry) }) {
                             Icon(
                                 painter = painterResource(R.drawable.more_vert),
                                 contentDescription = stringResource(R.string.more_options),
                             )
                         }
-                    },
-                    modifier =
+                    }
+                    val itemModifier =
                         Modifier
                             .fillMaxWidth()
                             .combinedClickable(
-                                onClick = {
-                                    if (song.id == mediaMetadata?.id) {
-                                        playerConnection.player.togglePlayPause()
-                                    } else {
-                                        playerConnection.playQueue(
-                                            if (song.song.isLocal) {
-                                                ListQueue(items = listOf(song.toMediaItem()))
-                                            } else {
-                                                YouTubeQueue.radio(song.toMediaMetadata())
-                                            },
-                                        )
-                                    }
-                                },
-                                onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    menuState.show {
-                                        SongMenu(
-                                            originalSong = song,
-                                            navController = navController,
-                                            onDismiss = menuState::dismiss,
-                                        )
-                                    }
-                                },
-                            ),
-                )
+                                onClick = { play(entry) },
+                                onLongClick = { showMenuOnLongPress(entry) },
+                            )
+                    when (entry) {
+                        is QuickPickEntry.Stored ->
+                            SongListItem(
+                                song = entry.song,
+                                showInLibraryIcon = true,
+                                isActive = isActive,
+                                isPlaying = isPlaying,
+                                isSwipeable = false,
+                                trailingContent = trailingContent,
+                                modifier = itemModifier,
+                            )
+
+                        is QuickPickEntry.Remote ->
+                            YouTubeListItem(
+                                item = entry.song,
+                                isActive = isActive,
+                                isPlaying = isPlaying,
+                                isSwipeable = false,
+                                trailingContent = trailingContent,
+                                modifier = itemModifier,
+                            )
+                    }
+                }
             }
         }
     }
 }
 
-@OptIn(
-    ExperimentalFoundationApi::class,
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-)
+/** Asks for more on every swipe near the end, so a failed attempt is repeated by the next one. */
 @Composable
-fun RemoteQuickPicksSection(
-    section: HomePage.Section,
-    mediaMetadata: MediaMetadata?,
-    isPlaying: Boolean,
-    displayMode: QuickPicksDisplayMode,
-    navController: NavController,
-    playerConnection: PlayerConnection,
-    menuState: MenuState,
-    haptic: HapticFeedback,
-    modifier: Modifier = Modifier,
+private fun LoadMoreQuickPicksEffect(
+    itemCount: Int,
+    onLoadMore: () -> Unit,
+    lastVisibleItem: () -> Int,
 ) {
-    val songs =
-        remember(section.items) {
-            section.items.filterIsInstance<SongItem>().distinctBy(SongItem::id)
-        }
-
-    when (displayMode) {
-        QuickPicksDisplayMode.CARD -> {
-            BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-                val heroHeight =
-                    when {
-                        maxWidth >= 840.dp -> 380.dp
-                        maxWidth >= 600.dp -> 356.dp
-                        else -> 332.dp
-                    }
-                val heroMaxWidth =
-                    (maxWidth - 48.dp)
-                        .coerceAtLeast(232.dp)
-                        .coerceAtMost(440.dp)
-                val density = LocalDensity.current
-                val requestWidthPx = with(density) { heroMaxWidth.roundToPx().coerceAtLeast(1) }
-                val requestHeightPx = with(density) { heroHeight.roundToPx().coerceAtLeast(1) }
-
-                HorizontalCenteredHeroCarousel(
-                    state = rememberCarouselState { songs.size },
-                    preferredItemWidth = heroMaxWidth,
-                    itemSpacing = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(heroHeight),
-                ) { index ->
-                    val song = songs[index]
-                    val isActive = song.id == mediaMetadata?.id
-                    QuickPickHeroCard(
-                        title = song.title,
-                        subtitle = song.artists.joinToString { artist -> artist.name },
-                        thumbnailUrl = song.thumbnail,
-                        requestWidthPx = requestWidthPx,
-                        requestHeightPx = requestHeightPx,
-                        isActive = isActive,
-                        isPlaying = isPlaying,
-                        onClick = {
-                            if (isActive) {
-                                playerConnection.player.togglePlayPause()
-                            } else {
-                                playerConnection.playQueue(
-                                    YouTubeQueue(
-                                        endpoint = song.endpoint ?: WatchEndpoint(videoId = song.id),
-                                        preloadItem = song.toMediaMetadata(),
-                                    ),
-                                )
-                            }
-                        },
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            menuState.show {
-                                YouTubeSongMenu(
-                                    song = song,
-                                    navController = navController,
-                                    onDismiss = menuState::dismiss,
-                                )
-                            }
-                        },
-                    )
-                }
-            }
-        }
-
-        QuickPicksDisplayMode.LIST -> {
-            SongStackShelf(
-                items = songs,
-                key = SongItem::id,
-                state = rememberLazyListState(),
-                modifier = modifier,
-            ) { song ->
-                YouTubeListItem(
-                    item = song,
-                    isActive = song.id == mediaMetadata?.id,
-                    isPlaying = isPlaying,
-                    isSwipeable = false,
-                    trailingContent = {
-                        IconButton(
-                            onClick = {
-                                menuState.show {
-                                    YouTubeSongMenu(
-                                        song = song,
-                                        navController = navController,
-                                        onDismiss = menuState::dismiss,
-                                    )
-                                }
-                            },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.more_vert),
-                                contentDescription = stringResource(R.string.more_options),
-                            )
-                        }
-                    },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .combinedClickable(
-                                onClick = {
-                                    if (song.id == mediaMetadata?.id) {
-                                        playerConnection.player.togglePlayPause()
-                                    } else {
-                                        playerConnection.playQueue(
-                                            YouTubeQueue(
-                                                endpoint = song.endpoint ?: WatchEndpoint(videoId = song.id),
-                                                preloadItem = song.toMediaMetadata(),
-                                            ),
-                                        )
-                                    }
-                                },
-                                onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    menuState.show {
-                                        YouTubeSongMenu(
-                                            song = song,
-                                            navController = navController,
-                                            onDismiss = menuState::dismiss,
-                                        )
-                                    }
-                                },
-                            ),
-                )
-            }
-        }
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    val currentLastVisibleItem by rememberUpdatedState(lastVisibleItem)
+    LaunchedEffect(itemCount) {
+        snapshotFlow { currentLastVisibleItem() }
+            .filter { it >= itemCount - QuickPicksLoadMoreDistance }
+            .collect { currentOnLoadMore() }
     }
 }
+
+/** Far enough ahead that the next songs are usually there before the last card. */
+private const val QuickPicksLoadMoreDistance = 7
 
 @OptIn(
     ExperimentalFoundationApi::class,
