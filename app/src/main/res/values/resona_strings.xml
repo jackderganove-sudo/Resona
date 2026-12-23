@@ -111,6 +111,8 @@
     <string name="resona_stick_done">Done, everything is written. Tap \"Eject stick\", then plug it into the PS5.</string>
     <string name="resona_stick_eject">Eject stick</string>
     <string name="resona_stick_eject_desc">Opens Android\'s page of the stick with the eject button. Apps are not allowed to eject it themselves.</string>
+    <string name="resona_stick_other">This is not the chosen PS5 stick</string>
+    <string name="resona_stick_other_text">If you formatted the stick, choose it again in Resona: Settings > Storage > PS5 stick.</string>
     <string name="resona_stick_not_plugged_in">The stick is not plugged in.</string>
     <string name="resona_stick_no_space">Not enough space on the stick.</string>
     <string name="resona_stick_cancelled">Cancelled – the next sync continues where it stopped.</string>
@@ -124,6 +126,8 @@
     <string name="resona_stick_lossless_desc">Songs with an imported FLAC file go on the stick as FLAC, all others from the download. Needs more space. Switching replaces the affected songs at the next sync.</string>
     <string name="resona_stick_compress">Compress if space runs out</string>
     <string name="resona_stick_compress_desc">If not all songs fit as FLAC, the least played ones go on the stick compressed, only as many as needed.</string>
+    <string name="resona_stick_songs_failed">%1$d songs could not be written correctly and are not on the stick. Sync again; if it keeps happening, the stick or the adapter has a problem.</string>
+    <string name="resona_stick_unplugged">The connection to the stick was lost. Plug it in again and sync once more.</string>
     <string name="resona_stick_compressed">%1$d less played songs were compressed to make everything fit.</string>
     <string name="resona_stick_mp3">MP3 instead of M4A</string>
     <string name="resona_stick_mp3_desc">320 kbit/s CBR with ID3v2.3 tags and cover – if the PS5 does not play the M4A files. Switching writes all songs on the stick again.</string>

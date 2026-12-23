@@ -181,9 +181,10 @@ fun Ps5StickSettingsGroup() {
                         p.phase == Ps5Stick.Phase.LOADING_MISSING -> stringResource(R.string.resona_stick_loading, p.done, p.total)
                         p.phase == Ps5Stick.Phase.COPYING -> stringResource(R.string.resona_stick_progress, p.done, p.total, p.bytes / (1024 * 1024))
                         p.phase == Ps5Stick.Phase.DONE ->
-                            stringResource(R.string.resona_stick_done) +
+                            (if (p.failed > 0) stringResource(R.string.resona_stick_songs_failed, p.failed) else stringResource(R.string.resona_stick_done)) +
                                 if (p.compressed > 0) " " + stringResource(R.string.resona_stick_compressed, p.compressed) else ""
                         p.phase == Ps5Stick.Phase.NO_SPACE -> stringResource(R.string.resona_stick_no_space)
+                        p.phase == Ps5Stick.Phase.UNPLUGGED -> stringResource(R.string.resona_stick_unplugged)
                         p.phase == Ps5Stick.Phase.CANCELLED -> stringResource(R.string.resona_stick_cancelled)
                         else -> stringResource(R.string.resona_stick_failed)
                     },
