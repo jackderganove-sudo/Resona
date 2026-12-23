@@ -3,7 +3,7 @@
   "identifier": "dev.jackderganove.resona.source",
   "subtitle": "Official Resona builds",
   "sourceURL": "https://raw.githubusercontent.com/jackderganove-sudo/Resona/app-source/apps.json",
-  "iconURL": "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/Trop/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+  "iconURL": "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/ipad/Trop/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
   "website": "https://github.com/jackderganove-sudo/Resona",
   "tintColor": "#99CCF9",
   "apps": [
@@ -13,7 +13,7 @@
       "developerName": "Resona",
       "subtitle": "YouTube Music client in Material 3 Expressive",
       "localizedDescription": "Resona is a YouTube Music client for iPhone and iPad with dynamic cover colours, word-synced karaoke lyrics, downloads and a Material 3 Expressive design.",
-      "iconURL": "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/Trop/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "iconURL": "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/ipad/Trop/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#99CCF9",
       "category": "entertainment",
       "screenshots": [],
@@ -23,7 +23,7 @@
           "buildVersion": "134",
           "date": "2026-12-22T19:49:31Z",
           "localizedDescription": "- PS5 stick: keep the chosen stick while it is unplugged\n- PS5 stick: write through to the stick and say when it can be unplugged\n- PS5 stick: compress the least played songs when space runs out\n- PS5 stick: imported FLAC files in best quality, with a switch\n- Fix module name in the quality tests\n- Play imported lossless files everywhere, online lyrics first, glowing quality label\n- Playlist: ganze Playlist zu einer anderen hinzufügen, vorhandene Songs werden übersprungen\n- Lossless-Status: fehlenden GRDB-Import ergänzen (iPad-Build)\n- Lossless-Status: sehen, welche Songs als Lossless importiert sind und welche fehlen",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.50/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.50/Resona.ipa",
           "size": 60069744,
           "minOSVersion": "18.0"
         },
@@ -32,7 +32,7 @@
           "buildVersion": "131",
           "date": "2026-12-22T14:08:24Z",
           "localizedDescription": "- Updates: iPad-Versionen aus apps.json statt aus den GitHub-Releases",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.49/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.49/Resona.ipa",
           "size": 59921743,
           "minOSVersion": "18.0"
         },
@@ -41,7 +41,7 @@
           "buildVersion": "121",
           "date": "2026-12-19T18:19:09Z",
           "localizedDescription": "- Glas durchsichtiger auf dunklem Hintergrund (Tönung 0.62 -> 0.45, wie Android)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.48/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.48/Resona.ipa",
           "size": 59920584,
           "minOSVersion": "18.0"
         },
@@ -50,7 +50,7 @@
           "buildVersion": "119",
           "date": "2026-12-19T15:35:21Z",
           "localizedDescription": "- Mehr Frosted Glass + Glas-Stil Frosted/Liquid Glass (iPad)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.47/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.47/Resona.ipa",
           "size": 59920625,
           "minOSVersion": "18.0"
         },
@@ -59,7 +59,7 @@
           "buildVersion": "118",
           "date": "2026-12-19T15:25:42Z",
           "localizedDescription": "- Player: Lautsprecher-Pille drückt Queue/Lyrics nicht mehr zusammen",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.46/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.46/Resona.ipa",
           "size": 59903025,
           "minOSVersion": "18.0"
         },
@@ -68,7 +68,7 @@
           "buildVersion": "115",
           "date": "2026-12-18T10:44:42Z",
           "localizedDescription": "- Lautstärke-Booster: eigener Regler (Aus bis +12 dB) in Einstellungen > Wiedergabe und im Player-Menü",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.45/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.45/Resona.ipa",
           "size": 59901422,
           "minOSVersion": "18.0"
         },
@@ -77,7 +77,7 @@
           "buildVersion": "114",
           "date": "2026-12-18T10:34:46Z",
           "localizedDescription": "- Streams: BotGuard-Token-Engine wird alle 30 Min. erneuert; schlagen alle Clients fehl, frische Engine und ein zweiter Durchlauf",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.44/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.44/Resona.ipa",
           "size": 59903020,
           "minOSVersion": "18.0"
         },
@@ -86,7 +86,7 @@
           "buildVersion": "111",
           "date": "2026-12-15T09:34:28Z",
           "localizedDescription": "- Heimnetz-Sync: Hinweis „Aus: kein offener Port…“ nur bei ausgeschaltetem Sync; Geräteergebnisse Runde 19",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.43/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.43/Resona.ipa",
           "size": 59889148,
           "minOSVersion": "18.0"
         },
@@ -95,7 +95,7 @@
           "buildVersion": "110",
           "date": "2026-12-14T14:58:50Z",
           "localizedDescription": "- Runde 19 Abschluss: Ergebnisse, Geräte-Checkliste und Ideen für Runde 20\n- iPad: Heimnetz-Sync führt gleichzeitige Änderungen zusammen, nur Heimnetz, Schalter und Protokoll\n- docs: Runde 19 Fortschritt + Angleichung\n- HomeSyncTests: async GRDB-Aufrufe im Loopback-Test\n- Heimnetz-Sync iPad: jedes Gerät mit jedem – HSNode (Server über NWListener solange aktiv + Client), eigener Code/QR, Geräteliste; Typen mit Präfix HS (Namenskonflikt mit LibrarySync-Typen behoben); Loopback-Test zweier iPads\n- Runde 19 P4 (iPad): Heimnetz-Sync mit Resona Desktop – Einstellungen › Inhalte › Heimnetz-Sync (QR-Link per Kamera oder Adresse + Code), Abgleich beim Aktivwerden (höchstens alle 15 Min.) und per Knopf; Protokoll wie Android/Desktop (PBKDF2 + AES-GCM, gleiche Testvektoren), Likes auch an YouTube\n- R18 P3: import Combine in HistoryImportStore\n- R18 P2: import Combine in HistoryMixesView\n- Runde 18 P2 (iPad): Verlauf-Mixe auch ohne geladene Startseite (offline)\n- Runde 18: progress-runde18.md (Regeln, Mixe, Import, nächster Schritt Runde 19 Desktop + Heimnetz-Sync), Angleichung\n- Tests: CSV- und HTML-Fixtures (Verlauf-Import) ins Test-Bundle\n- Runde 18 P3 (iPad): Verlauf importieren – Last.fm (Name/Export), Spotify, Google Takeout; Vorschau, nicht Zugeordnetes, Rückgängig\n- Runde 18 P2 (iPad): Startseite „Für dich aus deinem Verlauf“ – sechs Offline-Mixe, als Playlist speicherbar (Texte inkl. Import)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.42/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.42/Resona.ipa",
           "size": 59889700,
           "minOSVersion": "18.0"
         },
@@ -104,7 +104,7 @@
           "buildVersion": "109",
           "date": "2026-12-14T09:39:58Z",
           "localizedDescription": "- Runde 19 P4 (iPad): Heimnetz-Sync, jedes Gerät mit jedem – Einstellungen › Inhalte › Heimnetz-Sync: eigenen Code/QR zeigen oder mit Code eines anderen Geräts koppeln (Kamera-Scan öffnet Resona), antwortet solange Resona aktiv ist (NWListener), Abgleich beim Aktivwerden (höchstens alle 15 Min.) und per Knopf; Protokoll und Testvektoren wie Android/Desktop (PBKDF2 + AES-GCM); Likes auch an YouTube\n- Runde 18: progress-runde18.md (Regeln, Mixe, Import, nächster Schritt Runde 19 Desktop + Heimnetz-Sync), Angleichung",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.41/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.41/Resona.ipa",
           "size": 59868518,
           "minOSVersion": "18.0"
         },
@@ -113,7 +113,7 @@
           "buildVersion": "108",
           "date": "2026-12-14T03:23:50Z",
           "localizedDescription": "- R18 P3: import Combine in HistoryImportStore\n- Runde 18 P3 (iPad): Verlauf importieren – Last.fm (Name/Export), Spotify, Google Takeout; Vorschau, nicht Zugeordnetes, Rückgängig",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.40/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.40/Resona.ipa",
           "size": 59744311,
           "minOSVersion": "18.0"
         },
@@ -122,7 +122,7 @@
           "buildVersion": "107",
           "date": "2026-12-14T01:13:34Z",
           "localizedDescription": "- R18 P2: import Combine in HistoryMixesView\n- Runde 18 P2 (iPad): Verlauf-Mixe auch ohne geladene Startseite (offline)\n- Runde 18 P2 (iPad): Startseite „Für dich aus deinem Verlauf“ – sechs Offline-Mixe, als Playlist speicherbar (Texte inkl. Import)",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.39/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.39/Resona.ipa",
           "size": 59647027,
           "minOSVersion": "18.0"
         },
@@ -131,7 +131,7 @@
           "buildVersion": "106",
           "date": "2026-12-14T00:21:37Z",
           "localizedDescription": "- Tests: CSV- und HTML-Fixtures (Verlauf-Import) ins Test-Bundle\n- Runde 18 P0+P1: Vice-Kommentar ohne Spielbezug; Verlauf vollständig (Quelle, Dauer, übersprungen, Skips unter der Schwelle) + gemeinsame Regeln (Mixe, Import-Parser, Zuordnung) mit Tests",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.38/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.38/Resona.ipa",
           "size": 59579542,
           "minOSVersion": "18.0"
         },
@@ -140,7 +140,7 @@
           "buildVersion": "105",
           "date": "2026-12-13T21:11:04Z",
           "localizedDescription": "- Vice: nur App-Farben, Icon-Kopplung und Neon-Glow – Sunset-Player-Hintergrund und Retro-Schrift entfernt (Emil)\n- Vice-Theme (iPad): Sunset-Palette, Palmen-Player-Hintergrund, Neon-Glow, Retro-Überschriften",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.37/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.37/Resona.ipa",
           "size": 59570960,
           "minOSVersion": "18.0"
         },
@@ -149,7 +149,7 @@
           "buildVersion": "104",
           "date": "2026-12-13T18:26:18Z",
           "localizedDescription": "- App-Icons: doppeltes stroke-width in Neon/Vice behoben (Batik bricht sonst ab)\n- App-Icons: Vice-Thema (GTA-6-Look) statt GT\n- App-Icons: GT-Thema (Chrom-Logo auf Nachtblau, rote Linie)\n- App-Icons (iPad): ArchiveTune-Community-Icons als vierte Gruppe\n- Wählbare App-Icons: 26 Resona-Icons (Logo-Farben, Noten, Themen) unter Aussehen › App-Icon",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.36/Resona.ipa",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.36/Resona.ipa",
           "size": 59566132,
           "minOSVersion": "18.0"
         }
@@ -157,7 +157,7 @@
       "version": "0.8.50",
       "versionDate": "2026-12-22T19:49:31Z",
       "versionDescription": "- PS5 stick: keep the chosen stick while it is unplugged\n- PS5 stick: write through to the stick and say when it can be unplugged\n- PS5 stick: compress the least played songs when space runs out\n- PS5 stick: imported FLAC files in best quality, with a switch\n- Fix module name in the quality tests\n- Play imported lossless files everywhere, online lyrics first, glowing quality label\n- Playlist: ganze Playlist zu einer anderen hinzufügen, vorhandene Songs werden übersprungen\n- Lossless-Status: fehlenden GRDB-Import ergänzen (iPad-Build)\n- Lossless-Status: sehen, welche Songs als Lossless importiert sind und welche fehlen",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/v0.8.50/Resona.ipa",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.50/Resona.ipa",
       "size": 60069744,
       "appPermissions": {
         "entitlements": [],
