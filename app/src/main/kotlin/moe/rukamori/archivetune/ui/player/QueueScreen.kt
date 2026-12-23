@@ -90,6 +90,9 @@ import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.resonaSheetGlass
 import moe.rukamori.archivetune.utils.joinByBullet
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableItem
@@ -126,7 +129,11 @@ fun QueueScreen(
         is QueueScreenState.Error -> screenState.previous
         else -> null
     }
-    val background = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+    val background = when {
+        LocalResonaSheetGlass.current -> Color.Transparent
+        pureBlack -> Color.Black
+        else -> MaterialTheme.colorScheme.surface
+    }
     if (model == null) {
         Column(modifier.fillMaxSize().background(background).then(headerModifier), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
@@ -343,7 +350,11 @@ fun QueueScreen(
                                     }
                                 },
                             ) {
-                                QueueSongRow(entry, groupIndex, groupCount, controls, dragging, pureBlack, visible, onAction, handle)
+                                QueueSongRow(
+                                    entry, groupIndex, groupCount, controls, dragging,
+                                    swiping = swipe.dismissDirection != SwipeToDismissBoxValue.Settled,
+                                    pureBlack, visible, onAction, handle,
+                                )
                             }
                         }
                     }
@@ -406,6 +417,7 @@ private fun QueueSongRow(
     count: Int,
     controls: QueueRowControls,
     dragging: Boolean,
+    swiping: Boolean,
     pureBlack: Boolean,
     loadArtwork: Boolean,
     onAction: (QueueAction) -> Unit,
@@ -413,14 +425,24 @@ private fun QueueSongRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val highlight = remember(colors.surface, colors.primaryContainer, colors.onPrimaryContainer) { colors.queueHighlight() }
-    val target = when {
+    // Resona: see-through rows on the glass sheet. A row that is dragged over others or swiped
+    // off the red delete background turns solid.
+    val glass = LocalResonaSheetGlass.current && !dragging && !swiping
+    val glassCurrent = glass && entry.current && !entry.selected
+    val solid = when {
         dragging -> colors.surfaceContainerHighest
         entry.current -> highlight.container
         pureBlack -> colors.surface
         entry.recommended -> colors.surfaceContainer
         else -> colors.surfaceContainerLow
     }
-    val container by animateColorAsState(target, MaterialTheme.motionScheme.fastEffectsSpec(), label = "QueueRowColor")
+    val target = when {
+        !glass -> solid
+        entry.current -> solid.copy(alpha = ResonaSheetGlass.CURRENT_OPACITY)
+        else -> solid.copy(alpha = ResonaSheetGlass.ROW_OPACITY)
+    }
+    val animatedContainer by animateColorAsState(target, MaterialTheme.motionScheme.fastEffectsSpec(), label = "QueueRowColor")
+    val container = if (swiping) solid else animatedContainer
     val highlighted = entry.current && !dragging
     val content by animateColorAsState(
         if (highlighted) highlight.content else colors.onSurface,
@@ -482,9 +504,10 @@ private fun QueueSongRow(
         contentPadding = contentPadding,
         modifier = Modifier.fillMaxWidth()
             .shadow(lift, RoundedCornerShape(16.dp), clip = false)
+            .then(if (glassCurrent) Modifier.resonaSheetGlass(shapes.shape, container) else Modifier)
             .semantics { customActions = accessibility },
         colors = ListItemDefaults.segmentedColors(
-            containerColor = container,
+            containerColor = if (glassCurrent) Color.Transparent else container,
             contentColor = content,
             leadingContentColor = secondaryContent,
             trailingContentColor = secondaryContent,
