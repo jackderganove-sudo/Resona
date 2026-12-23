@@ -95,4 +95,13 @@ class StreamFallbackTest {
             ),
         )
     }
+
+    @Test
+    fun onlyTheSignedOutRuntimeIsLeftAfterOneRefusal() {
+        fun leaves(runtime: Boolean, token: Boolean, expired: Boolean) = StreamFallback.runtimeWouldRepeatRefusal(runtime, token, expired)
+        assertTrue(leaves(runtime = true, token = false, expired = false))
+        assertFalse(leaves(runtime = true, token = true, expired = false))
+        assertFalse(leaves(runtime = false, token = false, expired = false))
+        assertFalse(leaves(runtime = true, token = false, expired = true))
+    }
 }
