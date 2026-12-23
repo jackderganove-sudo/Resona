@@ -65,15 +65,19 @@ class QuickPicksPager
                 }
             val excludedIds = shownIds + repository.loadLibrarySongIds() + history.map(QuickPickSeed::id)
 
+            val cards = shown.filter { it.id !in taste.rejectedIds }
+            val leadingSeeds = rules.leadingSeeds(tasteSeeds + history + cards).toSet()
+
             val page = mutableListOf<SongItem>()
+            val allRelated = mutableListOf<List<SongItem>>()
             var failure: Throwable? = null
             repeat(MAX_ROUNDS) {
                 if (page.size >= MIN_PAGE_SIZE) return@repeat
                 val seeds =
                     pickSeeds(
-                        taste = tasteSeeds.filter(rules::isUsableSeed),
-                        history = history.filter(rules::isUsableSeed),
-                        shown = shown.filter { it.id !in taste.rejectedIds && rules.isUsableSeed(it) },
+                        taste = tasteSeeds.filter { it in leadingSeeds },
+                        history = history.filter { it in leadingSeeds },
+                        shown = cards.filter { it in leadingSeeds },
                         usedIds = usedSeedIds,
                     )
                 val results =
@@ -86,14 +90,29 @@ class QuickPicksPager
                     // A failed seed (no network) gets another chance.
                     result.onSuccess { usedSeedIds += seed.id }.onFailure { failure = it }
                 }
+                val related = results.map { (_, result) -> filter(result.getOrDefault(emptyList())) }
+                allRelated += related
                 page +=
                     pickNewSongs(
-                        related = results.map { (_, result) -> filter(result.getOrDefault(emptyList())) },
+                        related = related,
                         excludedIds = excludedIds,
                         known = shown + page.map(SongItem::toQuickPickSeed),
                         limit = PAGE_SIZE - page.size,
                         rules = rules,
                         rareLimit = if (page.any { rules.isRare(it.toQuickPickSeed()) }) 0 else MAX_RARE_PER_PAGE,
+                    )
+            }
+            if (page.size < MIN_PAGE_SIZE) {
+                // Almost everything is similar to a disliked song: rather rare songs than no more cards.
+                val missing = MIN_PAGE_SIZE - page.size
+                page +=
+                    pickNewSongs(
+                        related = allRelated,
+                        excludedIds = excludedIds,
+                        known = shown + page.map(SongItem::toQuickPickSeed),
+                        limit = missing,
+                        rules = rules,
+                        rareLimit = missing,
                     )
             }
             if (page.isEmpty()) failure?.let { throw it }

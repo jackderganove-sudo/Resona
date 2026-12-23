@@ -227,13 +227,15 @@ class LoadPersonalizedQuickPicksUseCase
         ): Result<List<SongItem>> =
             runCatching {
                 val tasteSeeds = repository.loadQuickPickTaste(excludedSongIds).seeds
+                val historySeeds = repository.loadQuickPickSeeds(SEED_LIMIT)
+                val leadingSeeds = dislikes.leadingSeeds(tasteSeeds + historySeeds).toSet()
                 val seeds =
                     (
                         tasteSeeds
-                            .filter(dislikes::isUsableSeed)
+                            .filter { it in leadingSeeds }
                             .distinctBy(QuickPickSeed::primaryArtistKey)
                             .take(TASTE_SEED_LIMIT) +
-                            repository.loadQuickPickSeeds(SEED_LIMIT).filter(dislikes::isUsableSeed)
+                            historySeeds.filter { it in leadingSeeds }
                     )
                         .distinctBy(QuickPickSeed::id)
                         .distinctBy(QuickPickSeed::primaryArtistKey)
@@ -290,7 +292,7 @@ class LoadPersonalizedQuickPicksUseCase
                                 .thenByDescending { candidate -> candidate.score }
                                 .thenBy { candidate -> candidate.firstSeenIndex },
                         ).map { candidate -> candidate.song }
-                        .filter { song -> dislikes.isUsableSeed(song.toQuickPickSeed()) }
+                        .let { songs -> dislikes.pickAllowed(songs, MIN_RESULTS, SongItem::toQuickPickSeed) }
                 val unseenSongs = rankedSongs.filterNot { song -> song.id in excludedSongIds }
                 val previousSongs = rankedSongs.filter { song -> song.id in excludedSongIds }
                 val rotationPool = unseenSongs.take(limit * ROTATION_POOL_MULTIPLIER).shuffled()
@@ -309,6 +311,7 @@ class LoadPersonalizedQuickPicksUseCase
             const val TASTE_SEED_LIMIT = 3
             const val RELATED_SONG_LIMIT = 30
             const val DEFAULT_RESULT_LIMIT = 20
+            const val MIN_RESULTS = 6
             const val ROTATION_POOL_MULTIPLIER = 3
             const val SEED_WEIGHT = 100
             const val ARTIST_AFFINITY_SCORE = 80

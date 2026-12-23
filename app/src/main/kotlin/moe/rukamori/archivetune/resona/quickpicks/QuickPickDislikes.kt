@@ -59,6 +59,26 @@ class QuickPickDislikeRules(
     /** Blocked and rare songs must not lead to more songs like them. */
     fun isUsableSeed(song: QuickPickSeed): Boolean = !isBlocked(song) && !isRare(song)
 
+    /**
+     * The seeds to use. With little history everything may be similar to a disliked song;
+     * then the next best seeds are taken, because quick picks must not become empty.
+     */
+    fun leadingSeeds(seeds: List<QuickPickSeed>): List<QuickPickSeed> =
+        seeds
+            .filter(::isUsableSeed)
+            .ifEmpty { seeds.filterNot(::isBlocked) }
+            .ifEmpty { seeds }
+
+    /** Without blocked songs. Rare ones only fill up to [minimum]. Keeps the order. */
+    fun <T> pickAllowed(
+        songs: List<T>,
+        minimum: Int,
+        seedOf: (T) -> QuickPickSeed,
+    ): List<T> {
+        val (rare, usable) = songs.filterNot { isBlocked(seedOf(it)) }.partition { isRare(seedOf(it)) }
+        return usable + rare.take((minimum - usable.size).coerceAtLeast(0))
+    }
+
     companion object {
         const val ACTIVE_MS = 90L * 24 * 60 * 60 * 1000
         const val BLOCK_ARTIST_COUNT = 3

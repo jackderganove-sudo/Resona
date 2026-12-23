@@ -126,6 +126,20 @@ class QuickPicksTest {
     }
 
     @Test
+    fun lessLikeThisNeverEmptiesQuickPicks() {
+        // New app: the only played song and everything related to it is similar to the disliked one.
+        val dislike = QuickPickDislike("d", "n", "disliked", now, listOf("only", "r1", "r2", "r3"))
+        val rules = QuickPickDislikeRules(listOf(dislike), now)
+        assertEquals(listOf("only"), rules.leadingSeeds(listOf(seed("only"))).map { it.id })
+        assertEquals(listOf("free"), rules.leadingSeeds(listOf(seed("only"), seed("free"))).map { it.id })
+        assertEquals(listOf("d"), rules.leadingSeeds(listOf(seed("d"))).map { it.id })
+
+        val songs = listOf(seed("d"), seed("r1"), seed("a"), seed("r2"), seed("r3"))
+        assertEquals(listOf("a", "r1", "r2"), rules.pickAllowed(songs, minimum = 3) { it }.map { it.id })
+        assertEquals(listOf("a"), rules.pickAllowed(songs, minimum = 1) { it }.map { it.id })
+    }
+
+    @Test
     fun brokenDislikesAreIgnored() {
         assertEquals(emptyList<QuickPickDislike>(), decodeDislikes(null))
         assertEquals(emptyList<QuickPickDislike>(), decodeDislikes("{oops"))
