@@ -24,6 +24,8 @@ object ResonaSheetGlass {
     const val CURRENT_OPACITY = 0.6f
     /** Unchecked buttons: a white wash like the player's glass buttons. */
     const val BUTTON_OPACITY = 0.12f
+    /** Chips carry small text, so a thinner wash. */
+    const val CHIP_OPACITY = 0.08f
     /** Checked buttons stay nearly solid, their icon is made for the solid colour. */
     const val CHECKED_OPACITY = 0.88f
 }

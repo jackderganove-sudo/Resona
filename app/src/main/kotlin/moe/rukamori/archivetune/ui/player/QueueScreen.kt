@@ -100,6 +100,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.core.animateDpAsState
@@ -605,7 +606,12 @@ private fun QueueArtwork(url: String?, current: Boolean, load: Boolean) {
 private fun QueueSelectionToolbar(model: QueueUiModel, onAction: (QueueAction) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(pluralStringResource(R.plurals.n_selected, model.selectionCount, model.selectionCount),
-            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            // Floats over the list: needs a ground of its own.
+            modifier = Modifier.padding(bottom = 6.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp))
         HorizontalFloatingToolbar(
             expanded = true,
             floatingActionButton = {

@@ -205,7 +205,11 @@ fun Queue(
                     Modifier
                 },
             ),
-            containerColor = if (pureBlack) Color.Black else moe.rukamori.archivetune.resona.resonaSheetColor(glass),
+            containerColor = when {
+                pureBlack -> Color.Black
+                glass -> moe.rukamori.archivetune.resona.resonaReadableSheetColor()
+                else -> moe.rukamori.archivetune.resona.resonaSheetColor(false)
+            },
             contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface,
             dragHandle = null,
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
