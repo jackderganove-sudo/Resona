@@ -990,9 +990,10 @@ class MainActivity : ComponentActivity() {
                 }
 
             // Resona: glass tint follows the resolved theme colour (cover / wallpaper / custom).
+            // Read here, not in the effect: only a read in composition runs it again when the setting changes.
+            val liquidGlass = glassStyle == moe.rukamori.archivetune.constants.ResonaGlassStyle.LIQUID
             androidx.compose.runtime.SideEffect {
-                moe.rukamori.archivetune.resona.ResonaGlass.liquid =
-                    glassStyle == moe.rukamori.archivetune.constants.ResonaGlassStyle.LIQUID
+                moe.rukamori.archivetune.resona.ResonaGlass.liquid = liquidGlass
                 moe.rukamori.archivetune.resona.ResonaGlass.coverColor =
                     if (viceTheme) moe.rukamori.archivetune.resona.ViceTheme.Pink else resolvedThemeColor.takeUnless { it == DefaultThemeColor }
                 // Only when the cover really has several hues (else the extractor's filler colours would show).

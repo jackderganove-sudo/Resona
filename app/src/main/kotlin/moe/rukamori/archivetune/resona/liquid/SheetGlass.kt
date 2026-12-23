@@ -8,6 +8,8 @@ package moe.rukamori.archivetune.resona.liquid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,8 +41,11 @@ val LocalResonaSheetGlass = staticCompositionLocalOf { false }
  * Liquid Glass adds its specular rim, inner edge and shadow, Frosted the quiet edge.
  */
 @Composable
-fun Modifier.resonaSheetGlass(shape: Shape, tint: Color): Modifier =
-    if (resonaLiquidActive) {
+fun Modifier.resonaSheetGlass(shape: Shape, tint: Color): Modifier {
+    // Read while drawing: the backdrop doesn't redraw for a new lambda, so the colour of
+    // the previous cover stayed after a song change.
+    val currentTint by rememberUpdatedState(tint)
+    return if (resonaLiquidActive) {
         drawBackdrop(
             backdrop = emptyBackdrop(),
             shape = { shape },
@@ -48,8 +53,9 @@ fun Modifier.resonaSheetGlass(shape: Shape, tint: Color): Modifier =
             highlight = { ResonaLiquid.rim },
             shadow = { ResonaPlayerGlass.shadow },
             innerShadow = { ResonaPlayerGlass.edgeShadow },
-            onDrawSurface = { drawRect(tint) },
+            onDrawSurface = { drawRect(currentTint) },
         )
     } else {
         background(tint, shape).border(resonaGlassEdge(), shape)
     }
+}
