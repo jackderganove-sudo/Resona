@@ -103,6 +103,38 @@ class QuickPicksTest {
         assertTrue(QuickPicksPager.nameKey("(Untitled)", "A").startsWith("(untitled)"))
     }
 
+    @Test
+    fun lessLikeThisBlocksTheSongAndMakesSimilarOnesRare() {
+        val dislike = QuickPickDislike("d", QuickPicksPager.nameKey("Title d", "Artist"), "artist", now, listOf("r1", "r2"))
+        val rules = QuickPickDislikeRules(listOf(dislike), now)
+        assertTrue(rules.isBlocked(seed("d", "Title d")))
+        assertTrue(rules.isBlocked(seed("other", "Title d (Remix)")))
+        assertTrue(rules.isRare(seed("x", "Title x")))
+        assertTrue(rules.isRare(seed("r1")))
+        assertTrue(rules.isUsableSeed(seed("y")))
+
+        val related = listOf(listOf(song("d"), song("a"), song("b"), song("r1", artist = "Else"), song("c", artist = "Else")))
+        val picked = QuickPicksPager.pickNewSongs(related, emptySet(), emptyList(), limit = 10, rules = rules)
+        assertEquals(listOf("a", "c"), picked.map { it.id })
+
+        val later = QuickPickDislikeRules(listOf(dislike), now + QuickPickDislikeRules.ACTIVE_MS)
+        assertTrue(later.isBlocked(seed("d", "Title d")))
+        assertFalse(later.isRare(seed("x", "Title x")))
+
+        val thrice = QuickPickDislikeRules((1..3).map { dislike.copy(songId = "d$it", nameKey = "n$it") }, now)
+        assertTrue(thrice.isBlocked(seed("x", "Title x")))
+    }
+
+    @Test
+    fun brokenDislikesAreIgnored() {
+        assertEquals(emptyList<QuickPickDislike>(), decodeDislikes(null))
+        assertEquals(emptyList<QuickPickDislike>(), decodeDislikes("{oops"))
+        assertEquals(
+            listOf(QuickPickDislike("a", "t|b", "b", 5L)),
+            decodeDislikes("""[{"songId":"a","nameKey":"t|b","artist":"b","atMs":5,"new":1}]"""),
+        )
+    }
+
     private fun seed(
         id: String,
         title: String = "Seed $id",
@@ -116,5 +148,6 @@ class QuickPicksTest {
     private fun song(
         id: String,
         title: String = "Title $id",
-    ) = SongItem(id = id, title = title, artists = listOf(Artist(name = "Artist", id = null)), thumbnail = "")
+        artist: String = "Artist",
+    ) = SongItem(id = id, title = title, artists = listOf(Artist(name = artist, id = null)), thumbnail = "")
 }

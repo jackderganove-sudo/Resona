@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.withPermit
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.QuickPicks
 import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
+import moe.rukamori.archivetune.resona.quickpicks.QuickPickDislikeRules
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.YTItem
@@ -221,12 +222,19 @@ class LoadPersonalizedQuickPicksUseCase
     ) {
         suspend operator fun invoke(
             excludedSongIds: Set<String>,
+            dislikes: QuickPickDislikeRules,
             limit: Int = DEFAULT_RESULT_LIMIT,
         ): Result<List<SongItem>> =
             runCatching {
                 val tasteSeeds = repository.loadQuickPickTaste(excludedSongIds).seeds
                 val seeds =
-                    (tasteSeeds.distinctBy(QuickPickSeed::primaryArtistKey).take(TASTE_SEED_LIMIT) + repository.loadQuickPickSeeds(SEED_LIMIT))
+                    (
+                        tasteSeeds
+                            .filter(dislikes::isUsableSeed)
+                            .distinctBy(QuickPickSeed::primaryArtistKey)
+                            .take(TASTE_SEED_LIMIT) +
+                            repository.loadQuickPickSeeds(SEED_LIMIT).filter(dislikes::isUsableSeed)
+                    )
                         .distinctBy(QuickPickSeed::id)
                         .distinctBy(QuickPickSeed::primaryArtistKey)
                         .take(SEED_LIMIT)
@@ -282,6 +290,7 @@ class LoadPersonalizedQuickPicksUseCase
                                 .thenByDescending { candidate -> candidate.score }
                                 .thenBy { candidate -> candidate.firstSeenIndex },
                         ).map { candidate -> candidate.song }
+                        .filter { song -> dislikes.isUsableSeed(song.toQuickPickSeed()) }
                 val unseenSongs = rankedSongs.filterNot { song -> song.id in excludedSongIds }
                 val previousSongs = rankedSongs.filter { song -> song.id in excludedSongIds }
                 val rotationPool = unseenSongs.take(limit * ROTATION_POOL_MULTIPLIER).shuffled()

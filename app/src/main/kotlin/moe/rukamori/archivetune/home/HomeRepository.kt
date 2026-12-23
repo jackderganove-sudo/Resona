@@ -33,6 +33,7 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.playback.DownloadUtil
 import moe.rukamori.archivetune.resona.SmartDownloads
+import moe.rukamori.archivetune.resona.quickpicks.QuickPickSavedIdsKey
 import moe.rukamori.archivetune.resona.quickpicks.QuickPickTaste
 import moe.rukamori.archivetune.utils.dataStore
 import timber.log.Timber
@@ -105,10 +106,13 @@ class HomeRepository
         suspend fun loadQuickPickTaste(shownIds: Set<String>): QuickPickTasteProfile {
             val now = LocalDateTime.now()
             val since = now.minusDays(QuickPickTaste.WINDOW_DAYS)
-            val smartDownloadIds = context.dataStore.data.first()[SmartDownloads.SmartIdsKey].orEmpty()
+            val preferences = context.dataStore.data.first()
+            // Downloads that Resona chose itself say nothing about the taste.
+            val automaticIds =
+                preferences[SmartDownloads.SmartIdsKey].orEmpty() + preferences[QuickPickSavedIdsKey].orEmpty()
             val downloadTimes =
                 downloadUtil.downloads.value
-                    .filter { (id, download) -> download.state == Download.STATE_COMPLETED && id !in smartDownloadIds }
+                    .filter { (id, download) -> download.state == Download.STATE_COMPLETED && id !in automaticIds }
                     .mapValues { (_, download) ->
                         LocalDateTime.ofInstant(Instant.ofEpochMilli(download.updateTimeMs), ZoneId.systemDefault())
                     }.filterValues { downloadedAt -> downloadedAt >= since }

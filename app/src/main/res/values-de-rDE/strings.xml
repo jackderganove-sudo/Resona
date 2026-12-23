@@ -1002,4 +1002,25 @@
     <string name="resona_test_versions_warning_text">Testversionen sind noch nicht fertig und können Fehler haben oder abstürzen. Schalte das nur ein, wenn du beim Testen helfen willst. Normale Updates bleiben davon unberührt.</string>
     <string name="resona_test_versions_warning_confirm">Einschalten</string>
     <string name="resona_test_version_banner">Das ist eine Testversion (Vorab-Release). Sie kann Fehler haben. Installiere sie nur, wenn du beim Testen helfen willst.</string>
+    <string name="resona_less_like_this">Weniger davon</string>
+    <string name="resona_less_like_this_done">Solche Lieder kommen jetzt seltener</string>
+    <string name="resona_less_like_this_reset">„Weniger davon“ zurücksetzen</string>
+    <string name="resona_less_like_this_none">Du hast noch keine Lieder markiert</string>
+    <plurals name="resona_less_like_this_count">
+        <item quantity="one">%1$d Lied in der Schnellen Auswahl markiert</item>
+        <item quantity="other">%1$d Lieder in der Schnellen Auswahl markiert</item>
+    </plurals>
+    <string name="resona_quick_picks_save_title">Nächste %1$d Lieder</string>
+    <string name="resona_quick_picks_save">Als Playlist speichern</string>
+    <string name="resona_quick_picks_save_offline">Als Playlist speichern und herunterladen</string>
+    <string name="resona_quick_picks_saving">Lieder werden zusammengestellt …</string>
+    <string name="resona_quick_picks_save_failed">Die Lieder konnten nicht gespeichert werden</string>
+    <plurals name="resona_quick_picks_saved">
+        <item quantity="one">%1$d Lied als Playlist gespeichert</item>
+        <item quantity="other">%1$d Lieder als Playlist gespeichert</item>
+    </plurals>
+    <plurals name="resona_quick_picks_saved_offline">
+        <item quantity="one">%1$d Lied gespeichert, Download gestartet</item>
+        <item quantity="other">%1$d Lieder gespeichert, Downloads gestartet</item>
+    </plurals>
 </resources>

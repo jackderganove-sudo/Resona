@@ -26,6 +26,7 @@ class QuickPicksPager
     @Inject
     constructor(
         private val repository: HomeRepository,
+        private val dislikes: QuickPickDislikeRepository,
     ) {
         private val usedSeedIds = mutableSetOf<String>()
         private var historySeeds: List<QuickPickSeed>? = null
@@ -54,6 +55,7 @@ class QuickPicksPager
         ): List<SongItem> {
             val shownIds = shown.mapTo(mutableSetOf(), QuickPickSeed::id)
             val taste = repository.loadQuickPickTaste(shownIds)
+            val rules = dislikes.rules()
             val tasteSeeds = if (stayOnShown) taste.seeds.filter { it.id in shownIds } else taste.seeds
             val history =
                 if (stayOnShown) {
@@ -69,9 +71,9 @@ class QuickPicksPager
                 if (page.size >= MIN_PAGE_SIZE) return@repeat
                 val seeds =
                     pickSeeds(
-                        taste = tasteSeeds,
-                        history = history,
-                        shown = shown.filterNot { it.id in taste.rejectedIds },
+                        taste = tasteSeeds.filter(rules::isUsableSeed),
+                        history = history.filter(rules::isUsableSeed),
+                        shown = shown.filter { it.id !in taste.rejectedIds && rules.isUsableSeed(it) },
                         usedIds = usedSeedIds,
                     )
                 val results =
@@ -90,6 +92,8 @@ class QuickPicksPager
                         excludedIds = excludedIds,
                         known = shown + page.map(SongItem::toQuickPickSeed),
                         limit = PAGE_SIZE - page.size,
+                        rules = rules,
+                        rareLimit = if (page.any { rules.isRare(it.toQuickPickSeed()) }) 0 else MAX_RARE_PER_PAGE,
                     )
             }
             if (page.isEmpty()) failure?.let { throw it }
@@ -103,6 +107,7 @@ class QuickPicksPager
             private const val HISTORY_SEEDS = 40
             private const val SEEDS_PER_ROUND = 4
             private const val TASTE_SEEDS_PER_ROUND = 3
+            private const val MAX_RARE_PER_PAGE = 1
 
             /**
              * Mostly songs that show the taste, plus at least one other for variety. Each
@@ -139,25 +144,30 @@ class QuickPicksPager
                 excludedIds: Set<String>,
                 known: List<QuickPickSeed>,
                 limit: Int,
+                rules: QuickPickDislikeRules = QuickPickDislikeRules.NONE,
+                rareLimit: Int = MAX_RARE_PER_PAGE,
             ): List<SongItem> {
                 val seenIds = excludedIds.toMutableSet().apply { known.mapTo(this, QuickPickSeed::id) }
                 // The same song often exists several times (single, album, video).
                 val seenNames = known.mapTo(mutableSetOf()) { it.nameKey }
                 val picked = mutableListOf<SongItem>()
+                var rareCount = 0
                 for (position in 0 until (related.maxOfOrNull { it.size } ?: 0)) {
                     for (songs in related) {
                         if (picked.size >= limit) return picked
                         val song = songs.getOrNull(position) ?: continue
-                        if (song.id in seenIds || !seenNames.add(song.toQuickPickSeed().nameKey)) continue
+                        val candidate = song.toQuickPickSeed()
+                        if (song.id in seenIds || rules.isBlocked(candidate)) continue
+                        val isRare = rules.isRare(candidate)
+                        if (isRare && rareCount >= rareLimit) continue
+                        if (!seenNames.add(candidate.nameKey)) continue
+                        if (isRare) rareCount++
                         seenIds += song.id
                         picked += song
                     }
                 }
                 return picked
             }
-
-            private val QuickPickSeed.nameKey: String
-                get() = nameKey(title, artistNames.firstOrNull().orEmpty())
 
             private val BRACKETS = Regex("""\s*[(\[][^)\]]*[)\]]""")
             private val VERSION_SUFFIX =
@@ -185,3 +195,6 @@ class QuickPicksPager
             }
         }
     }
+
+internal val QuickPickSeed.nameKey: String
+    get() = QuickPicksPager.nameKey(title, artistNames.firstOrNull().orEmpty())
