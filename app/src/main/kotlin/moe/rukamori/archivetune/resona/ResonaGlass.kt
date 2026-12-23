@@ -276,9 +276,10 @@ fun resonaReadableSheetColor(): Color {
     val text = MaterialTheme.colorScheme.onSurfaceVariant
     val cover = ResonaGlass.coverColor
     return remember(tint, surface, text, cover) {
-        // What the blur shows is only known roughly: the cover colour, half way to the unfavourable extreme.
+        // What the blur shows is only known roughly: the cover colour, well on the way to the
+        // unfavourable extreme (a white cover can have a dark main colour).
         val extreme = if (text.luminance() > surface.luminance()) Color.White else Color.Black
-        val behind = SHEET_SCRIM.compositeOver(lerp(cover ?: extreme, extreme, 0.5f))
+        val behind = SHEET_SCRIM.compositeOver(lerp(cover ?: extreme, extreme, 0.7f))
         readableGlass(tint, surface, text, behind)
     }
 }
