@@ -8,14 +8,15 @@ package moe.rukamori.archivetune.resona.stream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * What a download does after YouTube refused its stream link (23.12.2026). The player
- * already switched clients then; downloads kept the refused link in the resolver's cache
- * and asked for the same link on every retry until the download failed.
+ * What a download does after YouTube refused its stream link (23.12.2026). Downloads kept
+ * the refused link in the resolver's cache or got the next one from the same client until
+ * the download failed (Pixel, signed out: 67 and 44 tries, never another client).
  *
  * - Always forget the refused link, so the next attempt gets a new one.
- * - First refusal of a client for a song: the same client may try once more with a fresh
- *   session (the refusal can be the session's fault).
- * - Second refusal: block that client for this song, the next client takes over.
+ * - Link from the youtubei runtime, signed out: block the runtime for this song at once.
+ *   It would answer with the same client again; the app's own clients take over.
+ * - Runtime signed in, or one of the app's own clients: the first refusal can be the
+ *   token's or session's fault, so one more try; the second refusal blocks it for this song.
  */
 class RefusedDownloadStreams(
     private val forgetLinks: (mediaId: String) -> Unit,
@@ -23,17 +24,23 @@ class RefusedDownloadStreams(
 ) {
     private val refusedOnce = ConcurrentHashMap<String, MutableSet<String>>()
 
+    /** True when the next attempt needs fresh session tokens (runtime, signed in). */
     fun onRefused(
         mediaId: String,
         clientKey: String,
         httpStatus: Int,
         linkExpired: Boolean,
-    ) {
+        fromRuntime: Boolean,
+        signedIn: Boolean,
+    ): Boolean {
         forgetLinks(mediaId)
+        val key = if (fromRuntime) StreamFallback.RUNTIME_KEY else clientKey
         // An expired link says nothing about the client.
-        if (linkExpired || clientKey.isEmpty()) return
-        val clients = refusedOnce.getOrPut(mediaId) { ConcurrentHashMap.newKeySet() }
-        if (!clients.add(clientKey)) blockClient(mediaId, clientKey, httpStatus)
+        if (linkExpired || key.isEmpty()) return false
+        val runtimeWithLogin = fromRuntime && signedIn
+        val firstRefusal = refusedOnce.getOrPut(mediaId) { ConcurrentHashMap.newKeySet() }.add(key)
+        if (!firstRefusal || fromRuntime && !signedIn) blockClient(mediaId, key, httpStatus)
+        return runtimeWithLogin && httpStatus == 403
     }
 
     /** The download completed, failed for good or was removed. */
