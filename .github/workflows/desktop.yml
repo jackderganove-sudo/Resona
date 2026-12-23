@@ -145,8 +145,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Intel on macOS 26: the system of the Mac this was made for.
+          - { runner: macos-26-intel, arch: x86_64 }
           - { runner: macos-15, arch: arm64 }
-          - { runner: macos-15-intel, arch: x86_64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     permissions:
