@@ -1,10 +1,9 @@
 package moe.rukamori.archivetune.resona.queue
 
 import kotlinx.coroutines.runBlocking
-import moe.rukamori.archivetune.extensions.toContinuationQueue
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.models.PersistQueue
-import moe.rukamori.archivetune.playback.queues.ListQueue
+import moe.rukamori.archivetune.models.QueueType
 import moe.rukamori.archivetune.resona.queue.SongReplacements.Candidate
 import moe.rukamori.archivetune.sources.FailureReason
 import moe.rukamori.archivetune.sources.SourceException
@@ -64,7 +63,7 @@ class QueueRescueTest {
         assertEquals(1 to 9_000L, read.queue.mediaItemIndex to read.queue.position)
         assertEquals(listOf(1, 0), read.shuffleOrder)
         // The type is a Java-serialized object, so it must be recognised by its class.
-        assertTrue(read.queue.toContinuationQueue() is ListQueue)
+        assertTrue(read.queue.queueType is QueueType.LIST)
         second.remove(5)
         val third = PreviousQueueStore(folder.root)
         third.load()
