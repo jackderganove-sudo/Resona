@@ -160,11 +160,10 @@ private fun CastRoutePickerBottomSheet(
         onDispose(onStopDiscovery)
     }
 
-    ModalBottomSheet(
+    moe.rukamori.archivetune.resona.liquid.ResonaGlassBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         sheetMaxWidth = 640.dp,
-        tonalElevation = 0.dp,
     ) {
         Column(
             modifier =

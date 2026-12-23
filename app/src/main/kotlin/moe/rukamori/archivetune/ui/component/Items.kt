@@ -2200,7 +2200,14 @@ fun SwipeToSongBox(
     val scope = rememberCoroutineScope()
     val offset = remember { mutableStateOf(0f) }
     val threshold = 300f
-    val resolvedContentBackgroundColor = contentBackgroundColor ?: MaterialTheme.colorScheme.surface
+    // Resona: on a glass page the row is clear and only turns solid while it is swiped.
+    val resolvedContentBackgroundColor =
+        contentBackgroundColor
+            ?: if (moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass.current && offset.value == 0f) {
+                Color.Transparent
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
 
     val dragState =
         rememberDraggableState { delta ->

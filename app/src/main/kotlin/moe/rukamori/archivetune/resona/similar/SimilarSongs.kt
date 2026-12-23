@@ -6,17 +6,21 @@
 package moe.rukamori.archivetune.resona.similar
 
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +55,10 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.ResonaGlassPage
+import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.resonaSheetGlass
 import moe.rukamori.archivetune.resona.sources.ResonaSources
 import moe.rukamori.archivetune.resona.sources.SourceItemRow
 import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
@@ -189,101 +198,130 @@ fun SimilarSongsScreen(
         )
     }
 
-    when {
-        result == null ->
-            ShimmerHost(modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current)) {
-                repeat(8) { ListItemPlaceHolder() }
-            }
+    // Resona: the queue's look; the page brings its own blurred cover as background.
+    ResonaGlassPage(artworkUrl = mediaMetadata?.thumbnailUrl, contentModifier = Modifier.hazeSource(hazeState), overlay = {
+        TopAppBar(
+            hazeState = hazeState,
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = {
+                IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
+                    Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+                }
+            },
+            actions = {
+                if (!similar.isEmpty) {
+                    IconButton(onClick = { play(0) }, onLongClick = {}) {
+                        Icon(painterResource(R.drawable.play), contentDescription = stringResource(R.string.play))
+                    }
+                    IconButton(onClick = { play(0, shuffled = true) }, onLongClick = {}) {
+                        Icon(painterResource(R.drawable.shuffle), contentDescription = stringResource(R.string.shuffle))
+                    }
+                }
+            },
+        )
+    }) {
+        val glass = LocalResonaSheetGlass.current
+        when {
+            result == null ->
+                ShimmerHost(modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current)) {
+                    repeat(8) { ListItemPlaceHolder() }
+                }
 
-        similar.isEmpty ->
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-                        .padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(painterResource(R.drawable.radio), contentDescription = null)
-                Text(
-                    text =
-                        stringResource(
-                            if (result?.isFailure == true) R.string.resona_similar_failed else R.string.resona_similar_empty,
-                        ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
-            }
+            similar.isEmpty ->
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
+                            .padding(32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(painterResource(R.drawable.radio), contentDescription = null)
+                    Text(
+                        text =
+                            stringResource(
+                                if (result?.isFailure == true) R.string.resona_similar_failed else R.string.resona_similar_empty,
+                            ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
+                }
 
-        else ->
-            LazyColumn(
-                modifier = Modifier.hazeSource(hazeState),
-                contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
-            ) {
-                items(items = sourceItems, key = { "similar_src_${it.source}_${it.key}" }) { item ->
-                    SourceItemRow(item) {
+            else ->
+                LazyColumn(
+                    contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                ) {
+                    itemsIndexed(items = sourceItems, key = { _, it -> "similar_src_${it.source}_${it.key}" }) { index, item ->
                         val id = ResonaSources.mediaIdFor(item)
-                        if (id == mediaMetadata?.id) {
-                            playerConnection.player.togglePlayPause()
-                        } else {
-                            play(sourceItems.indexOf(item).coerceAtLeast(0))
+                        SimilarRow(index = index, count = sourceItems.size, current = id == mediaMetadata?.id) {
+                            SourceItemRow(item) {
+                                if (id == mediaMetadata?.id) {
+                                    playerConnection.player.togglePlayPause()
+                                } else {
+                                    play(index)
+                                }
+                            }
+                        }
+                    }
+                    itemsIndexed(items = songs, key = { _, it -> "similar_${it.id}" }) { index, song ->
+                        SimilarRow(index = index, count = songs.size, current = mediaMetadata?.id == song.id) {
+                            YouTubeListItem(
+                                item = song,
+                                isActive = mediaMetadata?.id == song.id,
+                                isPlaying = isPlaying,
+                                // The row itself carries the highlight.
+                                showActiveContainer = !glass,
+                                trailingContent = {
+                                    IconButton(
+                                        onClick = {
+                                            menuState.show {
+                                                YouTubeSongMenu(
+                                                    song = song,
+                                                    navController = navController,
+                                                    onDismiss = menuState::dismiss,
+                                                )
+                                            }
+                                        },
+                                        onLongClick = {},
+                                    ) {
+                                        Icon(painterResource(R.drawable.more_vert), contentDescription = null)
+                                    }
+                                },
+                                modifier =
+                                    Modifier.clickable {
+                                        if (song.id == mediaMetadata?.id) {
+                                            playerConnection.player.togglePlayPause()
+                                        } else {
+                                            play(index)
+                                        }
+                                    },
+                            )
                         }
                     }
                 }
-                items(items = songs, key = { "similar_${it.id}" }) { song ->
-                    YouTubeListItem(
-                        item = song,
-                        isActive = mediaMetadata?.id == song.id,
-                        isPlaying = isPlaying,
-                        trailingContent = {
-                            IconButton(
-                                onClick = {
-                                    menuState.show {
-                                        YouTubeSongMenu(
-                                            song = song,
-                                            navController = navController,
-                                            onDismiss = menuState::dismiss,
-                                        )
-                                    }
-                                },
-                                onLongClick = {},
-                            ) {
-                                Icon(painterResource(R.drawable.more_vert), contentDescription = null)
-                            }
-                        },
-                        modifier =
-                            Modifier.clickable {
-                                if (song.id == mediaMetadata?.id) {
-                                    playerConnection.player.togglePlayPause()
-                                } else {
-                                    play(songs.indexOfFirst { it.id == song.id }.coerceAtLeast(0))
-                                }
-                            },
-                    )
-                }
-            }
+        }
     }
+}
 
-    TopAppBar(
-        hazeState = hazeState,
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
-                Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-            }
-        },
-        actions = {
-            if (!similar.isEmpty) {
-                IconButton(onClick = { play(0) }, onLongClick = {}) {
-                    Icon(painterResource(R.drawable.play), contentDescription = stringResource(R.string.play))
-                }
-                IconButton(onClick = { play(0, shuffled = true) }, onLongClick = {}) {
-                    Icon(painterResource(R.drawable.shuffle), contentDescription = stringResource(R.string.shuffle))
-                }
-            }
-        },
-    )
+/** A row like the queue's: see-through, the playing song as a glass surface in its highlight colour. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SimilarRow(index: Int, count: Int, current: Boolean, content: @Composable () -> Unit) {
+    if (!LocalResonaSheetGlass.current) {
+        content()
+        return
+    }
+    val shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape
+    val colors = MaterialTheme.colorScheme
+    val surface =
+        if (current) {
+            Modifier.resonaSheetGlass(shape, colors.secondaryContainer.copy(alpha = ResonaSheetGlass.CURRENT_OPACITY))
+        } else {
+            Modifier.background(colors.surfaceContainerLow, shape)
+        }
+    Box(Modifier.padding(horizontal = 12.dp).then(surface).clip(shape)) { content() }
 }

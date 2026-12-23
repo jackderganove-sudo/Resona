@@ -829,9 +829,8 @@ private fun AddToPlaylistDuplicatesDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 480.dp),
     ) {
-        Surface(
+        moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = colors.surfaceContainerHigh,
         ) {
             Column(
                 modifier =

@@ -102,7 +102,7 @@ import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.constants.SleepTimerFadeOutKey
 import moe.rukamori.archivetune.constants.SleepTimerFinishSongKey
 import moe.rukamori.archivetune.playback.SleepTimer
-import moe.rukamori.archivetune.ui.component.BackAwareModalBottomSheet
+import moe.rukamori.archivetune.resona.liquid.ResonaGlassBottomSheet
 import moe.rukamori.archivetune.ui.component.RollingText
 import moe.rukamori.archivetune.utils.rememberPreference
 import java.util.Date
@@ -172,11 +172,9 @@ fun SleepTimerBottomSheet(
         }
     }
 
-    BackAwareModalBottomSheet(
+    ResonaGlassBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surfaceContainerLow,
-        contentColor = colors.onSurface,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

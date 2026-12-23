@@ -710,10 +710,8 @@ fun LyricsEnhanced(
     if (showShareDialog && shareDialogData != null) {
         val (lyricsText, songTitle, artists) = shareDialogData!!
         BasicAlertDialog(onDismissRequest = { showShareDialog = false }) {
-            Card(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 shape = RoundedCornerShape(28.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier =
                     Modifier
                         .padding(16.dp)
@@ -994,12 +992,9 @@ private fun LyricsSelectionBottomSheet(
         )
     val selectedCount = selectedLineKeys.size
 
-    BackAwareModalBottomSheet(
+    moe.rukamori.archivetune.resona.liquid.ResonaGlassBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = moe.rukamori.archivetune.resona.resonaSheetColor(false),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         Column(
             modifier =

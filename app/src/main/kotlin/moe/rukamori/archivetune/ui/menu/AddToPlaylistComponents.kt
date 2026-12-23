@@ -144,7 +144,7 @@ internal fun AddToPlaylistFrame(
                 }
             }
 
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -159,7 +159,6 @@ internal fun AddToPlaylistFrame(
                             alpha = entranceAlpha.value
                         },
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 if (wide) {
                     Row(

@@ -223,9 +223,8 @@ internal fun SearchLyricsInputDialog(
                 .fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
+        moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -649,14 +648,13 @@ internal fun LyricsSearchResultDialog(
                     .navigationBarsPadding(),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .widthIn(max = 640.dp)
                         .heightIn(max = maxHeight),
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Box {
                     LyricsSearchAmbientShape(
