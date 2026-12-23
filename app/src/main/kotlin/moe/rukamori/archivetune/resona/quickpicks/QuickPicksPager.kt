@@ -103,11 +103,11 @@ class QuickPicksPager
             private const val HISTORY_SEEDS = 40
             private const val SEEDS_PER_ROUND = 4
             private const val TASTE_SEEDS_PER_ROUND = 3
-            private const val RECENT_CARDS = 30
 
             /**
              * Mostly songs that show the taste, plus at least one other for variety. Each
-             * seed is used once; when all are used up, shown cards may be used again.
+             * seed is used once; when all are used up, shown cards may be used again. Cards
+             * are taken from the front: following the newest ones drifts away step by step.
              */
             internal fun pickSeeds(
                 taste: List<QuickPickSeed>,
@@ -123,7 +123,7 @@ class QuickPicksPager
                         .distinctBy(QuickPickSeed::primaryArtistKey)
                         .take(TASTE_SEEDS_PER_ROUND)
                 val historySeeds = history.filter(fresh)
-                val cards = shown.takeLast(RECENT_CARDS).filter(fresh).shuffled(random)
+                val cards = shown.filter(fresh)
                 val others =
                     (0 until maxOf(historySeeds.size, cards.size))
                         .flatMap { index -> listOfNotNull(historySeeds.getOrNull(index), cards.getOrNull(index)) }
@@ -157,6 +157,31 @@ class QuickPicksPager
             }
 
             private val QuickPickSeed.nameKey: String
-                get() = "${title.trim()}|${artistNames.firstOrNull().orEmpty().trim()}".lowercase(Locale.ROOT)
+                get() = nameKey(title, artistNames.firstOrNull().orEmpty())
+
+            private val BRACKETS = Regex("""\s*[(\[][^)\]]*[)\]]""")
+            private val VERSION_SUFFIX =
+                Regex("""\s+-\s+(\S+\s+){0,3}(remix|edit|mix|version|remaster|remastered|lyrics|live|acoustic|slowed|sped up)(\s+\d{4})?$""")
+
+            /** Same key for remixes, "feat." and lyrics uploads of a song: "Artist - Song | Lyrics" is "Song" by "Artist". */
+            internal fun nameKey(
+                title: String,
+                artist: String,
+            ): String {
+                val lower = title.lowercase(Locale.ROOT)
+                val short =
+                    lower
+                        .substringBefore(" | ")
+                        .replace(BRACKETS, "")
+                        .replace(VERSION_SUFFIX, "")
+                        .trim()
+                        .ifEmpty { lower.trim() }
+                val artistName = artist.trim().lowercase(Locale.ROOT)
+                return if (" - " in short) {
+                    "${short.substringAfter(" - ").trim()}|${short.substringBefore(" - ").trim()}"
+                } else {
+                    "$short|$artistName"
+                }
+            }
         }
     }

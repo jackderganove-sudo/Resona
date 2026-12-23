@@ -64,6 +64,11 @@ class QuickPicksTest {
         val second = QuickPicksPager.pickSeeds(taste, history, shown, first.toSet(), Random(1)).map { it.id }
         assertEquals(listOf("t4", "t5", "h2"), second.take(3))
         assertEquals(4, second.size)
+        // Without taste and history the oldest unused cards lead, so the shelf does not drift away.
+        assertEquals(
+            listOf("s2", "s3", "s4", "s5"),
+            QuickPicksPager.pickSeeds(emptyList(), emptyList(), shown, setOf("s1"), Random(1)).map { it.id },
+        )
         val all = (taste + history + shown).map { it.id }.toSet()
         assertEquals(4, QuickPicksPager.pickSeeds(taste, history, shown, all, Random(1)).size)
     }
@@ -81,6 +86,21 @@ class QuickPicksTest {
             )
         assertEquals(listOf("1", "4", "2", "7"), picked.map { it.id })
         assertEquals(2, QuickPicksPager.pickNewSongs(listOf(a, b), emptySet(), emptyList(), limit = 2).size)
+    }
+
+    @Test
+    fun versionsOfOneSongShareAKey() {
+        val homewrecker = QuickPicksPager.nameKey("Homewrecker", "sombr")
+        assertEquals(homewrecker, QuickPicksPager.nameKey("sombr - homewrecker | Lyrics", "Some Channel"))
+        val badDreams = QuickPicksPager.nameKey("Bad Dreams", "Teddy Swims")
+        assertEquals(badDreams, QuickPicksPager.nameKey("Bad Dreams (HUGEL Remix)", "Teddy Swims"))
+        assertEquals(badDreams, QuickPicksPager.nameKey("Bad Dreams - HUGEL Remix", "Teddy Swims"))
+        assertEquals(
+            QuickPicksPager.nameKey("Dracula", "Tame Impala"),
+            QuickPicksPager.nameKey("Dracula (feat. JENNIE)", "Tame Impala"),
+        )
+        assertFalse(QuickPicksPager.nameKey("Animal", "KATSEYE") == QuickPicksPager.nameKey("Animal", "Neon Trees"))
+        assertTrue(QuickPicksPager.nameKey("(Untitled)", "A").startsWith("(untitled)"))
     }
 
     private fun seed(
