@@ -376,6 +376,9 @@ class MainActivity : ComponentActivity() {
     lateinit var downloadUtil: DownloadUtil
 
     @Inject
+    lateinit var localFilesRefresh: moe.rukamori.archivetune.localmedia.LocalFilesRefresh
+
+    @Inject
     lateinit var syncUtils: SyncUtils
 
     @Inject
@@ -553,6 +556,8 @@ class MainActivity : ComponentActivity() {
         openPendingAodModeIfReady()
         // Resona round 19: answer home network syncs while visible, sync when due (every 15 min at most).
         moe.rukamori.archivetune.resona.sync.HomeSync.onForeground(applicationContext, database)
+        // New lossless files count and play without opening the local songs first.
+        localFilesRefresh.onForeground()
     }
 
     private fun safeUnbindMusicService() {
