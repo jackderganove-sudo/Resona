@@ -321,7 +321,8 @@ object Ps5Stick {
 
     /**
      * [old] with the real sizes of our files. A song that is gone or has another size than we wrote
-     * (stick pulled out too early) counts as an old format and is written again in place.
+     * (stick pulled out too early) counts as an old format and is written again in place, and so does
+     * a FLAC with small blocks; each FLAC is only looked at once.
      */
     private fun withSizes(context: Context, old: ResonaManifest): ResonaManifest {
         val dirs = StickDirs(music(context, create = false) ?: return old)
@@ -329,7 +330,12 @@ object Ps5Stick {
             songs =
                 old.songs.mapValues { (_, song) ->
                     val size = dirs.find(song.path)?.length() ?: 0
-                    if (size > 0 && (song.size <= 0 || song.size == size)) song.copy(size = size) else song.copy(size = size, format = 0)
+                    when {
+                        size <= 0 || (song.size > 0 && song.size != size) -> song.copy(size = size, format = 0)
+                        song.path.endsWith(".flac") && song.format == ResonaFileFormat.CURRENT ->
+                            song.copy(size = size, format = if (dirs.find(song.path)?.let { hasSmallBlocks(context, it.uri) } == true) 0 else FLAC_CHECKED)
+                        else -> song.copy(size = size)
+                    }
                 },
         )
     }
@@ -428,6 +434,9 @@ object Ps5Stick {
         return Preview(steps, manifest, missing, bytes, free?.plus(freed), droppedFolders, direct, compressed)
     }
 
+    /** Format of a FLAC on the stick whose block size is known to be fine (or can't be changed). */
+    private const val FLAC_CHECKED = ResonaFileFormat.CURRENT + 1
+
     private const val AVERAGE_SONG_BYTES = 8L * 1024 * 1024
     private const val AAC_BYTES_PER_SECOND = 33_000L
     private const val MP3_BYTES_PER_SECOND = 40_500L
@@ -508,7 +517,11 @@ object Ps5Stick {
                                 val convert = direct?.convert ?: step.path.endsWith(".mp3")
                                 val n =
                                     writeTwice(step.songId) {
-                                        if (convert) copyConverted(context, dirs, source, step.path, files.tagsFor(step.songId)) else copy(context, dirs, source, step.path)
+                                        when {
+                                            convert -> copyConverted(context, dirs, source, step.path, files.tagsFor(step.songId))
+                                            step.path.endsWith(".flac") && hasSmallBlocks(context, source) -> copyReblocked(context, dirs, source, step.path)
+                                            else -> copy(context, dirs, source, step.path)
+                                        }
                                     }
                                 bytes += n
                                 if (n > 0) written[step.path] = n else failed++
@@ -544,7 +557,7 @@ object Ps5Stick {
     private fun saveManifest(context: Context, music: DocumentFile, planned: ResonaManifest, written: Map<String, Long>, steps: List<FileStep>) {
         val adds = steps.filterIsInstance<FileStep.Add>().map { it.path }.toSet()
         val songs = planned.songs.filterValues { it.path !in adds || it.path in written }
-            .mapValues { (_, song) -> written[song.path]?.let { song.copy(size = it, format = ResonaFileFormat.CURRENT) } ?: song }
+            .mapValues { (_, song) -> written[song.path]?.let { song.copy(size = it, format = if (song.path.endsWith(".flac")) FLAC_CHECKED else ResonaFileFormat.CURRENT) } ?: song }
         val text = planned.copy(songs = songs).encode()
         val existing = music.findFile(MANIFEST)
         // A sync without changes writes nothing on the stick, not even the manifest.
@@ -583,6 +596,24 @@ object Ps5Stick {
             context.contentResolver.openInputStream(source)?.use { input -> original.outputStream().use { input.copyTo(it, COPY_BUFFER) } } ?: return 0
             if (path.endsWith(".mp3")) StickFormats.mp3(original, converted, tags) else ResonaAudioConverter.toM4a(original, converted, tags)
             return copyFile(context, dirs, converted, path, mimeOf(path))
+        } finally {
+            original.delete()
+            converted.delete()
+        }
+    }
+
+    private fun hasSmallBlocks(context: Context, flac: Uri): Boolean =
+        runCatching { context.contentResolver.openInputStream(flac)?.use { FlacReblock.hasSmallBlocks(it) } }.getOrNull() == true
+
+    /** A FLAC with small blocks, which the PS5 stops right after the start, with the usual ones. Same sound. */
+    private fun copyReblocked(context: Context, dirs: StickDirs, source: Uri, path: String): Long {
+        val work = java.io.File(context.cacheDir, "resona-stick").apply { mkdirs() }
+        val original = java.io.File(work, "source")
+        val converted = java.io.File(work, "song")
+        try {
+            context.contentResolver.openInputStream(source)?.use { input -> original.outputStream().use { input.copyTo(it, COPY_BUFFER) } } ?: return 0
+            val done = runCatching { FlacReblock.convert(original, converted) }.onFailure { Log.w(TAG, "FLAC blocks: ${it.javaClass.simpleName} ${it.message}") }.isSuccess
+            return copyFile(context, dirs, if (done) converted else original, path, mimeOf(path))
         } finally {
             original.delete()
             converted.delete()
