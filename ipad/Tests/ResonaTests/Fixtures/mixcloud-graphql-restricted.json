@@ -1,0 +1,18 @@
+{
+ "data": {
+  "cloudcastLookup": {
+   "id": "x",
+   "name": "Blocked",
+   "audioLength": 100,
+   "isExclusive": false,
+   "restrictedReason": "repeat_play",
+   "owner": {
+    "username": "a",
+    "displayName": "A"
+   },
+   "picture": null,
+   "streamInfo": null,
+   "sections": []
+  }
+ }
+}

@@ -184,7 +184,7 @@ fun StarDialog(
 
                         FilledTonalButton(
                             onClick = {
-                                uriHandler.openUri("https://github.com/jackderganove-sudo/Resona-Android")
+                                uriHandler.openUri("https://github.com/jackderganove-sudo/Resona")
                                 onSupport()
                             },
                             modifier = Modifier.heightIn(min = 48.dp),

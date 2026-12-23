@@ -23,7 +23,7 @@ class ResonaReleasePolicyTest {
     @Test
     fun buildPointsAtResonasOwnRepository() {
         assertEquals("jackderganove-sudo", BuildConfig.RELEASE_GITHUB_OWNER)
-        assertEquals("Resona-Android", BuildConfig.RELEASE_GITHUB_REPO)
+        assertEquals("Resona", BuildConfig.RELEASE_GITHUB_REPO)
         assertTrue(BuildConfig.APPLICATION_ID.startsWith("dev.jackderganove.resona"))
     }
 

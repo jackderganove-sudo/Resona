@@ -1,0 +1,32 @@
+[{
+  "header": "YouTube Music",
+  "title": "Watched Kupferregen",
+  "titleUrl": "https://music.youtube.com/watch?v=AAAAAAAAAA1",
+  "subtitles": [{"name": "Nebelwald - Topic", "url": "https://www.youtube.com/channel/UC0000000000000000000001"}],
+  "time": "2025-12-13T20:00:00.123Z",
+  "products": ["YouTube"],
+  "activityControls": ["YouTube watch history"]
+},{
+  "header": "YouTube",
+  "title": "Watched Wie man Brot backt",
+  "titleUrl": "https://www.youtube.com/watch?v=BBBBBBBBBB2",
+  "subtitles": [{"name": "Backkanal"}],
+  "time": "2025-12-13T19:00:00Z",
+  "products": ["YouTube"]
+},{
+  "header": "YouTube Music",
+  "title": "Watched Werbung",
+  "titleUrl": "https://music.youtube.com/watch?v=CCCCCCCCCC3",
+  "time": "2025-12-13T18:59:00Z",
+  "details": [{"name": "From Google Ads"}]
+},{
+  "header": "YouTube Music",
+  "title": "Watched a video that has been removed",
+  "time": "2025-12-13T18:00:00Z"
+},{
+  "header": "YouTube Music",
+  "title": "„Midnight Pier“ angesehen",
+  "titleUrl": "https://music.youtube.com/watch?v=DDDDDDDDDD4&list=RDAMVM",
+  "subtitles": [{"name": "Velvet Static"}],
+  "time": "2025-12-12T08:15:00Z"
+}]

@@ -23,7 +23,7 @@
 set -u
 
 PKG=dev.jackderganove.resona
-REPO=jackderganove-sudo/Resona-Android
+REPO=jackderganove-sudo/Resona
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$ROOT/build/device-tests-r12
 PRIV=$OUT/private

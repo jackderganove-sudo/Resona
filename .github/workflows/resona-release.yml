@@ -16,6 +16,9 @@ on:
       - '**/*.md'
       # Resona Desktop has its own workflow and releases (desktop-v*)
       - 'desktop/**'
+      # iPad app: ipad-release.yml, releases ipad-v*
+      - 'ipad/**'
+      - '.github/workflows/ipad-*.yml'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
     inputs:
@@ -30,7 +33,7 @@ concurrency:
 
 env:
   GITHUB_OWNER: jackderganove-sudo
-  GITHUB_REPO: Resona-Android
+  GITHUB_REPO: Resona
 
 jobs:
   build:
@@ -443,7 +446,7 @@ jobs:
           fi
           last="${{ needs.build.outputs.last }}"
           if [ -n "$last" ]; then range="$last..HEAD"; else range="HEAD~30..HEAD"; fi
-          git log "$range" --no-merges --pretty='- %s' | grep -v -i 'skip ci' | head -60 > notes.md || true
+          git log "$range" --no-merges --pretty='- %s' ^86e0517eb022416eca36268cf1ee26f11585ceac -- . ':!ipad' | grep -v -i 'skip ci' | head -60 > notes.md || true
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
           if [ "${{ inputs.prerelease }}" = "true" ]; then
             { echo "**Testversion (Vorab-Release), kann Fehler haben.** Wird in der App nicht automatisch angeboten."; echo; cat notes.md; } > n2.md && mv n2.md notes.md

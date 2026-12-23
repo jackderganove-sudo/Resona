@@ -65,7 +65,7 @@ object Updater {
     private val releaseRepo: String
         get() = BuildConfig.RELEASE_GITHUB_REPO
 
-    private const val CommitHistoryBaseUrl = "https://api.github.com/repos/jackderganove-sudo/Resona-Android"
+    private const val CommitHistoryBaseUrl = "https://api.github.com/repos/jackderganove-sudo/Resona"
 
     private val stableReleaseBaseUrl: String
         get() = "https://github.com/$releaseOwner/$releaseRepo/releases"

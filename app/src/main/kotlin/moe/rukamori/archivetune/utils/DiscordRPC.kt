@@ -51,9 +51,9 @@ class DiscordRPC(
 ) {
     companion object {
         private const val PAUSE_IMAGE_URL =
-            "https://raw.githubusercontent.com/jackderganove-sudo/Resona-Android/main/fastlane/metadata/android/en-US/images/RPC/pause_icon.png"
+            "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/fastlane/metadata/android/en-US/images/RPC/pause_icon.png"
         private const val APP_ICON_URL =
-            "https://raw.githubusercontent.com/jackderganove-sudo/Resona-Android/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_resona.png"
+            "https://raw.githubusercontent.com/jackderganove-sudo/Resona/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_resona.png"
         private const val TAG = "DiscordRPC"
     }
 
@@ -333,7 +333,7 @@ class DiscordRPC(
         val button2UrlSource = context.dataStore[DiscordActivityButton2UrlSourceKey] ?: "custom"
         val button2CustomUrl =
             context.dataStore[DiscordActivityButton2CustomUrlKey]
-                ?: "https://github.com/jackderganove-sudo/Resona-Android"
+                ?: "https://github.com/jackderganove-sudo/Resona"
 
         return buildList {
             if (button1Enabled) {

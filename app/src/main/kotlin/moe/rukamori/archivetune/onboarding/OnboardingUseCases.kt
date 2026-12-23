@@ -225,7 +225,7 @@ class BuildOnboardingUiStateUseCase
                         titleResId = R.string.support_development_star,
                         descriptionResId = R.string.onboarding_community_github_desc,
                         iconResId = R.drawable.github,
-                        url = "https://github.com/jackderganove-sudo/Resona-Android",
+                        url = "https://github.com/jackderganove-sudo/Resona",
                     ),
                 )
         }

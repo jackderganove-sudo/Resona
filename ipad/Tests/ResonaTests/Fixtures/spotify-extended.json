@@ -1,0 +1,6 @@
+[
+ {"ts":"2025-06-01T10:03:30Z","platform":"android","ms_played":210000,"conn_country":"DE","master_metadata_track_name":"Kupferregen","master_metadata_album_artist_name":"Nebelwald","master_metadata_album_album_name":"Graue Stunden","spotify_track_uri":"spotify:track:0000000000000000000001","episode_name":null,"reason_start":"trackdone","reason_end":"trackdone","shuffle":false,"skipped":false,"offline":false},
+ {"ts":"2025-06-01T10:04:00Z","platform":"android","ms_played":12000,"master_metadata_track_name":"Midnight Pier","master_metadata_album_artist_name":"Velvet Static","master_metadata_album_album_name":"Neon Bay","reason_end":"fwdbtn","skipped":true},
+ {"ts":"2025-06-01T10:10:00Z","platform":"android","ms_played":95000,"master_metadata_track_name":"Glass Harbour - Remastered 2011","master_metadata_album_artist_name":"The Paper Lanterns","master_metadata_album_album_name":"Shoreline","reason_end":"fwdbtn","skipped":null},
+ {"ts":"2025-06-01T11:00:00Z","platform":"android","ms_played":1800000,"master_metadata_track_name":null,"master_metadata_album_artist_name":null,"episode_name":"Folge 12: Ein erfundener Podcast","episode_show_name":"Beispielpodcast","reason_end":"trackdone","skipped":false}
+]

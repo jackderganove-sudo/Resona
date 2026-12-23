@@ -15,7 +15,7 @@ import java.time.Duration
  * shows a dismissible banner with a link. Never downloads or installs anything by itself.
  */
 object UpdateCheck {
-    const val RELEASES_API = "https://api.github.com/repos/jackderganove-sudo/Resona-Android/releases?per_page=30"
+    const val RELEASES_API = "https://api.github.com/repos/jackderganove-sudo/Resona/releases?per_page=30"
 
     data class Update(val version: String, val url: String, val notes: String)
 
