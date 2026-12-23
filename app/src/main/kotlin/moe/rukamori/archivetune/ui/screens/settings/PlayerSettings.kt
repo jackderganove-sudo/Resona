@@ -40,6 +40,7 @@ import androidx.navigation.NavController
 import com.google.common.collect.ImmutableList
 import moe.rukamori.archivetune.resona.boost.VolumeBoostCard
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
+import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.ArtistSeparatorsKey
@@ -676,6 +677,38 @@ fun PlayerSettings(navController: NavController) {
                         checked = persistentQueue,
                         onCheckedChange = onPersistentQueueChange,
                     )
+                }
+
+                // Resona: "Nichts geht verloren".
+                item {
+                    val (restoreQueue, onRestoreQueueChange) =
+                        rememberPreference(moe.rukamori.archivetune.resona.queue.RestoreQueueKey, defaultValue = true)
+                    val (skipGone, onSkipGoneChange) =
+                        rememberPreference(moe.rukamori.archivetune.resona.queue.SkipGoneSongsKey, defaultValue = true)
+                    val service = LocalPlayerConnection.current?.service
+                    val rescueScope = androidx.compose.runtime.rememberCoroutineScope()
+                    androidx.compose.foundation.layout.Column {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.resona_restore_queue)) },
+                            description = stringResource(R.string.resona_restore_queue_desc),
+                            icon = { Icon(painterResource(R.drawable.resona_undo), null) },
+                            checked = restoreQueue,
+                            onCheckedChange = { on ->
+                                onRestoreQueueChange(on)
+                                if (!on) rescueScope.launch { service?.previousQueues?.clear() }
+                            },
+                        )
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.resona_skip_gone)) },
+                            description = stringResource(R.string.resona_skip_gone_desc),
+                            icon = { Icon(painterResource(R.drawable.skip_next), null) },
+                            checked = skipGone,
+                            onCheckedChange = { on ->
+                                onSkipGoneChange(on)
+                                if (!on) service?.goneSongs?.closeAll()
+                            },
+                        )
+                    }
                 }
 
                 item {

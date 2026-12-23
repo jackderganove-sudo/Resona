@@ -2465,6 +2465,27 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
 
+                                            // Resona: the player was swiped away by mistake.
+                                            playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.queue.DismissedQueueOffer(
+                                                    connection = connection,
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .padding(
+                                                                start = NavigationBarHorizontalPadding,
+                                                                end = NavigationBarHorizontalPadding,
+                                                                bottom =
+                                                                    bottomInset + MiniPlayerBottomSpacing +
+                                                                        if (shouldShowNavigationBar && !useRail) {
+                                                                            floatingBarsBottomPadding + navVisibleHeight
+                                                                        } else {
+                                                                            0.dp
+                                                                        },
+                                                            ),
+                                                )
+                                            }
+
                                             if (useRail) return@Box
 
                                             val navSlideDistance =

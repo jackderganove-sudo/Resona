@@ -111,6 +111,7 @@ class MediaLibrarySessionCallback
         var seekByIncrement: (forward: Boolean) -> Unit = {}
         var carMediaButtonPreferences: (AndroidAutoConfiguration) -> List<CommandButton> = { emptyList() }
         var adoptQueueContinuation: (Queue, String?) -> Unit = { _, _ -> }
+        var rememberQueue: () -> Unit = {}
 
         private class CachedSearchResult(
             val items: List<MediaItem>,
@@ -1299,6 +1300,8 @@ class MediaLibrarySessionCallback
                 val defaultResult =
                     MediaSession.MediaItemsWithStartPosition(emptyList(), startIndex, startPositionMs)
                 val firstItem = mediaItems.firstOrNull() ?: return@future defaultResult
+                // Resona: the car or the assistant replaces the queue, too.
+                withContext(Dispatchers.Main.immediate) { rememberQueue() }
                 val isCarController = isCarController(mediaSession, controller)
                 val configuration = if (isCarController) androidAutoSettings.currentConfiguration() else null
                 val localSongsAllowed = configuration == null ||

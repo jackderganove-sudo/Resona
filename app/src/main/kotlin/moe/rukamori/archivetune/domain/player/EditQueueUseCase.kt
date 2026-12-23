@@ -16,6 +16,7 @@ class EditQueueUseCase @Inject constructor(private val repository: QueueReposito
     fun shuffle() = repository.shuffle()
     fun repeat() = repository.repeat()
     fun like() = repository.like()
+    fun rememberQueue() = repository.rememberQueue()
     fun clearContinuation() = repository.clearContinuation()
     fun chip(id: String) = repository.chip(id)
     fun refresh(force: Boolean = false) = repository.refresh(force)
