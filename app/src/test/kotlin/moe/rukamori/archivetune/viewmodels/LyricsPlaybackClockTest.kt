@@ -51,4 +51,32 @@ class LyricsPlaybackClockTest {
         t += frameNanos
         assertEquals(9_000L, clock.update(9_000, t, 1f, true, 200_000))
     }
+
+    @Test
+    fun pauseResumeJitterNeverMovesLyricsBack() {
+        val clock = LyricsPlaybackClock()
+        clock.reset(20_000)
+        var t = 1_000_000_000L
+        var last = clock.update(20_000, t, 1f, true, 200_000)
+        repeat(30) {
+            t += frameNanos
+            last = clock.update(20_000 + (it + 1) * 16L, t, 1f, true, 200_000)
+        }
+        // Brief buffering: playing turns false, the player reports a slightly older position.
+        assertTrue(clock.sync(last - 40) >= last)
+        t += frameNanos
+        val paused = clock.update(last - 40, t, 1f, false, 200_000)
+        assertTrue("pause went back from $last to $paused", paused >= last)
+        t += frameNanos
+        val resumed = clock.update(last - 30, t, 1f, true, 200_000)
+        assertTrue("resume went back from $last to $resumed", resumed >= last)
+    }
+
+    @Test
+    fun syncFollowsRealDifference() {
+        val clock = LyricsPlaybackClock()
+        clock.reset(20_000)
+        clock.update(20_000, 1_000_000_000L, 1f, true, 200_000)
+        assertEquals(10_000L, clock.sync(10_000))
+    }
 }
