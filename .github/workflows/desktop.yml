@@ -170,8 +170,22 @@ jobs:
         with:
           cache-cleanup: on-success
 
+      # ffmpeg and whisper.cpp take about ten minutes to compile and rarely change.
+      - name: Compiled tools from the cache
+        id: tools
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/built
+          key: mac-tools-${{ matrix.arch }}-${{ hashFiles('desktop/packaging/mac/fetch-deps.sh', 'native/whisper.cpp/CMakeLists.txt') }}
+
       - name: libmpv, yt-dlp, ffmpeg, whisper.cpp
-        run: desktop/packaging/mac/fetch-deps.sh "$RUNNER_TEMP/deps"
+        run: desktop/packaging/mac/fetch-deps.sh "$RUNNER_TEMP/deps" "$RUNNER_TEMP/built"
+
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/built
+          key: ${{ steps.tools.outputs.cache-primary-key }}
 
       - name: App
         run: |
@@ -183,6 +197,7 @@ jobs:
           run :desktop:createReleaseDistributable -Presona.desktop.icns="$RUNNER_TEMP/Resona.icns"
           mkdir -p out
           app=$(find desktop/build/compose/binaries -type d -name Resona.app | head -1)
+          [ -n "$app" ] || { find desktop/build/compose/binaries -maxdepth 4; exit 1; }
           desktop/packaging/mac/build-dmg.sh "$app" "$RUNNER_TEMP/deps" "$VERSION" "out/Resona-$VERSION-macos-${{ matrix.arch }}.dmg"
 
       - name: Unit tests that differ on macOS

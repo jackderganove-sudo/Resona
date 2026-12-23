@@ -124,13 +124,12 @@ compose.desktop {
         if (!isMac) jvmArgs += listOf("-Dsun.java2d.uiScale.enabled=true", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
-            packageName = "resona"
+            packageName = if (isMac) "Resona" else "resona"
             packageVersion = desktopVersion
             description = "Resona – YouTube Music, SoundCloud and Mixcloud player"
             vendor = "Resona"
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.dynalink", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported")
             macOS {
-                packageName = "Resona"
                 dockName = "Resona"
                 bundleID = "dev.jackderganove.resona.desktop"
                 // jpackage refuses versions starting with 0; packaging/mac/build-dmg.sh writes the real one.

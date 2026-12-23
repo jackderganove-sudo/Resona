@@ -2,9 +2,10 @@
 # Everything the Mac app brings along, for the CPU this runs on (arm64 or x86_64):
 #   <out>/Frameworks  libmpv + libraries (from the IINA release), libResonaNowPlaying.dylib
 #   <out>/tools       yt-dlp, deno (yt-dlp needs a JavaScript runtime for YouTube), ffmpeg, ffprobe, whisper-cli
-# Usage: fetch-deps.sh <out dir>
+# Usage: fetch-deps.sh <out dir> <folder for the compiled tools, reused if it is filled>
 set -eo pipefail # no -u: empty arrays are "unbound" in the bash 3.2 of macOS
 OUT="$1"
+BUILT="$2"
 ARCH="$(uname -m)"
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 export MACOSX_DEPLOYMENT_TARGET=12.0
@@ -17,7 +18,7 @@ FFMPEG_SHA256=b072aed6871998cce9b36e7774033105ca29e33632be5b6347f3206898e0756a
 
 WORK="$(mktemp -d)"
 rm -rf "$OUT"
-mkdir -p "$OUT/Frameworks" "$OUT/tools"
+mkdir -p "$OUT/Frameworks" "$OUT/tools" "$BUILT"
 get() { curl -fsSL --retry 5 --retry-all-errors -o "$2" "$1"; }
 
 echo "== libmpv (IINA $IINA_VERSION, GPLv3)"
@@ -54,6 +55,7 @@ DENO="deno-$([ "$ARCH" = arm64 ] && echo aarch64 || echo x86_64)-apple-darwin.zi
 get "https://github.com/denoland/deno/releases/latest/download/$DENO" "$WORK/$DENO"
 ditto -x -k "$WORK/$DENO" "$OUT/tools"
 
+if [ ! -x "$BUILT/ffmpeg" ] || [ ! -x "$BUILT/ffprobe" ]; then
 echo "== ffmpeg $FFMPEG_VERSION (LGPL, only what macOS itself provides)"
 get "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "$WORK/ffmpeg.tar.xz"
 echo "$FFMPEG_SHA256  $WORK/ffmpeg.tar.xz" | shasum -a 256 -c -
@@ -64,14 +66,18 @@ tar -C "$WORK" -xJf "$WORK/ffmpeg.tar.xz"
   ./configure --disable-autodetect --enable-securetransport --enable-zlib --enable-audiotoolbox --disable-doc \
     --disable-ffplay --disable-debug $([ "$ARCH" = x86_64 ] && echo --disable-x86asm) > configure.log || { tail -20 configure.log ffbuild/config.log; exit 1; }
   make -j"$JOBS" ffmpeg ffprobe > make.log 2>&1 || { tail -30 make.log; exit 1; }
-  cp ffmpeg ffprobe "$OUT/tools/"
+  cp ffmpeg ffprobe "$BUILT/"
 )
+fi
 
+if [ ! -x "$BUILT/whisper-cli" ]; then
 echo "== whisper.cpp (AI lyrics sync)"
 cmake -S "$REPO/native/whisper.cpp" -B "$WORK/whisper" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
   -DGGML_METAL=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF > "$WORK/whisper.log"
 cmake --build "$WORK/whisper" --target whisper-cli -j"$JOBS" >> "$WORK/whisper.log" 2>&1 || { tail -30 "$WORK/whisper.log"; exit 1; }
-cp "$WORK/whisper/bin/whisper-cli" "$OUT/tools/"
+cp "$WORK/whisper/bin/whisper-cli" "$BUILT/"
+fi
+cp "$BUILT"/{ffmpeg,ffprobe,whisper-cli} "$OUT/tools/"
 
 rm -rf "$WORK"
 du -sh "$OUT/Frameworks" "$OUT/tools"
