@@ -584,6 +584,8 @@
     <string name="resona_stick_done">Fertig, alles ist geschrieben. Tippe auf „Stick auswerfen“ und stecke ihn dann in die PS5.</string>
     <string name="resona_stick_eject">Stick auswerfen</string>
     <string name="resona_stick_eject_desc">Öffnet die Android-Seite des Sticks mit dem Knopf zum Auswerfen. Selbst auswerfen dürfen Apps ihn nicht.</string>
+    <string name="resona_stick_other">Das ist nicht der gewählte PS5-Stick</string>
+    <string name="resona_stick_other_text">Falls du ihn neu formatiert hast, wähle ihn in Resona noch einmal aus: Einstellungen > Speicher > PS5-Stick.</string>
     <string name="resona_stick_not_plugged_in">Der Stick ist nicht angeschlossen.</string>
     <string name="resona_stick_no_space">Nicht genug Platz auf dem Stick.</string>
     <string name="resona_stick_cancelled">Abgebrochen – der nächste Abgleich macht dort weiter.</string>

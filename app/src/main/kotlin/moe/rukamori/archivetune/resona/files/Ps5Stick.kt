@@ -12,16 +12,19 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.os.StatFs
-import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.system.Os
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.IntentCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.media3.exoplayer.offline.Download
 import androidx.work.CoroutineWorker
@@ -86,6 +89,8 @@ object Ps5Stick {
     const val NOTIFY_RESULT = NOTIFY_PROGRESS + 1
     const val ACTION_SYNC = "dev.jackderganove.resona.STICK_SYNC"
     private const val WORK = "resona_stick_sync"
+    private const val WORK_ATTACHED = "resona_stick_attached"
+    private const val SPACE_PROBE = ".resona-space"
     const val KEY_ALLOW_DROP = "allow_drop"
 
     /** [etaSeconds]: remaining time from the speed so far (round 12), null until known. */
@@ -238,10 +243,8 @@ object Ps5Stick {
         return volume?.takeUnless { it.isBlank() || it == "primary" }
     }
 
-    fun isPluggedIn(context: Context): Boolean {
-        val volume = volume(context) ?: return false
-        return context.getSystemService(StorageManager::class.java).storageVolumes.any { it.uuid.equals(volume, ignoreCase = true) && it.state == Environment.MEDIA_MOUNTED }
-    }
+    /** Asked through the chosen folder: Android hides sticks on an adapter from the storage list of apps. */
+    fun isPluggedIn(context: Context): Boolean = volume(context) != null && isReachable(context)
 
     /**
      * Android's page of this stick with its "Eject" button: only system apps may eject a volume
@@ -256,10 +259,29 @@ object Ps5Stick {
         return (page ?: Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    /** Free space of the stick. */
+    /** Free space of the stick, null if unknown or for a folder on the phone. */
     fun freeBytes(context: Context): Long? {
         val volume = volume(context) ?: return null
-        return runCatching { StatFs("/storage/$volume").availableBytes }.getOrNull()
+        return runCatching { StatFs("/storage/$volume").availableBytes }.getOrNull() ?: freeBytesByFile(context)
+    }
+
+    /**
+     * A stick on an adapter has no path for apps (/storage/<id> is missing), only documents. Any open
+     * file on it tells the free space: the top folder, our manifest or, before the first sync, a probe.
+     */
+    private fun freeBytesByFile(context: Context): Long? {
+        val tree = tree(context) ?: return null
+        fun free(uri: Uri): Long? =
+            runCatching {
+                context.contentResolver.openFileDescriptor(uri, "r")?.use { file ->
+                    val stat = Os.fstatvfs(file.fileDescriptor)
+                    stat.f_bavail * (if (stat.f_frsize > 0) stat.f_frsize else stat.f_bsize)
+                }
+            }.getOrNull()
+        free(DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)))?.let { return it }
+        music(context, create = false)?.findFile(MANIFEST)?.let { manifest -> free(manifest.uri)?.let { return it } }
+        val probe = runCatching { DocumentFile.fromTreeUri(context, tree)?.createFile("application/octet-stream", SPACE_PROBE) }.getOrNull() ?: return null
+        return free(probe.uri).also { runCatching { probe.delete() } }
     }
 
     private suspend fun wanted(context: Context, database: MusicDatabase): List<WantedPlaylist> {
@@ -644,6 +666,19 @@ object Ps5Stick {
         WorkManager.getInstance(context).cancelUniqueWork(WORK)
     }
 
+    /** A USB drive was plugged in: Android takes some seconds to check and mount it. */
+    fun onDriveAttached(context: Context) {
+        if (volume(context) == null) return
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(WORK_ATTACHED, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<StickAttachedWorker>().build())
+    }
+
+    fun onDriveDetached(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_ATTACHED)
+        dismissAsk(context)
+        dismissResult(context)
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -670,6 +705,29 @@ object Ps5Stick {
                 .setContentTitle(context.getString(R.string.resona_stick_ask))
                 .setContentText(stickName(context).orEmpty())
                 .addAction(0, context.getString(R.string.resona_stick_sync_now), sync)
+                .setAutoCancel(true)
+                .build()
+        runCatching { manager.notify(NOTIFY_ASK, notification) }
+    }
+
+    /** A drive is plugged in, but the chosen stick is not there: another one, or formatted since (new id). */
+    @android.annotation.SuppressLint("MissingPermission")
+    fun tellOtherStick(context: Context) {
+        ensureChannel(context)
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val open =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+                PendingIntent.getActivity(context, 3, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+        val text = context.getString(R.string.resona_stick_other_text)
+        val notification =
+            NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_download)
+                .setContentTitle(context.getString(R.string.resona_stick_other))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
         runCatching { manager.notify(NOTIFY_ASK, notification) }
@@ -770,6 +828,28 @@ class StickSyncWorker(
     }
 }
 
+/** Waits until the plugged-in drive is mounted, then asks to sync if it is the chosen stick. */
+class StickAttachedWorker(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        repeat(MOUNT_WAIT_SECONDS) {
+            if (Ps5Stick.isPluggedIn(applicationContext)) {
+                Ps5Stick.askToSync(applicationContext)
+                return Result.success()
+            }
+            delay(1_000)
+        }
+        Ps5Stick.tellOtherStick(applicationContext)
+        return Result.success()
+    }
+
+    private companion object {
+        const val MOUNT_WAIT_SECONDS = 30
+    }
+}
+
 /** Stick mounted → ask; "Sync now" from the notification → worker. */
 class StickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -780,7 +860,15 @@ class StickReceiver : BroadcastReceiver() {
                     Ps5Stick.dismissAsk(context)
                     Ps5Stick.dismissResult(context)
                 }
+            // Android announces MEDIA_MOUNTED only for volumes apps may see, not for sticks on an adapter.
+            UsbManager.ACTION_USB_DEVICE_ATTACHED -> if (isDrive(intent)) Ps5Stick.onDriveAttached(context)
+            UsbManager.ACTION_USB_DEVICE_DETACHED -> if (isDrive(intent)) Ps5Stick.onDriveDetached(context)
             Ps5Stick.ACTION_SYNC -> Ps5Stick.enqueue(context)
         }
+    }
+
+    private fun isDrive(intent: Intent): Boolean {
+        val device = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java) ?: return false
+        return (0 until device.interfaceCount).any { device.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_MASS_STORAGE }
     }
 }
