@@ -338,6 +338,28 @@ class ResolveAudioStreamUseCase
                 cache.entries.removeIf { it.value.url.canonicalStreamUrl() == rejectedUrl }
             }
             if (rejected.source != StreamSource.YOUTUBEI) return
+            // Resona: the player's loader retries a refused link itself (after 0, 1 and 2 s) and
+            // only then reports an error. Blocking the runtime here lets the first retry already
+            // use the app's own clients (signed out: 10 to 12 s until a song started, Pixel 23.12.2026).
+            if (moe.rukamori.archivetune.resona.stream.StreamFallback.runtimeWouldRepeatRefusal(
+                    fromRuntime = rejected.runtimeVersion != null,
+                    hasVerifiedToken = rejected.gvsPoTokenBinding != null,
+                    linkExpired = YTPlayerUtils.isExpiredOrNearExpiredStreamUrl(url),
+                )
+            ) {
+                YTPlayerUtils.markStreamClientFailed(
+                    rejectedEntry.key.mediaId,
+                    moe.rukamori.archivetune.resona.stream.StreamFallback.RUNTIME_KEY,
+                    403,
+                )
+                moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                    rejectedEntry.key.mediaId,
+                    "youtubei",
+                    "validate",
+                    403,
+                    "stream refused, own clients next",
+                )
+            }
             if (YTPlayerUtils.isExpiredOrNearExpiredStreamUrl(url)) return
             if (rejectedEntry.key.network != playbackNetworkConfiguration(context)) return
             val rejectedBinding = rejected.gvsPoTokenBinding ?: return

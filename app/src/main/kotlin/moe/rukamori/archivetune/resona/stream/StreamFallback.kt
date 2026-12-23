@@ -37,6 +37,17 @@ object StreamFallback {
     /** Key of the whole youtubei runtime in YTPlayerUtils' list of refused clients (per song). */
     const val RUNTIME_KEY = "YOUTUBEI_RUNTIME"
 
+    /**
+     * A refused link of the runtime without a verified token comes from its signed-out client
+     * (visionOS): asking again returns the same kind of link. With a token (signed in) the
+     * runtime gets fresh tokens and its own retry instead.
+     */
+    fun runtimeWouldRepeatRefusal(
+        fromRuntime: Boolean,
+        hasVerifiedToken: Boolean,
+        linkExpired: Boolean,
+    ): Boolean = fromRuntime && !hasVerifiedToken && !linkExpired
+
     /** Kinds where another YouTube client may well get the song (each client is judged on its own). */
     val CLIENT_REFUSAL_KINDS =
         setOf(

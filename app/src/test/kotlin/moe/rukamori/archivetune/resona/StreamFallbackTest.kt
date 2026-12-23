@@ -7,10 +7,10 @@ import moe.rukamori.archivetune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.utils.potoken.BrokenWebViewException
 import moe.rukamori.archivetune.utils.potoken.PoTokenException
 import moe.rukamori.archivetune.utils.potoken.tokenEngineNetworkFailure
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import assertEquals
+import assertFalse
+import assertNull
+import assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.net.SocketException
@@ -94,5 +94,14 @@ class StreamFallbackTest {
                 youtubeiWantsAnotherClient = false,
             ),
         )
+    }
+
+    @Test
+    fun onlyTheSignedOutRuntimeIsLeftAfterOneRefusal() {
+        fun leaves(runtime: Boolean, token: Boolean, expired: Boolean) = StreamFallback.runtimeWouldRepeatRefusal(runtime, token, expired)
+        assertTrue(leaves(runtime = true, token = false, expired = false))
+        assertFalse(leaves(runtime = true, token = true, expired = false))
+        assertFalse(leaves(runtime = false, token = false, expired = false))
+        assertFalse(leaves(runtime = true, token = false, expired = true))
     }
 }
