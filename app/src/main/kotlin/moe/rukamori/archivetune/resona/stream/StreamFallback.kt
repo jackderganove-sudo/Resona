@@ -34,6 +34,9 @@ object StreamFallback {
         return !hasLogin && youtubeiWantsAnotherClient
     }
 
+    /** Key of the whole youtubei runtime in YTPlayerUtils' list of refused clients (per song). */
+    const val RUNTIME_KEY = "YOUTUBEI_RUNTIME"
+
     /** Kinds where another YouTube client may well get the song (each client is judged on its own). */
     val CLIENT_REFUSAL_KINDS =
         setOf(

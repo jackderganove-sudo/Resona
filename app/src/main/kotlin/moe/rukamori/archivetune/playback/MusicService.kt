@@ -3895,7 +3895,14 @@ class MusicService :
         resolveAudioStream.invalidate(mediaId)
         YTPlayerUtils.invalidateCachedStreamUrls(mediaId)
         if (!failedExpiredUrl && requestProfile.clientKey.isNotEmpty()) {
-            YTPlayerUtils.markStreamClientFailed(mediaId, requestProfile.clientKey, responseException.responseCode)
+            // Signed out, the youtubei runtime's client was refused, not the app's own one of the same name.
+            val refusedRuntime =
+                resolveAudioStream.cameFromRuntime(mediaId) && !YouTube.currentPlaybackAuthState().hasLoginCookie
+            YTPlayerUtils.markStreamClientFailed(
+                mediaId,
+                if (refusedRuntime) moe.rukamori.archivetune.resona.stream.StreamFallback.RUNTIME_KEY else requestProfile.clientKey,
+                responseException.responseCode,
+            )
         }
 
         moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
