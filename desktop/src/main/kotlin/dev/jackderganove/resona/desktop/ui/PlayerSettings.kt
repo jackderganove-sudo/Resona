@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.jackderganove.resona.desktop.system.Platform
 
 /** Settings for playback, lyrics, look (glass/colours), sources and history import. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -67,25 +68,27 @@ fun PlayerSettingsSection(model: AppModel) {
             }
         }
 
-        SectionTitle(s.t("Aussehen unter Hyprland", "Look on Hyprland"), Modifier.padding(top = 16.dp))
-        ListItem(
-            headlineContent = { Text(s.t("Glas-Look (transparentes Fenster)", "Glass look (transparent window)")) },
-            supportingContent = {
-                Text(
-                    s.t(
-                        "Der Fensterhintergrund wird durchsichtig, Hyprlands Blur scheint durch. Dazu in hyprland.conf: windowrule = opacity 0.999, class:^(resona)$. Wirkt nach Neustart.",
-                        "The window background becomes see-through and Hyprland's blur shows. In hyprland.conf: windowrule = opacity 0.999, class:^(resona)$. Applies after restart.",
-                    ),
-                )
-            },
-            trailingContent = { Switch(model.glassSetting, model::changeGlass) },
-        )
-        val found = remember { SystemColors.files().firstOrNull { it.isFile }?.path }
-        ListItem(
-            headlineContent = { Text(s.t("Farben von Caelestia/Matugen", "Colours from Caelestia/Matugen")) },
-            supportingContent = { Text(found ?: s.t("Keine Farbdatei gefunden (~/.local/state/caelestia/scheme.json oder ~/.config/resona/colors.json).", "No colour file found (~/.local/state/caelestia/scheme.json or ~/.config/resona/colors.json).")) },
-            trailingContent = { Switch(model.systemColors, model::changeSystemColors, enabled = found != null) },
-        )
+        if (!Platform.isMac) {
+            SectionTitle(s.t("Aussehen unter Hyprland", "Look on Hyprland"), Modifier.padding(top = 16.dp))
+            ListItem(
+                headlineContent = { Text(s.t("Glas-Look (transparentes Fenster)", "Glass look (transparent window)")) },
+                supportingContent = {
+                    Text(
+                        s.t(
+                            "Der Fensterhintergrund wird durchsichtig, Hyprlands Blur scheint durch. Dazu in hyprland.conf: windowrule = opacity 0.999, class:^(resona)$. Wirkt nach Neustart.",
+                            "The window background becomes see-through and Hyprland's blur shows. In hyprland.conf: windowrule = opacity 0.999, class:^(resona)$. Applies after restart.",
+                        ),
+                    )
+                },
+                trailingContent = { Switch(model.glassSetting, model::changeGlass) },
+            )
+            val found = remember { SystemColors.files().firstOrNull { it.isFile }?.path }
+            ListItem(
+                headlineContent = { Text(s.t("Farben von Caelestia/Matugen", "Colours from Caelestia/Matugen")) },
+                supportingContent = { Text(found ?: s.t("Keine Farbdatei gefunden (~/.local/state/caelestia/scheme.json oder ~/.config/resona/colors.json).", "No colour file found (~/.local/state/caelestia/scheme.json or ~/.config/resona/colors.json).")) },
+                trailingContent = { Switch(model.systemColors, model::changeSystemColors, enabled = found != null) },
+            )
+        }
 
         SectionTitle(s.t("Quellen und Verlauf", "Sources and history"), Modifier.padding(top = 16.dp))
         var sources by remember { mutableStateOf(model.settings.bool("sources.enabled", true)) }

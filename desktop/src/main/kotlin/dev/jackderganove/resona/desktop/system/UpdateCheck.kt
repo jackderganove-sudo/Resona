@@ -58,9 +58,9 @@ object UpdateCheck {
         return pick(res.body(), current)
     }
 
-    /** Opens [url] in the user's browser (xdg-open; AWT Desktop is often missing on Wayland). */
+    /** Opens [url] in the user's browser (xdg-open, macOS open; AWT Desktop is often missing on Wayland). */
     fun openInBrowser(url: String) {
-        runCatching { ProcessBuilder("xdg-open", url).start() }
+        runCatching { ProcessBuilder(if (Platform.isMac) "open" else "xdg-open", url).start() }
             .onFailure { runCatching { java.awt.Desktop.getDesktop().browse(URI(url)) } }
     }
 }

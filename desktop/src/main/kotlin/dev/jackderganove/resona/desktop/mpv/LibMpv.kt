@@ -4,9 +4,11 @@ import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.Structure
+import dev.jackderganove.resona.desktop.system.Platform
+import java.io.File
 
 /**
- * Minimal JNA binding to the system libmpv (client API, mpv/client.h).
+ * Minimal JNA binding to libmpv (client API, mpv/client.h): the system one on Linux, the bundled one on macOS.
  * Only what the desktop player needs: create, options, commands, properties, events.
  */
 @Suppress("FunctionName", "ktlint:standard:function-naming")
@@ -56,7 +58,14 @@ interface LibMpv : Library {
         const val END_REASON_ERROR = 4
 
         /** Names tried in order: the dev symlink (Arch ships it), then the sonames of mpv 0.35+ and older. */
-        private val NAMES = listOf("mpv", "libmpv.so.2", "libmpv.so.1")
+        private val NAMES: List<String>
+            get() =
+                if (Platform.isMac) {
+                    listOfNotNull(Platform.frameworks, File("/opt/homebrew/lib"), File("/usr/local/lib"))
+                        .map { File(it, "libmpv.2.dylib") }.filter { it.isFile }.map { it.path } + "mpv"
+                } else {
+                    listOf("mpv", "libmpv.so.2", "libmpv.so.1")
+                }
 
         fun load(): LibMpv {
             var last: Throwable? = null
@@ -116,13 +125,16 @@ class MpvEventEndFile(p: Pointer) : Structure(p) {
     }
 }
 
-/** glibc setlocale: mpv refuses to start unless LC_NUMERIC is "C". */
+/** setlocale: mpv refuses to start unless LC_NUMERIC is "C". setenv: mpv starts yt-dlp with the native environment. */
 @Suppress("FunctionName", "ktlint:standard:function-naming")
 interface LibC : Library {
     fun setlocale(category: Int, locale: String): String?
 
+    fun setenv(name: String, value: String, overwrite: Int): Int
+
     companion object {
-        const val LC_NUMERIC = 1
+        /** The number differs between glibc and macOS. */
+        val LC_NUMERIC = if (Platform.isMac) 4 else 1
         val INSTANCE: LibC? = runCatching { Native.load("c", LibC::class.java) }.getOrNull()
     }
 }

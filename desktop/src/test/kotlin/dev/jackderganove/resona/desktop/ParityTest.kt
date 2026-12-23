@@ -65,6 +65,15 @@ class ParityTest {
     }
 
     @Test
+    fun outputDevicesOnMac() {
+        val json =
+            """[{"name":"auto","description":"Autoselect device"},
+            {"name":"coreaudio/BuiltInSpeakerDevice","description":"MacBook Speakers"},
+            {"name":"avfoundation/BuiltInSpeakerDevice","description":"MacBook Speakers"}]"""
+        assertEquals(listOf("auto", "coreaudio/BuiltInSpeakerDevice"), OutputDevices.parse(json).map { it.name })
+    }
+
+    @Test
     fun autoEqBundleMatchesHeadphones() {
         assertTrue(AutoEqBundle.profiles.size > 1000)
         assertNotNull(AutoEqBundle.match("soundcore Space One"))

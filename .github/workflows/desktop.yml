@@ -1,12 +1,14 @@
 name: Resona Desktop
 
-# Round 19: Linux desktop app (module :desktop, Compose Desktop + libmpv).
+# Round 19: Linux desktop app (module :desktop, Compose Desktop + libmpv), since 12/2026 also macOS.
 # Every push to main/wip that touches the desktop or its shared modules: unit tests (including
 # real libmpv playback of a generated file), a start check in a virtual X screen with a
 # screenshot, and packages (.deb, .rpm, .tar.gz with bundled Java, AppImage, Arch .pkg.tar.zst +
 # PKGBUILD). On main additionally a
 # GitHub release desktop-v0.<minor>.<n> (never marked "latest", so the Android updater,
 # which only looks at v1.x, is not affected).
+# The Mac app (.dmg for Apple chips and for Intel) is built after Linux and added to that release,
+# so a missing or failing Mac runner never holds back the Linux packages.
 on:
   push:
     branches: [main, wip]
@@ -20,6 +22,11 @@ on:
       - 'build.gradle.kts'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
+    inputs:
+      mac_only:
+        description: 'Only build and check the Mac app (no release)'
+        type: boolean
+        default: false
 
 concurrency:
   group: resona-desktop-${{ github.ref }}
@@ -27,10 +34,13 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !inputs.mac_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -115,7 +125,7 @@ jobs:
           if [ -n "$last" ]; then range="$last..HEAD"; else range="HEAD~15..HEAD"; fi
           git log "$range" --no-merges --pretty='- %s' -- desktop core history sync | head -40 > notes.md || true
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
-          { echo; echo "Requires mpv and yt-dlp (Arch: \`sudo pacman -S mpv yt-dlp\`). Unpack the .tar.gz and start \`resona/bin/resona\`, or install the .deb/.rpm."; } >> notes.md
+          { echo; echo "Requires mpv and yt-dlp (Arch: \`sudo pacman -S mpv yt-dlp\`). Unpack the .tar.gz and start \`resona/bin/resona\`, or install the .deb/.rpm."; echo; echo "macOS 12 or newer: the .dmg for your Mac (arm64 = Apple chip, x86_64 = Intel) follows a few minutes after the Linux packages. mpv and yt-dlp are included. First start: see [docs/desktop.md](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/desktop.md#macos)."; } >> notes.md
           gh release create "$tag" out/* --target "$GITHUB_SHA" --title "Resona Desktop $tag" --notes-file notes.md --latest=false
           # Also next to the APK: attach the desktop packages to the newest Android release
           # (the Android updater only picks its own .apk by name, extra assets do not disturb it).
@@ -127,3 +137,90 @@ jobs:
               gh release upload "$android" "$f" --clobber || true
             done
           fi
+
+  mac:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.mac_only) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Intel on macOS 26: the system of the Mac this was made for.
+          - { runner: macos-26-intel, arch: x86_64 }
+          - { runner: macos-15, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version || '0.0.1' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-cleanup: on-success
+
+      # ffmpeg and whisper.cpp take about ten minutes to compile and rarely change.
+      - name: Compiled tools from the cache
+        id: tools
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/built
+          key: mac-tools-${{ matrix.arch }}-${{ hashFiles('desktop/packaging/mac/fetch-deps.sh', 'native/whisper.cpp/CMakeLists.txt') }}
+
+      - name: libmpv, yt-dlp, ffmpeg, whisper.cpp
+        run: desktop/packaging/mac/fetch-deps.sh "$RUNNER_TEMP/deps" "$RUNNER_TEMP/built"
+
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/built
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+
+      - name: App
+        run: |
+          chmod +x gradlew
+          run() { ./gradlew --no-daemon "$@" -Presona.desktop.version=$VERSION > package.log 2>&1 || {
+            grep -E "error|Exception|e: |FAILED" package.log | head -60; tail -40 package.log; exit 1; }; }
+          run :desktop:exportIcons
+          desktop/packaging/mac/make-icns.sh desktop/build/packaging/icons/resona.png "$RUNNER_TEMP/Resona.icns"
+          run :desktop:createReleaseDistributable -Presona.desktop.icns="$RUNNER_TEMP/Resona.icns"
+          mkdir -p out
+          app=$(find desktop/build/compose/binaries -type d -name Resona.app | head -1)
+          [ -n "$app" ] || { find desktop/build/compose/binaries -maxdepth 4; exit 1; }
+          desktop/packaging/mac/build-dmg.sh "$app" "$RUNNER_TEMP/deps" "$VERSION" "out/Resona-$VERSION-macos-${{ matrix.arch }}.dmg"
+
+      - name: Unit tests that differ on macOS
+        run: |
+          ./gradlew --no-daemon :desktop:test --tests '*ParityTest' --tests '*PackagingTest' --tests '*SettingsTest' > test.log 2>&1 || {
+            grep -E "FAILED|Exception|error:|e: " test.log | head -60; tail -40 test.log; exit 1; }
+
+      - name: Start check (from the .dmg)
+        if: ${{ !cancelled() }}
+        run: desktop/scripts/start-check-mac.sh "$PWD/out/Resona-$VERSION-macos-${{ matrix.arch }}.dmg" "$RUNNER_TEMP/shot"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resona-mac-${{ matrix.arch }}
+          path: |
+            out/*.dmg
+            ${{ runner.temp }}/shot/start.png
+            ${{ runner.temp }}/shot/app.log
+          if-no-files-found: ignore
+
+      - name: Add to the release
+        if: github.ref == 'refs/heads/main' && !inputs.mac_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "desktop-v$VERSION" out/*.dmg --clobber

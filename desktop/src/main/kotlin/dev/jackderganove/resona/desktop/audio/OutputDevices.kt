@@ -25,10 +25,13 @@ object OutputDevices {
             }
         val pw = all.filter { it.name.startsWith("pipewire/") }
         val pulse = all.filter { it.name.startsWith("pulse/") }
+        // macOS lists every device once per backend (coreaudio, avfoundation).
+        val mac = all.filter { it.name.startsWith("coreaudio/") }
         val chosen =
             when {
                 pw.isNotEmpty() -> pw
                 pulse.isNotEmpty() -> pulse
+                mac.isNotEmpty() -> mac
                 else -> all.filter { !it.isAuto }
             }
         return listOf(OutputDevice("auto", "auto")) + chosen.filter { !it.isAuto && !it.name.endsWith(".monitor") }

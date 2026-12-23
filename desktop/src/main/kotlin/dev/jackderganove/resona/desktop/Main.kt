@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
@@ -60,8 +61,10 @@ import dev.jackderganove.resona.desktop.data.Settings
 import dev.jackderganove.resona.desktop.player.PlayerController
 import dev.jackderganove.resona.desktop.player.UriTracks
 import dev.jackderganove.resona.desktop.sync.SyncHub
+import dev.jackderganove.resona.desktop.system.MacMedia
 import dev.jackderganove.resona.desktop.system.Mpris
 import dev.jackderganove.resona.desktop.system.MprisTarget
+import dev.jackderganove.resona.desktop.system.Platform
 import dev.jackderganove.resona.desktop.ui.AppModel
 import dev.jackderganove.resona.desktop.ui.CurrentScreen
 import dev.jackderganove.resona.desktop.ui.MiniPlayer
@@ -79,7 +82,7 @@ import java.util.Locale
 import javax.swing.SwingUtilities
 import kotlin.system.exitProcess
 
-/** Bridges MPRIS (D-Bus threads) to the UI thread. Filled once the window exists. */
+/** Bridges MPRIS (D-Bus threads; macOS: remote commands) to the UI thread. Filled once the window exists. */
 private class MprisBridge : MprisTarget {
     @Volatile var model: AppModel? = null
 
@@ -129,19 +132,23 @@ private fun setWmClass() {
 }
 
 fun main(args: Array<String>) {
+    // Dark title bar: Resona only has a dark theme.
+    if (Platform.isMac) System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
     // HiDPI must be decided before AWT starts (see DisplayScale).
     val earlySettings = Settings()
     dev.jackderganove.resona.desktop.system.DisplayScale.apply(
         dev.jackderganove.resona.desktop.system.DisplayScale.detect(earlySettings.scale),
     )
-    setWmClass()
+    if (!Platform.isMac) setWmClass()
     // Same as the Android build (GATEKEEPER_ENABLED = false): the upstream remote check is off,
     // otherwise every InnerTube request fails with "Connection blocked by ArchiveTune Remote".
     moe.rukamori.archivetune.innertube.NetworkGatekeeperControl.allowConnections()
     val bridge = MprisBridge()
     // Single instance: if another Resona owns the MPRIS name, it was raised; hand over
     // links/files from the command line (MPRIS OpenUri) and stop here.
-    val mprisStart = Mpris.start(bridge)
+    // macOS has no session bus and starts an app only once by itself.
+    val mprisStart = if (Platform.isMac) null else Mpris.start(bridge)
+    val macMedia = if (Platform.isMac) MacMedia.start(bridge) else null
     if (mprisStart is Mpris.Companion.StartResult.AlreadyRunning) {
         args.firstOrNull()?.let { Mpris.openUriInRunning(it) }
         exitProcess(0)
@@ -159,7 +166,7 @@ fun main(args: Array<String>) {
         val strings = remember { Strings(locale) }
         val tray = remember { isTraySupported }
         val player = remember { PlayerController(db, scope, "desktop:$device", settings, dev.jackderganove.resona.desktop.audio.EqStore()) }
-        val model = remember { AppModel(db, player, strings, scope, settings, tray).also { it.mprisActive = mpris != null } }
+        val model = remember { AppModel(db, player, strings, scope, settings, tray).also { it.mprisActive = mpris != null || macMedia != null } }
         val hub =
             remember {
                 SyncHub(db) { SwingUtilities.invokeLater { model.refreshHome(); model.refreshLibrary() } }.also {
@@ -171,6 +178,7 @@ fun main(args: Array<String>) {
             hub.close()
             player.shutdown()
             mpris?.close()
+            macMedia?.close()
             // The database stays open until the process ends: background work (home refresh,
             // lyrics, downloads) may still read it while the windows close. Commits are durable.
             exitApplication()
@@ -178,7 +186,21 @@ fun main(args: Array<String>) {
         remember {
             bridge.model = model
             bridge.quitApp = quit
-            player.onSeeked = { mpris?.seeked(it) }
+            player.onSeeked = {
+                mpris?.seeked(it)
+                macMedia?.update()
+            }
+            if (Platform.isMac) {
+                val desktop = java.awt.Desktop.getDesktop()
+                // ⌘Q and shutdown: save the running play first, like the Quit menu item.
+                desktop.setQuitHandler { _, response ->
+                    quit()
+                    response.performQuit()
+                }
+                // Click on the Dock icon while the window is hidden ("keep playing when closed").
+                desktop.addAppEventListener(java.awt.desktop.AppReopenedListener { model.raise() })
+                if (model.appIcon != dev.jackderganove.resona.desktop.system.AppIcons.DEFAULT) dev.jackderganove.resona.desktop.system.AppIcons.applyDockIcon(model.appIcon)
+            }
             args.mapNotNull(UriTracks::fromArgument).takeIf { it.isNotEmpty() }?.let { player.play(it) }
         }
         // MPRIS PropertiesChanged on every relevant change (not on each position tick).
@@ -186,7 +208,10 @@ fun main(args: Array<String>) {
             player.state
                 .map { listOf(it.queue.current?.id, it.playing, it.volume, it.queue.hasNext, it.durationS > 0) }
                 .distinctUntilChanged()
-                .collect { mpris?.update() }
+                .collect {
+                    mpris?.update()
+                    macMedia?.update()
+                }
         }
 
         val appIcon = rememberAppIcon(model.appIcon)
@@ -340,13 +365,13 @@ fun App(model: AppModel) {
 /**
  * Keyboard: Space play/pause (not while typing), ←/→ seek 5 s, Ctrl+←/→ previous/next,
  * ↑/↓ volume, Ctrl+F search, Ctrl+L lyrics (player view), Ctrl+D drop, Esc back.
- * Media keys come through MPRIS (the desktop handles them globally).
+ * On macOS ⌘ works like Ctrl. Media keys come through MPRIS / macOS remote commands.
  */
 private fun handleKey(model: AppModel, e: androidx.compose.ui.input.key.KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     val p = model.player
     val typing = model.textFocused
-    if (e.isCtrlPressed) {
+    if (e.isCtrlPressed || (Platform.isMac && e.isMetaPressed)) {
         when (e.key) {
             Key.Spacebar -> p.togglePlay()
             Key.DirectionRight -> p.next()
