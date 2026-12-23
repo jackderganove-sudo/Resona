@@ -27,6 +27,20 @@ internal class LyricsPlaybackClock {
         return position
     }
 
+    /**
+     * Resona: re-sync on a play/pause or speed change, which is not a seek. A position up to
+     * [SEEK_THRESHOLD_MS] behind the current one is ignored instead of stepping back, which
+     * made a finished word light up again for a frame (Emil 23.12.: rare flicker left).
+     */
+    fun sync(positionMs: Long): Long {
+        val position = positionMs.coerceAtLeast(0L)
+        val behindMs = this.positionMs - position
+        if (previousSampleNanos != Long.MIN_VALUE && behindMs >= 0.0 && behindMs <= SEEK_THRESHOLD_MS) {
+            return this.positionMs.roundToLong()
+        }
+        return reset(position)
+    }
+
     fun update(
         sourcePositionMs: Long,
         sampleTimeNanos: Long,
@@ -46,7 +60,13 @@ internal class LyricsPlaybackClock {
             !advancing || !wasAdvancing || speed != previousSpeed ||
             (source < previousSourcePositionMs && !jitterBack)
         ) {
-            positionMs = source.toDouble()
+            // A real seek, the first sample or a pause/resume. Only a step back that is just
+            // jitter (within the seek threshold, e.g. right after resuming) is not followed.
+            val keepAhead =
+                previousTime != Long.MIN_VALUE && sampleTimeNanos > previousTime &&
+                    source < positionMs && positionMs - source <= SEEK_THRESHOLD_MS &&
+                    (source >= previousSourcePositionMs || jitterBack)
+            if (!keepAhead) positionMs = source.toDouble()
         } else {
             val elapsedMs = (sampleTimeNanos - previousTime) / NANOS_PER_MILLISECOND
             val projectedPosition = positionMs + elapsedMs * speed

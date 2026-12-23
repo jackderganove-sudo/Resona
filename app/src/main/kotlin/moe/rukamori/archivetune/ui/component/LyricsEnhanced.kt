@@ -275,15 +275,18 @@ fun LyricsEnhanced(
         val listener =
             object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
+                    val position = latestSliderPositionProvider.value() ?: player.currentPosition
                     if (
                         events.contains(Player.EVENT_POSITION_DISCONTINUITY) ||
-                        events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                        events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)
+                    ) {
+                        lyricsRenderViewModel.onPlaybackPositionChanged(position)
+                    } else if (
                         events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
                         events.contains(Player.EVENT_PLAYBACK_PARAMETERS_CHANGED)
                     ) {
-                        lyricsRenderViewModel.onPlaybackPositionChanged(
-                            latestSliderPositionProvider.value() ?: player.currentPosition,
-                        )
+                        // Resona: a brief buffering/play state change is no seek (rare flicker).
+                        lyricsRenderViewModel.onPlaybackStateChanged(position)
                     }
                 }
             }

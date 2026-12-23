@@ -79,6 +79,11 @@ class LyricsRenderViewModel
             _playbackPositionMs.value = playbackClock.reset(positionMs)
         }
 
+        /** Play/pause or speed change: not a seek, so small differences never step back. */
+        fun onPlaybackStateChanged(positionMs: Long) {
+            _playbackPositionMs.value = playbackClock.sync(positionMs)
+        }
+
         fun onPlaybackFrame(
             positionMs: Long,
             sampleTimeNanos: Long,
