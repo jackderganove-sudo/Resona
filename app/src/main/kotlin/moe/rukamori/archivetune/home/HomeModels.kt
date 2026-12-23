@@ -15,6 +15,7 @@ import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
 import moe.rukamori.archivetune.db.entities.LocalItem
 import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
+import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.pages.HomePage
 import moe.rukamori.archivetune.models.SimilarRecommendation
 import moe.rukamori.archivetune.podcast.PodcastPlaybackRequest
@@ -38,6 +39,8 @@ sealed interface HomeScreenState {
 @Immutable
 data class HomeUiState(
     val quickPicks: ImmutableList<Song>,
+    /** Loaded while scrolling, shown after [quickPicks]. */
+    val moreQuickPicks: ImmutableList<SongItem>,
     val speedDialItems: ImmutableList<LocalItem>,
     val forgottenFavorites: ImmutableList<Song>,
     val keepListening: ImmutableList<LocalItem>,
@@ -69,6 +72,8 @@ sealed interface HomeAction {
     data class LoadMore(
         val continuation: String?,
     ) : HomeAction
+
+    data object LoadMoreQuickPicks : HomeAction
 
     data class OpenRemoteItem(
         val itemId: String,

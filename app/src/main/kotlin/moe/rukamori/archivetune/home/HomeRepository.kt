@@ -8,6 +8,7 @@
 package moe.rukamori.archivetune.home
 
 import android.content.Context
+import androidx.media3.exoplayer.offline.Download
 import com.google.common.collect.ImmutableList
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -22,6 +23,7 @@ import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
 import moe.rukamori.archivetune.constants.QuickPicksDisplayModeKey
 import moe.rukamori.archivetune.constants.ShowHomeCategoryChipsKey
 import moe.rukamori.archivetune.db.MusicDatabase
+import moe.rukamori.archivetune.db.entities.HistoryPlayRow
 import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.extensions.toEnum
 import moe.rukamori.archivetune.innertube.YouTube
@@ -29,16 +31,24 @@ import moe.rukamori.archivetune.innertube.models.Album
 import moe.rukamori.archivetune.innertube.models.Artist
 import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
+import moe.rukamori.archivetune.playback.DownloadUtil
+import moe.rukamori.archivetune.resona.SmartDownloads
+import moe.rukamori.archivetune.resona.quickpicks.QuickPickTaste
 import moe.rukamori.archivetune.utils.dataStore
 import timber.log.Timber
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Locale
 import javax.inject.Inject
 
 class HomeRepository
     @Inject
     constructor(
-        @ApplicationContext context: Context,
+        @ApplicationContext private val context: Context,
         private val database: MusicDatabase,
+        private val downloadUtil: DownloadUtil,
     ) {
         val showCategoryChips: Flow<Boolean> =
             context.dataStore.data
@@ -86,6 +96,55 @@ class HomeRepository
                 .distinctBy(QuickPickSeed::id)
                 .distinctBy(QuickPickSeed::primaryArtistKey)
                 .take(limit)
+        }
+
+        /**
+         * What was liked, saved, downloaded or listened to for long lately, best first.
+         * [shownIds] are the quick picks cards; what happens to them counts double.
+         */
+        suspend fun loadQuickPickTaste(shownIds: Set<String>): QuickPickTasteProfile {
+            val now = LocalDateTime.now()
+            val since = now.minusDays(QuickPickTaste.WINDOW_DAYS)
+            val smartDownloadIds = context.dataStore.data.first()[SmartDownloads.SmartIdsKey].orEmpty()
+            val downloadTimes =
+                downloadUtil.downloads.value
+                    .filter { (id, download) -> download.state == Download.STATE_COMPLETED && id !in smartDownloadIds }
+                    .mapValues { (_, download) ->
+                        LocalDateTime.ofInstant(Instant.ofEpochMilli(download.updateTimeMs), ZoneId.systemDefault())
+                    }.filterValues { downloadedAt -> downloadedAt >= since }
+            val plays = database.playsSince(since).groupBy(HistoryPlayRow::songId)
+            val candidateIds =
+                (
+                    database.songIdsKeptSince(since, TASTE_CANDIDATES) +
+                        downloadTimes.entries.sortedByDescending { it.value }.take(TASTE_CANDIDATES).map { it.key } +
+                        plays.entries.sortedByDescending { (_, rows) -> rows.maxOf { it.timestamp } }.take(TASTE_CANDIDATES).map { it.key }
+                ).distinct()
+            val songs =
+                candidateIds
+                    .chunked(SONG_QUERY_CHUNK)
+                    .flatMap { ids -> database.getSongsByIds(ids) }
+                    .filter { song -> song.isYouTubeRecommendationSeed() && song.artists.none { it.blockedAt != null } }
+                    .associateBy(Song::id)
+            val signals =
+                songs.values.map { song ->
+                    QuickPickTaste.Signals(
+                        songId = song.id,
+                        likedAtMs = song.song.likedDate?.takeIf { song.song.liked && it >= since }?.toMs(),
+                        savedAtMs = song.song.inLibrary?.takeIf { it >= since }?.toMs(),
+                        downloadedAtMs = downloadTimes[song.id]?.toMs(),
+                        listens =
+                            plays[song.id].orEmpty().map { play ->
+                                QuickPickTaste.Listen(play.playTime, play.durationMs, play.timestamp.toMs())
+                            },
+                    )
+                }
+            return QuickPickTasteProfile(
+                seeds =
+                    QuickPickTaste
+                        .rank(signals, now.toMs(), shownIds)
+                        .mapNotNull { id -> songs[id]?.toQuickPickSeed() },
+                rejectedIds = signals.filter(QuickPickTaste::isRejected).mapTo(mutableSetOf()) { it.songId },
+            )
         }
 
         suspend fun loadRelatedSongs(seed: QuickPickSeed): Result<List<SongItem>> {
@@ -180,21 +239,8 @@ class HomeRepository
                 }.distinctBy(SongItem::id)
                 .toList()
 
-        private fun Song.toQuickPickSeed(): QuickPickSeed =
-            QuickPickSeed(
-                id = id,
-                title = title,
-                artistNames = ImmutableList.copyOf(artists.map { artist -> artist.name }),
-                artistIds = ImmutableList.copyOf(artists.map { artist -> artist.id }),
-            )
-
-        private fun SongItem.toQuickPickSeed(): QuickPickSeed =
-            QuickPickSeed(
-                id = id,
-                title = title,
-                artistNames = ImmutableList.copyOf(artists.map(Artist::name)),
-                artistIds = ImmutableList.copyOf(artists.mapNotNull(Artist::id)),
-            )
+        /** The database keeps local times as if they were UTC (Converters), so do the same. */
+        private fun LocalDateTime.toMs(): Long = toInstant(ZoneOffset.UTC).toEpochMilli()
 
         private fun Song.toSongItem(): SongItem =
             SongItem(
@@ -226,5 +272,23 @@ class HomeRepository
         private companion object {
             const val YOUTUBE_VIDEO_ID_LENGTH = 11
             const val REMOTE_HISTORY_LOOKUP_MULTIPLIER = 6
+            const val TASTE_CANDIDATES = 200
+            const val SONG_QUERY_CHUNK = 500
         }
     }
+
+internal fun Song.toQuickPickSeed(): QuickPickSeed =
+    QuickPickSeed(
+        id = id,
+        title = title,
+        artistNames = ImmutableList.copyOf(artists.map { artist -> artist.name }),
+        artistIds = ImmutableList.copyOf(artists.map { artist -> artist.id }),
+    )
+
+internal fun SongItem.toQuickPickSeed(): QuickPickSeed =
+    QuickPickSeed(
+        id = id,
+        title = title,
+        artistNames = ImmutableList.copyOf(artists.map(Artist::name)),
+        artistIds = ImmutableList.copyOf(artists.mapNotNull(Artist::id)),
+    )

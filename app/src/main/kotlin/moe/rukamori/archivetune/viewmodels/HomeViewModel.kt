@@ -53,6 +53,9 @@ import moe.rukamori.archivetune.home.HomeUiState
 import moe.rukamori.archivetune.home.hasVisibleContent
 import moe.rukamori.archivetune.home.LoadCommunityPlaylistPreviewsUseCase
 import moe.rukamori.archivetune.home.LoadPersonalizedQuickPicksUseCase
+import moe.rukamori.archivetune.home.QuickPickSeed
+import moe.rukamori.archivetune.home.toQuickPickSeed
+import moe.rukamori.archivetune.resona.quickpicks.QuickPicksPager
 import moe.rukamori.archivetune.home.ObserveHomePresentationPreferencesUseCase
 import moe.rukamori.archivetune.home.PrepareCommunityHomePageUseCase
 import moe.rukamori.archivetune.innertube.YouTube
@@ -115,6 +118,7 @@ data class AccountChannelUiModel(
 
 private data class HomeLocalContent(
     val quickPicks: List<Song>,
+    val moreQuickPicks: List<SongItem>,
     val speedDialItems: List<LocalItem>,
     val forgottenFavorites: List<Song>,
     val keepListening: List<LocalItem>,
@@ -176,6 +180,7 @@ private data class HomeStateInputs(
         return HomeScreenState.Success(
             HomeUiState(
                 quickPicks = ImmutableList.copyOf(content.local.quickPicks),
+                moreQuickPicks = ImmutableList.copyOf(content.local.moreQuickPicks),
                 speedDialItems = ImmutableList.copyOf(content.local.speedDialItems),
                 forgottenFavorites = ImmutableList.copyOf(content.local.forgottenFavorites),
                 keepListening = ImmutableList.copyOf(content.local.keepListening),
@@ -211,6 +216,7 @@ class HomeViewModel
         private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
         private val filterAiContent: FilterAiContentUseCase,
         private val loadPersonalizedQuickPicksUseCase: LoadPersonalizedQuickPicksUseCase,
+        private val quickPicksPager: QuickPicksPager,
         private val prepareCommunityHomePageUseCase: PrepareCommunityHomePageUseCase,
         private val loadCommunityPlaylistPreviewsUseCase: LoadCommunityPlaylistPreviewsUseCase,
     ) : ViewModel() {
@@ -228,6 +234,8 @@ class HomeViewModel
                 }.distinctUntilChanged()
 
         private val quickPicks = MutableStateFlow<List<Song>?>(null)
+        private val moreQuickPicks = MutableStateFlow<List<SongItem>>(emptyList())
+        private var moreQuickPicksJob: Job? = null
         private val speedDialItems = MutableStateFlow<List<LocalItem>>(emptyList())
         private val forgottenFavorites = MutableStateFlow<List<Song>?>(null)
         private val keepListening = MutableStateFlow<List<LocalItem>?>(null)
@@ -270,12 +278,14 @@ class HomeViewModel
         private val localContent =
             combine(
                 quickPicks,
+                moreQuickPicks,
                 speedDialItems,
                 forgottenFavorites,
                 keepListening,
-            ) { quickPicks, speedDialItems, forgottenFavorites, keepListening ->
+            ) { quickPicks, moreQuickPicks, speedDialItems, forgottenFavorites, keepListening ->
                 HomeLocalContent(
                     quickPicks = quickPicks.orEmpty(),
+                    moreQuickPicks = moreQuickPicks,
                     speedDialItems = speedDialItems,
                     forgottenFavorites = forgottenFavorites.orEmpty(),
                     keepListening = keepListening.orEmpty(),
@@ -541,10 +551,72 @@ class HomeViewModel
                         reportException(throwable)
                         emit(quickPicksWithFallback(emptyList()))
                     }.collect { picks ->
-                        quickPicks.value = picks
+                        replaceQuickPicks(picks)
                         updateAllLocalItems()
                     }
             }
+        }
+
+        private fun replaceQuickPicks(picks: List<Song>?) {
+            quickPicks.value = picks
+            moreQuickPicks.value = emptyList()
+        }
+
+        /** Quick picks never end: called when the last cards come into view. */
+        private fun loadMoreQuickPicks() {
+            if (moreQuickPicksJob?.isActive == true) return
+            moreQuickPicksJob =
+                viewModelScope.launch(Dispatchers.IO) {
+                    when (quickPicksMode.first()) {
+                        QuickPicks.QUICK_PICKS -> {
+                            val section = remoteQuickPicks.value ?: return@launch
+                            val shown = section.items.filterIsInstance<SongItem>().map(SongItem::toQuickPickSeed)
+                            val songs = loadNextQuickPicks(shown, stayOnShown = selectedChip.value != null)
+                            // Dropped when the cards were replaced meanwhile (refresh, other chip).
+                            if (songs.isNotEmpty() &&
+                                remoteQuickPicks.compareAndSet(section, section.copy(items = section.items + songs))
+                            ) {
+                                updateAllYtItems()
+                            }
+                        }
+
+                        QuickPicks.LAST_LISTEN -> {
+                            val picks = quickPicks.value ?: return@launch
+                            val more = moreQuickPicks.value
+                            val shown = picks.map(Song::toQuickPickSeed) + more.map(SongItem::toQuickPickSeed)
+                            val songs = loadNextQuickPicks(shown, stayOnShown = false)
+                            if (songs.isNotEmpty() && quickPicks.value === picks) {
+                                moreQuickPicks.compareAndSet(more, more + songs)
+                            }
+                        }
+
+                        QuickPicks.DONT_SHOW -> Unit
+                    }
+                }
+        }
+
+        private suspend fun loadNextQuickPicks(
+            shown: List<QuickPickSeed>,
+            stayOnShown: Boolean,
+        ): List<SongItem> {
+            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+            val hideVideo = context.dataStore.get(HideVideoKey, false)
+            val blockedArtistIds = database.getBlockedArtistIds().toSet()
+            val aiContentFilterPolicy = loadAiContentFilterPolicy()
+            return quickPicksPager
+                .nextPage(shown, stayOnShown) { songs ->
+                    filterAiContent(
+                        songs
+                            .filterExplicit(hideExplicit)
+                            .filterVideo(hideVideo)
+                            .filterBlockedArtists(blockedArtistIds),
+                        aiContentFilterPolicy,
+                    )
+                }.getOrElse { throwable ->
+                    // Usually no network; the next swipe tries again.
+                    Timber.w(throwable, "Failed to load more quick picks")
+                    emptyList()
+                }
         }
 
         private suspend fun refreshQuickPicks() {
@@ -562,7 +634,7 @@ class HomeViewModel
                         null
                     }
                 }
-            quickPicks.value = picks
+            replaceQuickPicks(picks)
             updateAllLocalItems()
         }
 
@@ -1077,6 +1149,7 @@ class HomeViewModel
                 HomeAction.Refresh -> refresh()
                 is HomeAction.SelectChip -> toggleChip(action.chip)
                 is HomeAction.LoadMore -> loadMoreYouTubeItems(action.continuation)
+                HomeAction.LoadMoreQuickPicks -> loadMoreQuickPicks()
                 is HomeAction.OpenRemoteItem -> openRemoteItem(action.itemId)
             }
         }

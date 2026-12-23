@@ -207,6 +207,13 @@ data class QuickPickSeed(
         get() = listOf(title, artistNames.firstOrNull()).filterNotNull().filter(String::isNotBlank).joinToString(" ")
 }
 
+@Immutable
+data class QuickPickTasteProfile(
+    val seeds: List<QuickPickSeed>,
+    /** Started lately, but never listened to for long and not kept. */
+    val rejectedIds: Set<String>,
+)
+
 class LoadPersonalizedQuickPicksUseCase
     @Inject
     constructor(
@@ -217,7 +224,12 @@ class LoadPersonalizedQuickPicksUseCase
             limit: Int = DEFAULT_RESULT_LIMIT,
         ): Result<List<SongItem>> =
             runCatching {
-                val seeds = repository.loadQuickPickSeeds(SEED_LIMIT)
+                val tasteSeeds = repository.loadQuickPickTaste(excludedSongIds).seeds
+                val seeds =
+                    (tasteSeeds.distinctBy(QuickPickSeed::primaryArtistKey).take(TASTE_SEED_LIMIT) + repository.loadQuickPickSeeds(SEED_LIMIT))
+                        .distinctBy(QuickPickSeed::id)
+                        .distinctBy(QuickPickSeed::primaryArtistKey)
+                        .take(SEED_LIMIT)
                 if (seeds.isEmpty()) return@runCatching emptyList()
 
                 val relatedResults =
@@ -285,6 +297,7 @@ class LoadPersonalizedQuickPicksUseCase
 
         private companion object {
             const val SEED_LIMIT = 6
+            const val TASTE_SEED_LIMIT = 3
             const val RELATED_SONG_LIMIT = 30
             const val DEFAULT_RESULT_LIMIT = 20
             const val ROTATION_POOL_MULTIPLIER = 3
