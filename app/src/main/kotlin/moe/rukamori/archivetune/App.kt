@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -103,6 +104,9 @@ class App :
 
     @Inject
     lateinit var resolveAudioStream: ResolveAudioStreamUseCase
+
+    @Inject
+    lateinit var streamWarmUp: moe.rukamori.archivetune.resona.stream.StreamWarmUp
 
     @Inject
     lateinit var startCanvasPolicy: StartCanvasPolicyUseCase
@@ -344,16 +348,23 @@ class App :
         }
 
         applicationScope.launch(Dispatchers.IO) {
+            var warmUpJob: Job? = null
             dataStore.data
                 .map { it.toPlaybackAuthState() }
                 .distinctUntilChanged()
                 .collect { authState ->
+                    warmUpJob?.cancel()
                     YouTube.authState = authState
                     resolveAudioStream.clear()
                     YTPlayerUtils.clearPlaybackAuthCaches()
                     BotGuardTokenGenerator.invalidateAll()
                     youtubeiStreamRepository.invalidateSessions()
                     YTPlayerUtils.preWarmYoutubeiPoTokens(authState)
+                    warmUpJob =
+                        applicationScope.launch(Dispatchers.IO) {
+                            runCatching { streamWarmUp.run(authState) }
+                                .onFailure { if (it is CancellationException) throw it else Timber.w(it, "Stream warm-up failed") }
+                        }
                 }
         }
 
