@@ -1400,6 +1400,19 @@ interface DatabaseDao {
     )
     suspend fun getPlaylistById(playlistId: String): Playlist?
 
+    /** Of several playlists with the same name, the one that contains [songId] wins. */
+    @Query(
+        """
+        SELECT id FROM playlist WHERE name = :name
+        ORDER BY EXISTS (SELECT 1 FROM playlist_song_map WHERE playlistId = playlist.id AND songId = :songId) DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun playlistIdByName(
+        name: String,
+        songId: String,
+    ): String?
+
     @Transaction
     @Query(
         "SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE id = :playlistId LIMIT 1",

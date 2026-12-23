@@ -18,6 +18,7 @@ data class PersistQueue(
     val queueData: QueueData? = null,
     val entryMetadata: List<PersistQueueEntry>? = null,
     val recommendationData: QueueData.YouTubeData? = null,
+    val sourceRoute: String? = null,
 ) : Serializable {
     companion object {
         private const val serialVersionUID = 1L

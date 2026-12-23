@@ -12,6 +12,7 @@ package moe.rukamori.archivetune.ui.player
 import moe.rukamori.archivetune.resona.liquid.resonaMixGlow
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
+import moe.rukamori.archivetune.resona.playingfrom.playingFromClickable
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import moe.rukamori.archivetune.resona.viceGlow
 import android.content.Context
@@ -2214,6 +2215,7 @@ fun V8PlayerControlsContent(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .playingFromClickable()
                             .basicMarquee(),
                 )
 
@@ -2739,7 +2741,7 @@ private fun V8Header(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().playingFromClickable(),
     ) {
         Text(
             text = title,
@@ -3790,6 +3792,7 @@ private fun V9Header(
             modifier =
                 Modifier
                     .weight(1f)
+                    .playingFromClickable()
                     .basicMarquee(),
         )
 
