@@ -191,7 +191,7 @@ fun SleepTimerBottomSheet(
 
             SleepTimerDial(
                 minutes = minutes,
-                haloColor = colors.surfaceContainerLow,
+                haloColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 onMinutesChange = ::selectMinutes,
                 modifier =
                     Modifier
@@ -278,7 +278,7 @@ fun SleepTimerBottomSheet(
                     shapes = ButtonDefaults.shapes(),
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = colors.surfaceContainerHigh,
+                            containerColor = moe.rukamori.archivetune.resona.liquid.resonaMenuButtonColor(colors.surfaceContainerHigh),
                             contentColor = colors.primary,
                         ),
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),

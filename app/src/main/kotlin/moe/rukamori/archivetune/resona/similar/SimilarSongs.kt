@@ -11,7 +11,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -24,6 +27,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +65,7 @@ import moe.rukamori.archivetune.resona.TopAppBar
 import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
 import moe.rukamori.archivetune.resona.liquid.ResonaGlassPage
 import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.resonaPageGlass
 import moe.rukamori.archivetune.resona.liquid.resonaSheetGlass
 import moe.rukamori.archivetune.resona.sources.ResonaSources
 import moe.rukamori.archivetune.resona.sources.SourceItemRow
@@ -199,9 +207,14 @@ fun SimilarSongsScreen(
     }
 
     // Resona: the queue's look; the page brings its own blurred cover as background.
+    val pageGlass = resonaPageGlass()
     ResonaGlassPage(artworkUrl = mediaMetadata?.thumbnailUrl, contentModifier = Modifier.hazeSource(hazeState), overlay = {
         TopAppBar(
             hazeState = hazeState,
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = if (pageGlass) Color.Transparent else MaterialTheme.colorScheme.surface,
+                ),
             title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             navigationIcon = {
                 IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
@@ -221,6 +234,9 @@ fun SimilarSongsScreen(
         )
     }) {
         val glass = LocalResonaSheetGlass.current
+        val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+        // On glass the bar is clear like the queue's header, so the list ends below it.
+        val top = if (glass) insets.calculateTopPadding() else 0.dp
         when {
             result == null ->
                 ShimmerHost(modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current)) {
@@ -252,7 +268,14 @@ fun SimilarSongsScreen(
 
             else ->
                 LazyColumn(
-                    contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+                    modifier = Modifier.padding(top = top).clipToBounds(),
+                    contentPadding =
+                        PaddingValues(
+                            top = insets.calculateTopPadding() - top,
+                            bottom = insets.calculateBottomPadding(),
+                            start = insets.calculateStartPadding(LocalLayoutDirection.current),
+                            end = insets.calculateEndPadding(LocalLayoutDirection.current),
+                        ),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                     itemsIndexed(items = sourceItems, key = { _, it -> "similar_src_${it.source}_${it.key}" }) { index, item ->

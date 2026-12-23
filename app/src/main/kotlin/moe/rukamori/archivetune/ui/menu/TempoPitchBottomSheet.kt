@@ -408,7 +408,7 @@ fun TempoPitchBottomSheet(onDismiss: () -> Unit) {
                     shapes = ButtonDefaults.shapes(),
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = colors.surfaceContainerHigh,
+                            containerColor = moe.rukamori.archivetune.resona.liquid.resonaMenuButtonColor(colors.surfaceContainerHigh),
                             contentColor = colors.primary,
                         ),
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),

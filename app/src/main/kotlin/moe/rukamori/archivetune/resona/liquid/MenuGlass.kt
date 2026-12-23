@@ -52,12 +52,17 @@ private const val FIELD_OPACITY = 0.55f
 internal fun ColorScheme.withGlassContainers(glass: Boolean): ColorScheme {
     val row = if (glass) ResonaSheetGlass.ROW_OPACITY else 1f
     val field = if (glass) FIELD_OPACITY else 1f
+    val highlight = if (glass) ResonaSheetGlass.CURRENT_OPACITY else 1f
     return copy(
         surfaceContainerLowest = surfaceContainerLowest.copy(alpha = row),
         surfaceContainerLow = surfaceContainerLow.copy(alpha = row),
         surfaceContainer = surfaceContainer.copy(alpha = row),
         surfaceContainerHigh = surfaceContainerHigh.copy(alpha = row),
         surfaceContainerHighest = surfaceContainerHighest.copy(alpha = field),
+        // Tonal buttons and highlighted cards, like the queue's playing song.
+        primaryContainer = primaryContainer.copy(alpha = highlight),
+        secondaryContainer = secondaryContainer.copy(alpha = highlight),
+        tertiaryContainer = tertiaryContainer.copy(alpha = highlight),
     )
 }
 
@@ -139,6 +144,11 @@ fun ResonaGlassBottomSheet(
     }
 }
 
+/** Fill of a neutral button or tile: the white wash of the queue's buttons on glass, else [solid]. */
+@Composable
+fun resonaMenuButtonColor(solid: Color): Color =
+    if (LocalResonaSheetGlass.current) Color.White.copy(alpha = ResonaSheetGlass.BUTTON_OPACITY) else solid
+
 /** Card in a menu: a glass surface inside a glass menu, else the usual solid card. */
 @Composable
 fun ResonaMenuCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -153,6 +163,10 @@ fun ResonaMenuCard(modifier: Modifier = Modifier, content: @Composable () -> Uni
         content = content,
     )
 }
+
+/** Whether a [ResonaGlassPage] is glass here, for parts outside its content (the top bar). */
+@Composable
+fun resonaPageGlass(): Boolean = ResonaGlass.blurAvailable && MaterialTheme.colorScheme.surface != Color.Black
 
 /**
  * Full page in the queue's look: the page is no window of its own, so instead of the app
@@ -169,7 +183,7 @@ fun ResonaGlassPage(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val surface = MaterialTheme.colorScheme.surface
-    val glass = ResonaGlass.blurAvailable && surface != Color.Black
+    val glass = resonaPageGlass()
     Box(modifier.fillMaxSize()) {
         Box(contentModifier.fillMaxSize().background(surface).clipToBounds()) {
             if (glass) {

@@ -233,7 +233,8 @@ fun EqualizerDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Edge to edge, so the glass also lies behind the system bars.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         // Resona: glass over the blurred player, like the other menus.
         ResonaGlassDialogSurface(modifier = Modifier.fillMaxSize()) {
