@@ -53,10 +53,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -302,7 +302,11 @@ fun QueueScreen(
                             reorderable,
                             key = entry.id,
                         ) { dragging ->
-                            val swipe = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.8f })
+                            // Not saveable: a song brought back by "undo" keeps its id, and the restored
+                            // "dismissed" state would remove it again at once.
+                            val swipe = remember(entry.id) {
+                                SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold = { it * 0.8f })
+                            }
                             LaunchedEffect(swipe.currentValue) {
                                 if (swipe.currentValue != SwipeToDismissBoxValue.Settled) onAction(QueueAction.Remove(entry.id))
                             }
