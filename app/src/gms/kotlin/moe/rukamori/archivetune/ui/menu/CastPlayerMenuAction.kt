@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -184,11 +185,14 @@ private fun CastRoutePickerBottomSheet(
             ) {
                 CastRoutePickerHeader(onDismissRequest = onDismissRequest)
 
-                CastRoutePickerStatus(
-                    castState = castState,
-                    screenState = screenState,
-                    onDisconnect = onDisconnect,
-                )
+                // While searching, empty or failed, the card below already says the same.
+                if (castState.isConnected || screenState is CastRoutePickerScreenState.Success) {
+                    CastRoutePickerStatus(
+                        castState = castState,
+                        screenState = screenState,
+                        onDisconnect = onDisconnect,
+                    )
+                }
 
                 CastRoutePickerContent(
                     screenState = screenState,
@@ -259,7 +263,7 @@ private fun CastRoutePickerStatus(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -412,6 +416,7 @@ private fun CastRoutePickerLoading() {
             Text(
                 text = stringResource(R.string.cast_no_devices_desc),
                 modifier = Modifier.padding(top = 6.dp),
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -444,12 +449,14 @@ private fun CastRoutePickerEmpty() {
             Text(
                 text = stringResource(R.string.cast_no_devices),
                 modifier = Modifier.padding(top = 16.dp),
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = stringResource(R.string.cast_no_devices_desc),
                 modifier = Modifier.padding(top = 6.dp),
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,

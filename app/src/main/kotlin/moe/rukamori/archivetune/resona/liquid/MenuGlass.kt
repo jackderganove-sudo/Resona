@@ -5,6 +5,7 @@
 
 package moe.rukamori.archivetune.resona.liquid
 
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -25,7 +26,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -34,8 +37,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.resona.ResonaGlass
 import moe.rukamori.archivetune.resona.ResonaWindowBlurBehind
@@ -47,6 +52,10 @@ import moe.rukamori.archivetune.ui.component.BackAwareModalBottomSheet
 
 /** Text fields and small tiles sit on a row or card, so they need a little more body. */
 private const val FIELD_OPACITY = 0.55f
+
+/** Material's scrim behind a modal sheet. */
+private const val SHEET_DIM = 0.32f
+private const val WINDOW_FADE_MS = 150L
 
 /** The scheme's container colours with the queue's see-through values, or solid again. */
 internal fun ColorScheme.withGlassContainers(glass: Boolean): ColorScheme {
@@ -66,6 +75,35 @@ internal fun ColorScheme.withGlassContainers(glass: Boolean): ColorScheme {
     )
 }
 
+/** View of the glass window this content is in, null in the app's own window. */
+private val LocalResonaGlassWindow = staticCompositionLocalOf<View?> { null }
+
+/**
+ * For a window opened from another glass menu: fades that menu out while this one is open.
+ * Two layers of tint and scrim on top of each other hide the cover (Pixel test 24.12.2026).
+ * Call outside the new window's own [ResonaGlassContent].
+ */
+@Composable
+private fun HideGlassWindowBelow(glass: Boolean) {
+    val below = LocalResonaGlassWindow.current
+    if (!glass || below == null) return
+    DisposableEffect(below) {
+        below.animate().alpha(0f).setDuration(WINDOW_FADE_MS)
+        onDispose { below.animate().alpha(1f).setDuration(WINDOW_FADE_MS) }
+    }
+}
+
+/** A dialog's window dims what is behind it more than a sheet's scrim does: use the sheet's value. */
+@Composable
+private fun SheetDimBehind(glass: Boolean) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    if (!glass || window == null) return
+    DisposableEffect(window) {
+        window.setDimAmount(SHEET_DIM)
+        onDispose { }
+    }
+}
+
 /**
  * Content of a blurred menu, sheet or dialog in the queue's look: every card, row and field
  * that uses the theme's container colours becomes see-through. With [glass] off (no window
@@ -76,13 +114,19 @@ internal fun ColorScheme.withGlassContainers(glass: Boolean): ColorScheme {
 fun ResonaGlassContent(glass: Boolean, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme, glass) { scheme.withGlassContainers(glass) }
+    // Only dialog and sheet windows: a page lies in the app's window, which must stay visible.
+    val window = LocalView.current.takeIf { it.parent is DialogWindowProvider }
     MaterialTheme(
         colorScheme = colors,
         motionScheme = MaterialTheme.motionScheme,
         shapes = MaterialTheme.shapes,
         typography = MaterialTheme.typography,
     ) {
-        CompositionLocalProvider(LocalResonaSheetGlass provides glass, content = content)
+        CompositionLocalProvider(
+            LocalResonaSheetGlass provides glass,
+            LocalResonaGlassWindow provides window,
+            content = content,
+        )
     }
 }
 
@@ -99,6 +143,8 @@ fun ResonaGlassDialogSurface(
 ) {
     val glass = rememberCrossWindowBlur()
     ResonaWindowBlurBehind(glass)
+    SheetDimBehind(glass)
+    HideGlassWindowBelow(glass)
     Surface(
         modifier = modifier,
         shape = shape,
@@ -132,6 +178,7 @@ fun ResonaGlassBottomSheet(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         ResonaWindowBlurBehind(glass)
+        HideGlassWindowBelow(glass)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -194,7 +241,7 @@ fun ResonaGlassPage(
                     modifier = Modifier.matchParentSize().blur(PAGE_BLUR),
                 )
                 // The scrim that also lies behind a sheet, then the sheet's own glass.
-                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.32f)).background(resonaReadableSheetColor()))
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = SHEET_DIM)).background(resonaReadableSheetColor()))
             }
             ResonaGlassContent(glass) { content() }
         }
