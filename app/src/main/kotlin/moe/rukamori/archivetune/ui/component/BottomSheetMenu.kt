@@ -77,7 +77,7 @@ fun BottomSheetMenu(
     val focusManager = LocalFocusManager.current
     // Resona: menus are glass (round 11 D2) — the app behind is blurred on Android 12+.
     val windowBlur = moe.rukamori.archivetune.resona.rememberCrossWindowBlur()
-    val sheetColor = background.takeOrElse { moe.rukamori.archivetune.resona.resonaSheetColor(windowBlur) }
+    val sheetColor = background.takeOrElse { moe.rukamori.archivetune.resona.liquid.resonaMenuColor(windowBlur) }
     val isTvDevice = LocalIsTvDevice.current
 
     state.dialogContent?.invoke()
@@ -114,7 +114,8 @@ fun BottomSheetMenu(
                         .padding(horizontal = 20.dp),
             ) {
                 moe.rukamori.archivetune.resona.ResonaWindowBlurBehind(windowBlur)
-                state.content(this)
+                // Resona: cards, rows and buttons are see-through like in the queue.
+                moe.rukamori.archivetune.resona.liquid.ResonaGlassContent(windowBlur) { state.content(this) }
             }
         }
     }

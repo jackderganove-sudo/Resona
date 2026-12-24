@@ -230,14 +230,13 @@ fun PlaybackErrorDialog(
         ) {
             val expandedLayout =
                 maxWidth >= PlaybackErrorExpandedMinWidth && maxHeight >= PlaybackErrorExpandedMinHeight
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 modifier =
                     Modifier
                         .widthIn(max = if (expandedLayout) PlaybackErrorExpandedMaxWidth else PlaybackErrorCompactMaxWidth)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight),
                 shape = MaterialTheme.shapes.extraLargeIncreased,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 val header: @Composable () -> Unit = {
                     PlaybackErrorReveal(order = 0, animate = animate) {

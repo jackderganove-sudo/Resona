@@ -477,7 +477,7 @@ fun AddToPlaylistDialog(
                     supporting = stringResource(R.string.add_to_playlist_create_supporting),
                     icon = R.drawable.add,
                     badgePolygon = MaterialShapes.Cookie4Sided,
-                    containerColor = colors.tertiaryContainer,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = colors.onTertiaryContainer,
                     badgeColor = colors.tertiary,
                     badgeContentColor = colors.onTertiary,
@@ -539,8 +539,8 @@ fun AddToPlaylistDialog(
                         shapes = ListItemDefaults.segmentedShapes(index = index, count = playlists.size),
                         colors =
                             ListItemDefaults.segmentedColors(
-                                containerColor = colors.surfaceContainerLow,
-                                selectedContainerColor = colors.secondaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             ),
                         modifier =
                             if (animationsDisabled) {
@@ -829,9 +829,8 @@ private fun AddToPlaylistDuplicatesDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 480.dp),
     ) {
-        Surface(
+        moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = colors.surfaceContainerHigh,
         ) {
             Column(
                 modifier =
@@ -846,7 +845,7 @@ private fun AddToPlaylistDuplicatesDialog(
                         Modifier
                             .size(72.dp)
                             .clip(badgeShape)
-                            .background(colors.tertiaryContainer),
+                            .background(MaterialTheme.colorScheme.tertiaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -884,7 +883,7 @@ private fun AddToPlaylistDuplicatesDialog(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.large,
-                        color = colors.surfaceContainerLow,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Column {
                             playlists.forEachIndexed { index, playlist ->

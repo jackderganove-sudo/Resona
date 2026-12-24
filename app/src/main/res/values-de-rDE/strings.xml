@@ -827,7 +827,7 @@
     <string name="lyrics_search_still_searching">Suche noch</string>
     <string name="unsupported_language">Sprache nicht unterstützt: %1$s</string>
     <string name="top_artist_badge">TOP-KÜNSTLER</string>
-    <string name="cast_sheet_subtitle">Wähle wo Resona spielen soll</string>
+    <string name="cast_sheet_subtitle">Wähle, wo Resona spielen soll</string>
     <string name="cast_disconnect">Trennen</string>
     <string name="app_icon_description">App-Symbol auswählen</string>
     <string name="app_icon_subtitle">Personalisiere deinen Startbildschirm</string>

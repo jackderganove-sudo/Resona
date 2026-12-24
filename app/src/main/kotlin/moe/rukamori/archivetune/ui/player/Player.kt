@@ -2135,7 +2135,7 @@ fun BottomSheetPlayer(
                     },
                 )
             } else {
-                androidx.compose.material3.AlertDialog(
+                moe.rukamori.archivetune.resona.AlertDialog(
                     onDismissRequest = dismissPlaybackError,
                     title = { Text(activePlaybackFailure.trackTitle ?: "Mixcloud") },
                     text = { Text(mcFailure.message) },

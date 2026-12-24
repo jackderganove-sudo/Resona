@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,9 +58,7 @@ fun VolumeBoostCard(
     val shown = if (dragging >= 0) dragging else VolumeBoost.clamp(stored)
     val title = stringResource(R.string.resona_volume_boost)
 
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    moe.rukamori.archivetune.resona.liquid.ResonaMenuCard(
         modifier = modifier.fillMaxWidth().testTag("volumeBoostCard"),
     ) {
         Column(

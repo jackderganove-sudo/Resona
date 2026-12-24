@@ -96,7 +96,9 @@ object ResonaGlass {
 }
 
 @Composable
-fun resonaGlassTint(): Color = ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest, ResonaGlass.coverColor)
+fun resonaGlassTint(): Color =
+    // Opaque on purpose: inside a glass menu the theme's container colours are see-through.
+    ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 1f), ResonaGlass.coverColor)
 
 /**
  * Fill for small glass controls inside content (chips, filter buttons, menus):
@@ -349,9 +351,9 @@ fun AlertDialog(
         dismissButton = dismissButton,
         icon = icon,
         title = title,
-        text = text,
+        text = text?.let { { moe.rukamori.archivetune.resona.liquid.ResonaGlassContent(windowBlur, it) } },
         shape = shape,
-        containerColor = containerColor.takeOrElse { resonaSheetColor(windowBlur) },
+        containerColor = containerColor.takeOrElse { moe.rukamori.archivetune.resona.liquid.resonaMenuColor(windowBlur) },
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,

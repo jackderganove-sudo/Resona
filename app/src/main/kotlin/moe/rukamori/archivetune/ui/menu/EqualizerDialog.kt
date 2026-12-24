@@ -56,6 +56,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import moe.rukamori.archivetune.resona.AlertDialog
+import moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface
 import androidx.compose.material3.Button
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -90,6 +91,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
@@ -231,14 +233,18 @@ fun EqualizerDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Edge to edge, so the glass also lies behind the system bars.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        EqualizerScreen(
-            state = state,
-            snackbarHostState = snackbarHostState,
-            onDismiss = onDismiss,
-            actions = actions,
-        )
+        // Resona: glass over the blurred player, like the other menus.
+        ResonaGlassDialogSurface(modifier = Modifier.fillMaxSize()) {
+            EqualizerScreen(
+                state = state,
+                snackbarHostState = snackbarHostState,
+                onDismiss = onDismiss,
+                actions = actions,
+            )
+        }
     }
 }
 
@@ -272,17 +278,22 @@ private fun EqualizerScreen(
                 },
                 colors =
                     TopAppBarDefaults.largeTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
                     ),
                 scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets.navigationBars,
-    ) { contentPadding ->
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) { scaffoldPadding ->
+        // Resona: the bar is clear, so the content ends below it instead of scrolling behind it.
+        val contentPadding = PaddingValues(bottom = scaffoldPadding.calculateBottomPadding())
         AnimatedContent(
             targetState = state,
+            modifier = Modifier.padding(top = scaffoldPadding.calculateTopPadding()).clipToBounds(),
             contentKey = { it::class },
             transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
             label = "equalizerState",

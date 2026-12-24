@@ -128,10 +128,13 @@ fun SongSourceReplacementDialog(
         onDismissRequest = {
             if (!isSaving) onDismiss()
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Edge to edge, so the glass also lies behind the system bars.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(modifier = Modifier.fillMaxSize()) {
             Scaffold(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.change_song_source)) },
@@ -149,7 +152,7 @@ fun SongSourceReplacementDialog(
                     )
                 },
                 bottomBar = {
-                    Surface(tonalElevation = 3.dp) {
+                    Surface(color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
                         Row(
                             modifier =
                                 Modifier

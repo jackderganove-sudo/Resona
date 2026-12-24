@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.ShapeDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,6 +83,7 @@ class BottomSheetPageState(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetPage(
     modifier: Modifier = Modifier,
@@ -94,6 +96,22 @@ fun BottomSheetPage(
     val pageFocusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     var dragOffset by remember { mutableFloatStateOf(0f) }
+
+    // Resona: a glass sheet like the menu it is opened from. Only an own window can blur the
+    // app behind it; without blur and on TV (focus handling below) the old page stays.
+    val glass = moe.rukamori.archivetune.resona.rememberCrossWindowBlur() && !isTvDevice
+    if (glass) {
+        if (state.isVisible) {
+            LaunchedEffect(Unit) { focusManager.clearFocus() }
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassBottomSheet(
+                onDismissRequest = state::dismiss,
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { state.content(this) }
+            }
+        }
+        return
+    }
 
     AnimatedVisibility(
         visible = state.isVisible,

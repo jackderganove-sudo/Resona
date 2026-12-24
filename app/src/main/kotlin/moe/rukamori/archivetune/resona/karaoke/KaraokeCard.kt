@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,9 +58,7 @@ fun KaraokeCard(modifier: Modifier = Modifier) {
     var enabled by rememberPreference(KaraokeEnabledKey, false)
     val status by ResonaKaraoke.status.collectAsStateWithLifecycle()
     val title = stringResource(R.string.resona_karaoke)
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    moe.rukamori.archivetune.resona.liquid.ResonaMenuCard(
         modifier = modifier.fillMaxWidth().testTag("karaokeCard"),
     ) {
         Column(
