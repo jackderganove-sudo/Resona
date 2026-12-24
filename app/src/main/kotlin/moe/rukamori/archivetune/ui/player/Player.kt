@@ -1171,7 +1171,7 @@ fun BottomSheetPlayer(
                     sheetColor.copy(alpha = 1f - fadeProgress)
                 },
             onDismiss = {
-                playerConnection.service.stopAndClearPlayback(clearPersistentState = true)
+                playerConnection.service.dismissPlayback()
             },
             backHandlerEnabled = false,
             overlayContent = {

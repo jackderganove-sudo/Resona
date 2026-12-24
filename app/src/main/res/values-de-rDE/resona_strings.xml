@@ -920,4 +920,24 @@
         <item quantity="one">%1$d ging nicht</item>
         <item quantity="other">%1$d gingen nicht</item>
     </plurals>
+
+    <!-- Nichts geht verloren: frühere Warteschlangen und gelöschte Songs -->
+    <string name="resona_restore_queue">Alte Warteschlange zurückholen</string>
+    <string name="resona_restore_queue_desc">Merkt sich die letzten 5 Warteschlangen. Nach einem Fehltipp führt ein Knopf in der Warteschlange zurück</string>
+    <string name="resona_skip_gone">Gelöschte Songs überspringen</string>
+    <string name="resona_skip_gone_desc">Songs, die es nicht mehr gibt, werden übersprungen, und die Warteschlange schlägt Ersatz vor</string>
+    <string name="resona_queue_back_to">Zurück zu „%1$s“</string>
+    <string name="resona_queue_earlier">Frühere Warteschlangen</string>
+    <string name="resona_queue_ended">„%1$s“ beendet</string>
+    <string name="resona_queue_bring_back">Zurückholen</string>
+    <string name="resona_gone_skipped">„%1$s“ gibt es nicht mehr, übersprungen</string>
+    <string name="resona_gone_title">„%1$s“ gibt es nicht mehr</string>
+    <string name="resona_gone_choose">Such dir einen Ersatz aus. Er kommt als Nächstes dran, und Resona merkt ihn sich.</string>
+    <string name="resona_gone_nothing_found">Kein passender Ersatz gefunden.</string>
+    <string name="resona_gone_search_failed">Die Suche nach Ersatz hat nicht geklappt.</string>
+    <string name="resona_gone_no_replacement">Kein Ersatz</string>
+    <plurals name="resona_gone_chip">
+        <item quantity="one">%1$d Song weg: Ersatz suchen</item>
+        <item quantity="other">%1$d Songs weg: Ersatz suchen</item>
+    </plurals>
 </resources>

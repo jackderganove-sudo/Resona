@@ -93,6 +93,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
 import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
 import moe.rukamori.archivetune.resona.liquid.resonaSheetGlass
+import moe.rukamori.archivetune.resona.queue.QueueRescueChips
 import moe.rukamori.archivetune.utils.joinByBullet
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableItem
@@ -144,6 +145,7 @@ fun QueueScreen(
                 QueueScreenState.Empty -> {
                     Icon(painterResource(R.drawable.queue_music), null, Modifier.size(48.dp))
                     Text(stringResource(R.string.queue_empty), style = MaterialTheme.typography.titleLarge)
+                    QueueRescueChips(enabled = true)
                 }
                 is QueueScreenState.Error -> {
                     Text(stringResource(screenState.message))
@@ -274,6 +276,7 @@ fun QueueScreen(
             Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                 QueueHeader(model, onAction, headerModifier, showPlaybackControls = !scrollingHeader)
                 if (!scrollingHeader) {
+                    QueueRescueChips(enabled = !model.guest)
                     QueueRecommendationChips(model, onAction)
                     if (screenState is QueueScreenState.Error) QueueError(screenState.message, onAction)
                 }
@@ -292,6 +295,7 @@ fun QueueScreen(
                         item(key = "queue_header", contentType = "queue_header") {
                             Column {
                                 QueuePlaybackControls(model, onAction)
+                                QueueRescueChips(enabled = !model.guest)
                                 QueueRecommendationChips(model, onAction)
                                 if (screenState is QueueScreenState.Error) QueueError(screenState.message, onAction)
                             }

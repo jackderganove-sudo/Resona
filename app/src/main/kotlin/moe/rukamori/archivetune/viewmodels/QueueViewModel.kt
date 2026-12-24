@@ -167,6 +167,7 @@ class QueueViewModel @Inject constructor(
             QueueAction.Clear -> {
                 overflow = false
                 if (!model.guest) {
+                    edit.rememberClearedQueue()
                     edit.clearContinuation()
                     remove(model.entries.values.filterNot { it.current }.mapTo(mutableSetOf()) { it.id })
                     preference(QueueAction.ToggleAutoplay, replace = true) { edit.autoplay(false) }

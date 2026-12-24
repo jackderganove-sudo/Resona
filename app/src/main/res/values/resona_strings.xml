@@ -464,4 +464,24 @@
         <item quantity="one">%1$d could not be added</item>
         <item quantity="other">%1$d could not be added</item>
     </plurals>
+
+    <!-- Nothing gets lost: previous queues and deleted songs -->
+    <string name="resona_restore_queue">Bring back the old queue</string>
+    <string name="resona_restore_queue_desc">Keeps the last 5 queues. After a wrong tap, the queue has a button to go back</string>
+    <string name="resona_skip_gone">Skip deleted songs</string>
+    <string name="resona_skip_gone_desc">Songs that no longer exist are skipped, and the queue offers a replacement</string>
+    <string name="resona_queue_back_to">Back to “%1$s”</string>
+    <string name="resona_queue_earlier">Earlier queues</string>
+    <string name="resona_queue_ended">“%1$s” ended</string>
+    <string name="resona_queue_bring_back">Bring back</string>
+    <string name="resona_gone_skipped">“%1$s” no longer exists, skipped</string>
+    <string name="resona_gone_title">“%1$s” no longer exists</string>
+    <string name="resona_gone_choose">Pick a replacement. It plays next, and Resona remembers it.</string>
+    <string name="resona_gone_nothing_found">No matching replacement found.</string>
+    <string name="resona_gone_search_failed">The search for a replacement failed.</string>
+    <string name="resona_gone_no_replacement">No replacement</string>
+    <plurals name="resona_gone_chip">
+        <item quantity="one">%1$d song gone: find replacement</item>
+        <item quantity="other">%1$d songs gone: find replacements</item>
+    </plurals>
 </resources>
