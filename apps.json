@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.8.51",
+          "buildVersion": "11",
+          "date": "2026-12-24T21:47:44Z",
+          "localizedDescription": "- iPad-Build: Paket-Downloads bei Netzfehlern wiederholen\n- iPad: Vorschaubild des Standard-Icons aus Apples Rendering\n- Lyrics: Zeilen der zweiten Stimme laufen nicht mehr rechts aus dem Bild\n- iPad: Standard-Icon als Liquid-Glass-Icon (Icon Composer)\n- Workflows und Adressen auf das gemeinsame Repo Resona umgestellt",
+          "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/ipad-v0.8.51/Resona.ipa",
+          "size": 61666452,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.8.50",
           "buildVersion": "134",
           "date": "2026-12-22T19:49:31Z",
@@ -143,22 +152,13 @@
           "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.37/Resona.ipa",
           "size": 59570960,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.36",
-          "buildVersion": "104",
-          "date": "2026-12-13T18:26:18Z",
-          "localizedDescription": "- App-Icons: doppeltes stroke-width in Neon/Vice behoben (Batik bricht sonst ab)\n- App-Icons: Vice-Thema (GTA-6-Look) statt GT\n- App-Icons: GT-Thema (Chrom-Logo auf Nachtblau, rote Linie)\n- App-Icons (iPad): ArchiveTune-Community-Icons als vierte Gruppe\n- Wählbare App-Icons: 26 Resona-Icons (Logo-Farben, Noten, Themen) unter Aussehen › App-Icon",
-          "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.36/Resona.ipa",
-          "size": 59566132,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "0.8.50",
-      "versionDate": "2026-12-22T19:49:31Z",
-      "versionDescription": "- PS5 stick: keep the chosen stick while it is unplugged\n- PS5 stick: write through to the stick and say when it can be unplugged\n- PS5 stick: compress the least played songs when space runs out\n- PS5 stick: imported FLAC files in best quality, with a switch\n- Fix module name in the quality tests\n- Play imported lossless files everywhere, online lyrics first, glowing quality label\n- Playlist: ganze Playlist zu einer anderen hinzufügen, vorhandene Songs werden übersprungen\n- Lossless-Status: fehlenden GRDB-Import ergänzen (iPad-Build)\n- Lossless-Status: sehen, welche Songs als Lossless importiert sind und welche fehlen",
-      "downloadURL": "https://github.com/jackderganove-sudo/Resona-iPad/releases/download/v0.8.50/Resona.ipa",
-      "size": 60069744,
+      "version": "0.8.51",
+      "versionDate": "2026-12-24T21:47:44Z",
+      "versionDescription": "- iPad-Build: Paket-Downloads bei Netzfehlern wiederholen\n- iPad: Vorschaubild des Standard-Icons aus Apples Rendering\n- Lyrics: Zeilen der zweiten Stimme laufen nicht mehr rechts aus dem Bild\n- iPad: Standard-Icon als Liquid-Glass-Icon (Icon Composer)\n- Workflows und Adressen auf das gemeinsame Repo Resona umgestellt",
+      "downloadURL": "https://github.com/jackderganove-sudo/Resona/releases/download/ipad-v0.8.51/Resona.ipa",
+      "size": 61666452,
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
