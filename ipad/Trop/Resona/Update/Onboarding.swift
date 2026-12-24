@@ -84,7 +84,7 @@ struct OnboardingView: View {
     private var welcome: some View {
         pageLayout {
             Group {
-                if let icon = UIImage(named: "AppIcon") {
+                if let icon = UIImage(named: "AppIconPreview-Default") {
                     Image(uiImage: icon)
                         .resizable()
                         .scaledToFit()
