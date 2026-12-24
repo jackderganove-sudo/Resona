@@ -6,6 +6,7 @@
 package moe.rukamori.archivetune.resona
 
 import androidx.compose.material3.darkColorScheme
+import moe.rukamori.archivetune.resona.liquid.GlassWindow
 import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
 import moe.rukamori.archivetune.resona.liquid.withGlassContainers
 import org.junit.Assert.assertEquals
@@ -33,5 +34,28 @@ class MenuGlassTest {
         assertEquals(solid.surfaceContainerHigh, back.surfaceContainerHigh)
         assertEquals(solid.tertiaryContainer, back.tertiaryContainer)
         assertEquals(solid.surfaceContainerHighest, back.surfaceContainerHighest)
+    }
+
+    @Test
+    fun `a covered menu comes back only when the last window above it closes`() {
+        val fades = mutableListOf<Float>()
+        val menu = GlassWindow { alpha, _ -> fades += alpha }
+        menu.setCovered("playlist", true)
+        menu.setCovered("create", true)
+        menu.setCovered("create", covered = false, closed = true)
+        assertEquals(listOf(0f), fades)
+        menu.setCovered("playlist", covered = false, closed = true)
+        assertEquals(listOf(0f, 1f), fades)
+    }
+
+    @Test
+    fun `a menu comes back while the sheet above slides away and hides again if it stays open`() {
+        val fades = mutableListOf<Float>()
+        val menu = GlassWindow { alpha, _ -> fades += alpha }
+        menu.setCovered("tempo", false)
+        menu.setCovered("tempo", true)
+        menu.setCovered("tempo", false)
+        menu.setCovered("tempo", true)
+        assertEquals(listOf(0f, 1f, 0f), fades)
     }
 }

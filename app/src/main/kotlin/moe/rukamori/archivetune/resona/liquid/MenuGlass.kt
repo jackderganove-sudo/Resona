@@ -57,7 +57,14 @@ private const val FIELD_OPACITY = 0.55f
 
 /** Material's scrim behind a modal sheet. */
 private const val SHEET_DIM = 0.32f
-private const val WINDOW_FADE_MS = 150L
+private const val HIDE_MS = 150L
+/** Short: the window above is still sliding away and covers it. */
+private const val SHOW_MS = 40L
+
+private fun View.fadeTo(alpha: Float, durationMs: Long) {
+    animate().cancel()
+    if (durationMs == 0L) this.alpha = alpha else animate().alpha(alpha).setDuration(durationMs)
+}
 
 /** The scheme's container colours with the queue's see-through values, or solid again. */
 internal fun ColorScheme.withGlassContainers(glass: Boolean): ColorScheme {
@@ -77,8 +84,25 @@ internal fun ColorScheme.withGlassContainers(glass: Boolean): ColorScheme {
     )
 }
 
-/** View of the glass window this content is in, null in the app's own window. */
-private val LocalResonaGlassWindow = staticCompositionLocalOf<View?> { null }
+/** A glass window that stays invisible while other glass windows opened from it are open. */
+internal class GlassWindow(private val fadeTo: (alpha: Float, durationMs: Long) -> Unit) {
+    private val above = mutableSetOf<Any>()
+
+    /** Two windows can be open at once (the playlist dialog and "create playlist"): the last one counts. */
+    fun setCovered(by: Any, covered: Boolean, closed: Boolean = false) {
+        val before = above.isNotEmpty()
+        if (covered) above.add(by) else above.remove(by)
+        val now = above.isNotEmpty()
+        when {
+            now && !before -> fadeTo(0f, HIDE_MS)
+            // At once if the window above is gone: a fade would show the bare player first, as a flash.
+            !now && (before || closed) -> fadeTo(1f, if (closed) 0L else SHOW_MS)
+        }
+    }
+}
+
+/** The glass window this content is in, null in the app's own window. */
+private val LocalResonaGlassWindow = staticCompositionLocalOf<GlassWindow?> { null }
 
 /**
  * For a window opened from another glass menu: fades that menu out while this one is open.
@@ -90,15 +114,10 @@ private val LocalResonaGlassWindow = staticCompositionLocalOf<View?> { null }
 private fun HideGlassWindowBelow(glass: Boolean, open: Boolean = true) {
     val below = LocalResonaGlassWindow.current
     if (!glass || below == null) return
-    LaunchedEffect(below, open) {
-        below.animate().alpha(if (open) 0f else 1f).setDuration(WINDOW_FADE_MS)
-    }
+    val self = remember { Any() }
+    LaunchedEffect(below, open) { below.setCovered(self, open) }
     DisposableEffect(below) {
-        onDispose {
-            // At once: a fade here would show the bare player first, as a flash.
-            below.animate().cancel()
-            below.alpha = 1f
-        }
+        onDispose { below.setCovered(self, covered = false, closed = true) }
     }
 }
 
@@ -124,7 +143,8 @@ fun ResonaGlassContent(glass: Boolean, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme, glass) { scheme.withGlassContainers(glass) }
     // Only dialog and sheet windows: a page lies in the app's window, which must stay visible.
-    val window = LocalView.current.takeIf { it.parent is DialogWindowProvider }
+    val view = LocalView.current
+    val window = remember(view) { if (view.parent is DialogWindowProvider) GlassWindow(view::fadeTo) else null }
     MaterialTheme(
         colorScheme = colors,
         motionScheme = MaterialTheme.motionScheme,
