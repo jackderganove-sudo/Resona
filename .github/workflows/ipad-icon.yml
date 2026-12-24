@@ -17,12 +17,8 @@ concurrency:
 jobs:
   render:
     name: Render app icon
-    # Two machine types: free Mac runners are scarce, one of them is enough.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-26-intel]
-    runs-on: ${{ matrix.runner }}
+    # Intel: the arm64 Mac runners often get no free machine.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     permissions:
       contents: read
@@ -64,6 +60,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: app-icon-renders-${{ matrix.runner }}
+          name: app-icon-renders
           path: out
           if-no-files-found: error
