@@ -2689,7 +2689,8 @@ class MusicService :
                 player.playWhenReady = true
                 if (previous.autoplayTurnedOff) {
                     dataStore.edit { it[AutoLoadMoreKey] = true }
-                    onInfiniteQueueEnabled()
+                    // Only near the end, or the queue grows with every "Clear" and restore.
+                    if (player.mediaItemCount - player.currentMediaItemIndex <= 3) onInfiniteQueueEnabled()
                 }
                 previousQueues.remove(previous.savedAt)
             }
