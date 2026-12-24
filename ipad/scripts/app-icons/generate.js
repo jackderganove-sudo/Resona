@@ -373,7 +373,10 @@ async function main() {
   }
 
   // iPad: Alternate-Icon-Sets + kleine Vorschaubilder für die Auswahl.
+  // Das Standard-Icon ist Trop/AppIcon.icon (Icon Composer, Liquid Glass). Sein Vorschaubild kommt aus
+  // Apples ictool (Workflow ipad-icon.yml, Default.png auf 512 px) und wird hier nicht erzeugt.
   for (const entry of fs.readdirSync(assetsDir)) {
+    if (entry === 'AppIconPreview-Default.imageset') continue;
     if (/^AppIcon-.+\.appiconset$/.test(entry) || /^AppIconPreview-.+\.imageset$/.test(entry)) {
       fs.rmSync(path.join(assetsDir, entry), { recursive: true, force: true });
     }
@@ -381,27 +384,17 @@ async function main() {
   const all = [{ id: 'default', name: 'AppIcon', svgText: defaultSvg, preview: 'AppIconPreview-Default' }]
     .concat(variants.concat(community).map((v) => ({ ...v, name: iconName(v), preview: `AppIconPreview-${pascal(v.id)}` })));
   for (const v of all) {
-    if (v.id !== 'default') {
-      const set = path.join(assetsDir, `${v.name}.appiconset`);
-      fs.mkdirSync(set, { recursive: true });
-      await render(v.svgText, path.join(set, 'icon.png'));
-      writeJSON(path.join(set, 'Contents.json'), {
-        images: [{ filename: 'icon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
-        info: { author: 'xcode', version: 1 },
-      });
-    }
+    if (v.id === 'default') continue;
+    const set = path.join(assetsDir, `${v.name}.appiconset`);
+    fs.mkdirSync(set, { recursive: true });
+    await render(v.svgText, path.join(set, 'icon.png'));
+    writeJSON(path.join(set, 'Contents.json'), {
+      images: [{ filename: 'icon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+      info: { author: 'xcode', version: 1 },
+    });
     const img = path.join(assetsDir, `${v.preview}.imageset`);
     fs.mkdirSync(img, { recursive: true });
-    if (v.id === 'default') {
-      fs.copyFileSync(path.join(assetsDir, 'AppIcon.appiconset', 'AppIcon.png'), path.join(img, 'preview.png'));
-      // auf 240 px verkleinern
-      await page.setViewportSize({ width: 240, height: 240 });
-      const b64 = fs.readFileSync(path.join(img, 'preview.png')).toString('base64');
-      await page.setContent(`<html><body style="margin:0"><img src="data:image/png;base64,${b64}" width="240" height="240"></body></html>`);
-      await page.screenshot({ path: path.join(img, 'preview.png'), clip: { x: 0, y: 0, width: 240, height: 240 } });
-    } else {
-      await render(v.svgText, path.join(img, 'preview.png'), 240);
-    }
+    await render(v.svgText, path.join(img, 'preview.png'), 240);
     writeJSON(path.join(img, 'Contents.json'), {
       images: [{ filename: 'preview.png', idiom: 'universal' }],
       info: { author: 'xcode', version: 1 },
@@ -412,7 +405,7 @@ async function main() {
   const cells = all.map((v) => {
     const label = v.id === 'default' ? 'Standard' : v.de;
     const inner = v.id === 'default'
-      ? `<img src="data:image/png;base64,${fs.readFileSync(path.join(assetsDir, 'AppIcon.appiconset', 'AppIcon.png')).toString('base64')}">`
+      ? `<img src="data:image/png;base64,${fs.readFileSync(path.join(assetsDir, 'AppIconPreview-Default.imageset', 'preview.png')).toString('base64')}">`
       : v.svgText.replace(`width="${S}" height="${S}"`, '');
     return `<div class="c"><div class="i">${inner}</div><div class="l">${label}</div></div>`;
   }).join('');

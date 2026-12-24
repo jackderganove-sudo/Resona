@@ -288,6 +288,23 @@ if [ -n "${MARKETING_VERSION:-}" ]; then
     XCODE_VERSION_ARGS+=("MARKETING_VERSION=$MARKETING_VERSION")
 fi
 
+# Swift packages first, with retries: a single timed-out download (MPVKit ships
+# many large binaries) would otherwise fail the whole build.
+for attempt in 1 2 3 4 5; do
+    if xcodebuild -resolvePackageDependencies \
+        -project "$WORKING_LOCATION/$PROJECT_NAME.xcodeproj" \
+        -scheme "$APPLICATION_NAME" \
+        -derivedDataPath "$DERIVED_DATA_PATH"; then
+        break
+    fi
+    if [ "$attempt" = 5 ]; then
+        echo "error: Swift packages could not be downloaded"
+        exit 1
+    fi
+    echo "Package download failed (attempt $attempt), retrying..."
+    sleep $((attempt * 15))
+done
+
 # shellcheck disable=SC2086
 # Empty arrays + `set -u` explode on macOS bash 3.2; expand only when populated.
 xcodebuild -project "$WORKING_LOCATION/$PROJECT_NAME.xcodeproj" \
