@@ -95,6 +95,7 @@ import java.time.LocalDateTime
 fun YouTubeSongMenu(
     song: SongItem,
     navController: NavController,
+    onLessLikeThis: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -377,6 +378,19 @@ fun YouTubeSongMenu(
             MenuQuickActions(actions = quickActions)
         },
     ) {
+        onLessLikeThis?.let { lessLikeThis ->
+            MenuSection(title = null) {
+                action(
+                    title = stringResource(R.string.resona_less_like_this),
+                    icon = R.drawable.block,
+                    onClick = {
+                        onDismiss()
+                        lessLikeThis()
+                    },
+                )
+            }
+        }
+
         MenuSection(title = stringResource(R.string.menu_section_library)) {
             action(
                 title = stringResource(if (inLibrary) R.string.remove_from_library else R.string.add_to_library),

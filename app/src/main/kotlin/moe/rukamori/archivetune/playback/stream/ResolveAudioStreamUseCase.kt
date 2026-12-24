@@ -100,6 +100,9 @@ class ResolveAudioStreamUseCase
         private val sessionResetRequired = AtomicBoolean(false)
         private val loginContextMutex = Mutex()
 
+        /** Songs whose latest link came from the youtubei runtime (true) or the app's own clients. */
+        private val resolvedByRuntime = ConcurrentHashMap<String, Boolean>()
+
         suspend operator fun invoke(request: AudioStreamRequest): ResolvedAudioStream =
             resolve(request, ResolutionConsumer.PLAYBACK)
 
@@ -335,6 +338,28 @@ class ResolveAudioStreamUseCase
                 cache.entries.removeIf { it.value.url.canonicalStreamUrl() == rejectedUrl }
             }
             if (rejected.source != StreamSource.YOUTUBEI) return
+            // Resona: the player's loader retries a refused link itself (after 0, 1 and 2 s) and
+            // only then reports an error. Blocking the runtime here lets the first retry already
+            // use the app's own clients (signed out: 10 to 12 s until a song started, Pixel 23.12.2026).
+            if (moe.rukamori.archivetune.resona.stream.StreamFallback.runtimeWouldRepeatRefusal(
+                    fromRuntime = rejected.runtimeVersion != null,
+                    hasVerifiedToken = rejected.gvsPoTokenBinding != null,
+                    linkExpired = YTPlayerUtils.isExpiredOrNearExpiredStreamUrl(url),
+                )
+            ) {
+                YTPlayerUtils.markStreamClientFailed(
+                    rejectedEntry.key.mediaId,
+                    moe.rukamori.archivetune.resona.stream.StreamFallback.RUNTIME_KEY,
+                    403,
+                )
+                moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                    rejectedEntry.key.mediaId,
+                    "youtubei",
+                    "validate",
+                    403,
+                    "stream refused, own clients next",
+                )
+            }
             if (YTPlayerUtils.isExpiredOrNearExpiredStreamUrl(url)) return
             if (rejectedEntry.key.network != playbackNetworkConfiguration(context)) return
             val rejectedBinding = rejected.gvsPoTokenBinding ?: return
@@ -349,6 +374,18 @@ class ResolveAudioStreamUseCase
             sessionResetRequired.set(true)
             clear()
         }
+
+        /**
+         * Resona: a refused download asks for a fresh session without cancelling the other
+         * songs' resolutions ([invalidateSession] does; parallel downloads then failed with
+         * "Audio stream resolution was cancelled", Pixel 23.12.2026).
+         */
+        fun refreshSession() {
+            sessionResetRequired.set(true)
+            synchronized(inFlightLock) { cache.clear() }
+        }
+
+        fun cameFromRuntime(mediaId: String): Boolean = resolvedByRuntime[mediaId] == true
 
         fun peek(request: AudioStreamRequest): ResolvedAudioStream? {
             if (request.allowModules && request.pinnedFormatId == null && moduleAudio.enabled()) {
@@ -424,9 +461,32 @@ class ResolveAudioStreamUseCase
         private suspend fun resolveWithFallback(
             request: AudioStreamRequest,
             priority: StreamResolutionPriority,
+        ): ResolvedAudioStream {
+            // Resona (23.12.2026): signed out, the runtime's visionOS client (1.02) got HTTP 403
+            // for every song, the app's own visionOS client (0.1) played them. Once the runtime's
+            // link was refused for a song, ask the own clients; the runtime is the last resort.
+            if (YTPlayerUtils.isStreamClientTemporarilyBlocked(
+                    videoId = request.mediaId,
+                    clientKey = moe.rukamori.archivetune.resona.stream.StreamFallback.RUNTIME_KEY,
+                    authFingerprint = request.authState.streamCacheFingerprint,
+                )
+            ) {
+                try {
+                    return resolveWithNativeClients(request)
+                } catch (failure: Exception) {
+                    if (failure is CancellationException) throw failure
+                    Timber.tag(TAG).w(failure, "Own clients failed for %s, asking the runtime again", request.mediaId)
+                }
+            }
+            return resolveWithRuntime(request, priority)
+        }
+
+        private suspend fun resolveWithRuntime(
+            request: AudioStreamRequest,
+            priority: StreamResolutionPriority,
         ): ResolvedAudioStream =
             try {
-                resolveWithAuth(request, priority)
+                resolveWithAuth(request, priority).also { rememberRoute(request.mediaId, runtime = true) }
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 // Resona: a failing BotGuard token engine also falls back (see StreamFallback).
@@ -438,15 +498,23 @@ class ResolveAudioStreamUseCase
                 ) {
                     throw failure
                 }
-                resolveWithNativeClients(request, failure)
+                resolveAfterRuntimeFailure(request, failure)
             }
+
+        private fun rememberRoute(
+            mediaId: String,
+            runtime: Boolean,
+        ) {
+            if (resolvedByRuntime.size > MAX_CACHE_ENTRIES) resolvedByRuntime.clear()
+            resolvedByRuntime[mediaId] = runtime
+        }
 
         // Resona: the repository wraps YoutubeiException (BadStream…/BotDetection…), so look
         // through the cause chain – checking only `this` never matched (15.12.2026).
         private fun Exception.needsAnotherClient(): Boolean =
             moe.rukamori.archivetune.resona.stream.StreamFallback.youtubeiRefusal(this) in ANONYMOUS_FALLBACK_KINDS
 
-        private suspend fun resolveWithNativeClients(
+        private suspend fun resolveAfterRuntimeFailure(
             request: AudioStreamRequest,
             youtubeiFailure: Exception,
         ): ResolvedAudioStream {
@@ -464,6 +532,16 @@ class ResolveAudioStreamUseCase
                 null,
                 "${youtubeiFailure.javaClass.simpleName}: ${(youtubeiFailure.cause ?: youtubeiFailure).message.orEmpty()}",
             )
+            return try {
+                resolveWithNativeClients(request)
+            } catch (nativeFailure: Exception) {
+                if (nativeFailure is CancellationException) throw nativeFailure
+                youtubeiFailure.addSuppressed(nativeFailure)
+                throw youtubeiFailure
+            }
+        }
+
+        private suspend fun resolveWithNativeClients(request: AudioStreamRequest): ResolvedAudioStream {
             val data =
                 YTPlayerUtils.playerResponseForPlayback(
                     videoId = request.mediaId,
@@ -472,11 +550,8 @@ class ResolveAudioStreamUseCase
                     connectivityManager = context.getSystemService(android.net.ConnectivityManager::class.java),
                     preferredStreamClient = moe.rukamori.archivetune.constants.PlayerStreamClient.IOS,
                     networkMetered = request.networkMetered,
-                ).getOrElse { nativeFailure ->
-                    if (nativeFailure is CancellationException) throw nativeFailure
-                    youtubeiFailure.addSuppressed(nativeFailure)
-                    throw youtubeiFailure
-                }
+                ).getOrThrow()
+            rememberRoute(request.mediaId, runtime = false)
             val format = data.format
             return ResolvedAudioStream(
                 url = data.streamUrl,

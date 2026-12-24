@@ -1542,4 +1542,25 @@
     <string name="resona_test_versions_warning_text">Test versions are unfinished and can contain bugs or crash. Only switch this on if you want to help testing. Normal updates are not affected.</string>
     <string name="resona_test_versions_warning_confirm">Switch on</string>
     <string name="resona_test_version_banner">This is a test version (pre-release). It can contain bugs. Install it only if you want to help testing.</string>
+    <string name="resona_less_like_this">Less like this</string>
+    <string name="resona_less_like_this_done">Songs like this will show up less often</string>
+    <string name="resona_less_like_this_reset">Reset “Less like this”</string>
+    <string name="resona_less_like_this_none">You have not marked any quick picks</string>
+    <plurals name="resona_less_like_this_count">
+        <item quantity="one">%1$d song marked in Quick picks</item>
+        <item quantity="other">%1$d songs marked in Quick picks</item>
+    </plurals>
+    <string name="resona_quick_picks_save_title">Next %1$d songs</string>
+    <string name="resona_quick_picks_save">Save as playlist</string>
+    <string name="resona_quick_picks_save_offline">Save as playlist and download</string>
+    <string name="resona_quick_picks_saving">Collecting songs…</string>
+    <string name="resona_quick_picks_save_failed">The songs could not be saved</string>
+    <plurals name="resona_quick_picks_saved">
+        <item quantity="one">%1$d song saved as a playlist</item>
+        <item quantity="other">%1$d songs saved as a playlist</item>
+    </plurals>
+    <plurals name="resona_quick_picks_saved_offline">
+        <item quantity="one">%1$d song saved, download started</item>
+        <item quantity="other">%1$d songs saved, downloads started</item>
+    </plurals>
 </resources>

@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.screens.settings
 
+import androidx.compose.ui.res.pluralStringResource
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import moe.rukamori.archivetune.resona.quickpicks.QuickPickDislikesKey
+import moe.rukamori.archivetune.resona.quickpicks.decodeDislikes
 import moe.rukamori.archivetune.resona.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -247,6 +250,23 @@ fun ContentSettings(
                         }
                     },
                     onValueSelected = onQuickPicksChange,
+                )
+            }
+
+            item {
+                val (dislikesValue, onDislikesChange) = rememberPreference(QuickPickDislikesKey, defaultValue = "")
+                val dislikeCount = remember(dislikesValue) { decodeDislikes(dislikesValue).size }
+                PreferenceEntry(
+                    title = { Text(stringResource(R.string.resona_less_like_this_reset)) },
+                    description =
+                        if (dislikeCount == 0) {
+                            stringResource(R.string.resona_less_like_this_none)
+                        } else {
+                            pluralStringResource(R.plurals.resona_less_like_this_count, dislikeCount, dislikeCount)
+                        },
+                    icon = { Icon(painterResource(R.drawable.block), null) },
+                    onClick = { onDislikesChange("") },
+                    isEnabled = dislikeCount > 0,
                 )
             }
         }

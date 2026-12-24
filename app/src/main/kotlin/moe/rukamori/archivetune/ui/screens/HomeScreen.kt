@@ -8,6 +8,7 @@
 package moe.rukamori.archivetune.ui.screens
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -34,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +43,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -53,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +76,7 @@ import moe.rukamori.archivetune.home.HomeScreenState
 import moe.rukamori.archivetune.home.HomeUiState
 import moe.rukamori.archivetune.home.hasVisibleContent
 import moe.rukamori.archivetune.innertube.models.SongItem
+import moe.rukamori.archivetune.resona.quickpicks.QuickPicksSaveMenu
 import moe.rukamori.archivetune.innertube.pages.HomePage
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.extensions.toMediaItem
@@ -96,6 +101,7 @@ fun HomeScreen(
     val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
 
     val screenState by viewModel.screenState.collectAsStateWithLifecycle()
     val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
@@ -104,6 +110,29 @@ fun HomeScreen(
     LaunchedEffect(viewModel, playerConnection, navController) {
         viewModel.events.collect { event ->
             when (event) {
+                HomeEvent.QuickPickDisliked ->
+                    Toast.makeText(context, R.string.resona_less_like_this_done, Toast.LENGTH_SHORT).show()
+
+                is HomeEvent.QuickPicksSaved -> {
+                    val message =
+                        when {
+                            event.songCount == 0 -> context.getString(R.string.resona_quick_picks_save_failed)
+                            event.download ->
+                                context.resources.getQuantityString(
+                                    R.plurals.resona_quick_picks_saved_offline,
+                                    event.songCount,
+                                    event.songCount,
+                                )
+                            else ->
+                                context.resources.getQuantityString(
+                                    R.plurals.resona_quick_picks_saved,
+                                    event.songCount,
+                                    event.songCount,
+                                )
+                        }
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
+
                 is HomeEvent.OpenPodcast -> navController.navigate("podcast/${Uri.encode(event.browseId)}")
                 is HomeEvent.PlayPodcastEpisode -> {
                     playerConnection.playQueue(
@@ -320,6 +349,29 @@ private fun HomeContent(
         uiState
             .takeIf { it.quickPicksMode == QuickPicks.QUICK_PICKS }
             ?.remoteQuickPicks
+    // Only read on a tap, so swiping does not recompose the page.
+    val currentQuickPickId = remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val saveQuickPicksButton: @Composable () -> Unit = {
+        IconButton(
+            onClick = {
+                menuState.show {
+                    QuickPicksSaveMenu(
+                        onSave = { download ->
+                            Toast.makeText(context, R.string.resona_quick_picks_saving, Toast.LENGTH_SHORT).show()
+                            onAction(HomeAction.SaveQuickPicks(currentQuickPickId.value, download))
+                        },
+                        onDismiss = menuState::dismiss,
+                    )
+                }
+            },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.playlist_add),
+                contentDescription = stringResource(R.string.resona_quick_picks_save),
+            )
+        }
+    }
     val primaryGlow = MaterialTheme.colorScheme.primaryContainer
     val tertiaryGlow = MaterialTheme.colorScheme.tertiaryContainer
     Box(modifier = modifier.fillMaxSize()) {
@@ -394,6 +446,7 @@ private fun HomeContent(
                             HomeSectionHeader(
                                 title = stringResource(R.string.quick_picks),
                                 modifier = Modifier.animateItem(),
+                                actionContent = saveQuickPicksButton,
                             )
                         }
                         item(
@@ -411,6 +464,8 @@ private fun HomeContent(
                                 menuState = menuState,
                                 haptic = haptic,
                                 onLoadMore = { onAction(HomeAction.LoadMoreQuickPicks) },
+                                onLessLikeThis = { songId -> onAction(HomeAction.LessLikeQuickPick(songId)) },
+                                onCurrentSongChange = { songId -> currentQuickPickId.value = songId },
                                 modifier = Modifier.animateItem(),
                             )
                         }
@@ -425,6 +480,7 @@ private fun HomeContent(
                             HomeSectionHeader(
                                 title = stringResource(R.string.quick_picks),
                                 modifier = Modifier.animateItem(),
+                                actionContent = saveQuickPicksButton,
                             )
                         }
                         item(
@@ -442,6 +498,8 @@ private fun HomeContent(
                                 menuState = menuState,
                                 haptic = haptic,
                                 onLoadMore = { onAction(HomeAction.LoadMoreQuickPicks) },
+                                onLessLikeThis = { songId -> onAction(HomeAction.LessLikeQuickPick(songId)) },
+                                onCurrentSongChange = { songId -> currentQuickPickId.value = songId },
                                 modifier = Modifier.animateItem(),
                             )
                         }

@@ -119,6 +119,7 @@ fun SongMenu(
     playlistSong: PlaylistSong? = null,
     playlistBrowseId: String? = null,
     onChangeSource: (() -> Unit)? = null,
+    onLessLikeThis: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     isFromCache: Boolean = false,
 ) {
@@ -619,6 +620,19 @@ fun SongMenu(
                         )
                     }
                 }
+            }
+        }
+
+        onLessLikeThis?.let { lessLikeThis ->
+            MenuSection(title = null) {
+                action(
+                    title = stringResource(R.string.resona_less_like_this),
+                    icon = R.drawable.block,
+                    onClick = {
+                        onDismiss()
+                        lessLikeThis()
+                    },
+                )
             }
         }
 

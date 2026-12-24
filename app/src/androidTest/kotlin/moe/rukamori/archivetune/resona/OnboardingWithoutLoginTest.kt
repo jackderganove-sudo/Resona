@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -39,10 +40,20 @@ class OnboardingWithoutLoginTest {
     }
 
     private fun tap(id: Int) {
-        val target = find(id)
-        assertNotNull("\"${context.resources.getResourceEntryName(id)}\" not on screen", target)
-        target!!.click()
-        device.waitForIdle()
+        // The node can be recomposed between finding and clicking it (pages animate in):
+        // then it is stale, so look it up again instead of failing.
+        repeat(3) { attempt ->
+            val target = find(id)
+            assertNotNull("\"${context.resources.getResourceEntryName(id)}\" not on screen", target)
+            try {
+                target!!.click()
+                device.waitForIdle()
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                device.waitForIdle()
+            }
+        }
     }
 
     private fun assertAppAlive(step: String) {

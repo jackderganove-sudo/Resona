@@ -50,7 +50,13 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.sources.ResonaSources
+import moe.rukamori.archivetune.resona.sources.SourceItemRow
 import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
+import moe.rukamori.archivetune.resona.sources.mediaSource
+import moe.rukamori.archivetune.resona.sources.sourceListQueue
+import moe.rukamori.archivetune.sources.ItemKind
+import moe.rukamori.archivetune.sources.SourceItem
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.YouTubeListItem
@@ -71,9 +77,11 @@ object SimilarSongsRoutes {
 
     fun route(videoId: String, title: String) = "similar_songs/${Uri.encode(videoId)}?title=${Uri.encode(title)}"
 
-    /** Only YouTube songs have related songs; local files and Mixcloud/SoundCloud items do not. */
-    fun supports(mediaId: String?): Boolean =
-        !mediaId.isNullOrBlank() && !mediaId.isLocalMediaId() && !mediaId.isOtherSourceMediaId()
+    /**
+     * YouTube songs (related tab + radio) and Mixcloud/SoundCloud items (the source's own
+     * related mixes/tracks, as its radio uses); local files have nothing to compare with.
+     */
+    fun supports(mediaId: String?): Boolean = !mediaId.isNullOrBlank() && !mediaId.isLocalMediaId()
 }
 
 fun NavController.navigateToSimilarSongs(videoId: String, title: String) {
@@ -81,8 +89,43 @@ fun NavController.navigateToSimilarSongs(videoId: String, title: String) {
     navigate(SimilarSongsRoutes.route(videoId, title))
 }
 
+/** Either YouTube songs or Mixcloud/SoundCloud items, depending on the seed's source. */
+data class SimilarList(
+    val songs: List<SongItem> = emptyList(),
+    val sourceItems: List<SourceItem> = emptyList(),
+) {
+    val isEmpty: Boolean get() = songs.isEmpty() && sourceItems.isEmpty()
+}
+
 object SimilarSongs {
     private const val MAX_SONGS = 50
+    private const val MAX_SOURCE_ITEMS = 30
+
+    suspend fun loadAny(mediaId: String): Result<SimilarList> =
+        if (mediaId.isOtherSourceMediaId()) {
+            loadSource(mediaId).map { SimilarList(sourceItems = it) }
+        } else {
+            load(mediaId).map { SimilarList(songs = it) }
+        }
+
+    /** Mixcloud: popular mixes of the mix's tags; SoundCloud: related tracks without Go+ previews. */
+    suspend fun loadSource(mediaId: String): Result<List<SourceItem>> =
+        withContext(Dispatchers.IO) {
+            try {
+                val items =
+                    ResonaSources
+                        .sourceFor(mediaId.mediaSource())
+                        .related(ResonaSources.keyOf(mediaId), limit = MAX_SOURCE_ITEMS)
+                        .filter { (it.kind == ItemKind.MIX || it.kind == ItemKind.TRACK) && ResonaSources.mediaIdFor(it) != mediaId }
+                        .distinctBy { it.key }
+                Result.success(items)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Similar items for $mediaId failed")
+                Result.failure(e)
+            }
+        }
 
     /**
      * YouTube Music's "Related" tab of the song first (what the iPad and the web app call
@@ -125,14 +168,21 @@ fun SimilarSongsScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     var attempt by rememberSaveable { mutableIntStateOf(0) }
 
-    val result by produceState<Result<List<SongItem>>?>(initialValue = null, videoId, attempt) {
+    val result by produceState<Result<SimilarList>?>(initialValue = null, videoId, attempt) {
         value = null
-        value = SimilarSongs.load(videoId)
+        value = SimilarSongs.loadAny(videoId)
     }
     val title = stringResource(R.string.resona_similar_title, seedTitle)
-    val songs = result?.getOrNull().orEmpty()
+    val similar = result?.getOrNull() ?: SimilarList()
+    val songs = similar.songs
+    val sourceItems = similar.sourceItems
 
     fun play(startIndex: Int, shuffled: Boolean = false) {
+        if (sourceItems.isNotEmpty()) {
+            val list = if (shuffled) sourceItems.shuffled() else sourceItems
+            playerConnection.playQueue(sourceListQueue(list, startIndex, title))
+            return
+        }
         val list = if (shuffled) songs.shuffled() else songs
         playerConnection.playQueue(
             ListQueue(title = title, items = list.map { it.toMediaItem() }, startIndex = startIndex),
@@ -145,7 +195,7 @@ fun SimilarSongsScreen(
                 repeat(8) { ListItemPlaceHolder() }
             }
 
-        songs.isEmpty() ->
+        similar.isEmpty ->
             Column(
                 modifier =
                     Modifier
@@ -173,6 +223,16 @@ fun SimilarSongsScreen(
                 modifier = Modifier.hazeSource(hazeState),
                 contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
             ) {
+                items(items = sourceItems, key = { "similar_src_${it.source}_${it.key}" }) { item ->
+                    SourceItemRow(item) {
+                        val id = ResonaSources.mediaIdFor(item)
+                        if (id == mediaMetadata?.id) {
+                            playerConnection.player.togglePlayPause()
+                        } else {
+                            play(sourceItems.indexOf(item).coerceAtLeast(0))
+                        }
+                    }
+                }
                 items(items = songs, key = { "similar_${it.id}" }) { song ->
                     YouTubeListItem(
                         item = song,
@@ -216,7 +276,7 @@ fun SimilarSongsScreen(
             }
         },
         actions = {
-            if (songs.isNotEmpty()) {
+            if (!similar.isEmpty) {
                 IconButton(onClick = { play(0) }, onLongClick = {}) {
                     Icon(painterResource(R.drawable.play), contentDescription = stringResource(R.string.play))
                 }

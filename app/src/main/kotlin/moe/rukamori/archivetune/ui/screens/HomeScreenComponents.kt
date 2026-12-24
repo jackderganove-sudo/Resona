@@ -331,6 +331,8 @@ fun QuickPicksSection(
     menuState: MenuState,
     haptic: HapticFeedback,
     onLoadMore: () -> Unit,
+    onLessLikeThis: (songId: String) -> Unit,
+    onCurrentSongChange: (songId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val entries =
@@ -370,6 +372,7 @@ fun QuickPicksSection(
                     SongMenu(
                         originalSong = entry.song,
                         navController = navController,
+                        onLessLikeThis = { onLessLikeThis(entry.id) },
                         onDismiss = menuState::dismiss,
                     )
 
@@ -377,6 +380,7 @@ fun QuickPicksSection(
                     YouTubeSongMenu(
                         song = entry.song,
                         navController = navController,
+                        onLessLikeThis = { onLessLikeThis(entry.id) },
                         onDismiss = menuState::dismiss,
                     )
             }
@@ -394,6 +398,7 @@ fun QuickPicksSection(
             QuickPicksDisplayMode.CARD -> {
                 val carouselState = rememberCarouselState { entries.size }
                 LoadMoreQuickPicksEffect(entries.size, onLoadMore) { carouselState.currentItem }
+                CurrentQuickPickEffect(entries, onCurrentSongChange) { carouselState.currentItem }
 
                 BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
                     val heroHeight =
@@ -454,6 +459,7 @@ fun QuickPicksSection(
                     val lastStack = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
                     (lastStack + 1) * SongStackSize - 1
                 }
+                CurrentQuickPickEffect(entries, onCurrentSongChange) { listState.firstVisibleItemIndex * SongStackSize }
 
                 SongStackShelf(
                     items = entries,
@@ -502,6 +508,18 @@ fun QuickPicksSection(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CurrentQuickPickEffect(
+    entries: List<QuickPickEntry>,
+    onCurrentSongChange: (songId: String) -> Unit,
+    currentItem: () -> Int,
+) {
+    val currentOnChange by rememberUpdatedState(onCurrentSongChange)
+    LaunchedEffect(entries) {
+        snapshotFlow { currentItem() }.collect { index -> entries.getOrNull(index)?.let { currentOnChange(it.id) } }
     }
 }
 

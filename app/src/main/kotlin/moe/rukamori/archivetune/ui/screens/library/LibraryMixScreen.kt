@@ -98,6 +98,7 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.LocalAlbumRadio
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.spotify.SpotifyLibraryViewModel
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
@@ -195,6 +196,7 @@ fun LibraryMixScreen(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = playlist.playlist.name,
+                                sourceRoute = PlayingFromRoutes.localPlaylist(playlist.id),
                                 items = songs.map { it.song.toMediaItem() },
                             ),
                         )
@@ -252,12 +254,12 @@ fun LibraryMixScreen(
                             onOpenAlbum = { navController.navigateToAlbum(album.id) },
                             onPlay = {
                                 playerConnection.playQueue(
-                                    ListQueue(title = album.title, items = album.tracks.map { it.toMediaItem() }),
+                                    ListQueue(title = album.title, items = album.tracks.map { it.toMediaItem() }, sourceRoute = PlayingFromRoutes.album(album.id)),
                                 )
                             },
                             onShuffle = {
                                 playerConnection.playQueue(
-                                    ListQueue(title = album.title, items = album.tracks.shuffled().map { it.toMediaItem() }),
+                                    ListQueue(title = album.title, items = album.tracks.shuffled().map { it.toMediaItem() }, sourceRoute = PlayingFromRoutes.album(album.id)),
                                 )
                             },
                             modifier = Modifier.padding(horizontal = LibraryContentHorizontalPadding),

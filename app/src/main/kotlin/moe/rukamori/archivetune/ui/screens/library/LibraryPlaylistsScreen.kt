@@ -100,6 +100,7 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.playback.queues.ListQueue
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.ui.component.CreatePlaylistDialog
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.MenuState
@@ -219,6 +220,7 @@ fun LibraryPlaylistsScreen(
                             connection.playQueue(
                                 ListQueue(
                                     title = playlist.playlist.name,
+                                    sourceRoute = PlayingFromRoutes.localPlaylist(playlist.id),
                                     items = songs.map { it.song.toMediaItem() },
                                 ),
                             )
