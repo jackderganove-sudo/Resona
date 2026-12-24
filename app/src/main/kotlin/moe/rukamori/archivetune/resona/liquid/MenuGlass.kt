@@ -22,11 +22,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -81,15 +83,22 @@ private val LocalResonaGlassWindow = staticCompositionLocalOf<View?> { null }
 /**
  * For a window opened from another glass menu: fades that menu out while this one is open.
  * Two layers of tint and scrim on top of each other hide the cover (Pixel test 24.12.2026).
+ * With [open] false (the new window slides away) it comes back already.
  * Call outside the new window's own [ResonaGlassContent].
  */
 @Composable
-private fun HideGlassWindowBelow(glass: Boolean) {
+private fun HideGlassWindowBelow(glass: Boolean, open: Boolean = true) {
     val below = LocalResonaGlassWindow.current
     if (!glass || below == null) return
+    LaunchedEffect(below, open) {
+        below.animate().alpha(if (open) 0f else 1f).setDuration(WINDOW_FADE_MS)
+    }
     DisposableEffect(below) {
-        below.animate().alpha(0f).setDuration(WINDOW_FADE_MS)
-        onDispose { below.animate().alpha(1f).setDuration(WINDOW_FADE_MS) }
+        onDispose {
+            // At once: a fade here would show the bare player first, as a flash.
+            below.animate().cancel()
+            below.alpha = 1f
+        }
     }
 }
 
@@ -178,7 +187,7 @@ fun ResonaGlassBottomSheet(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         ResonaWindowBlurBehind(glass)
-        HideGlassWindowBelow(glass)
+        HideGlassWindowBelow(glass, open = sheetState.targetValue != SheetValue.Hidden)
         Column(
             Modifier
                 .fillMaxWidth()

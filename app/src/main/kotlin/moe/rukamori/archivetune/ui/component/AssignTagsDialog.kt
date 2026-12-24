@@ -679,14 +679,12 @@ private fun PlaylistTagsDialogScaffold(
                     .navigationBarsPadding(),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxHeight),
                 shape = AlertDialogDefaults.shape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
                 content = content,
             )
         }
