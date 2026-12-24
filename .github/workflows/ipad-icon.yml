@@ -17,7 +17,8 @@ concurrency:
 jobs:
   render:
     name: Render app icon
-    runs-on: macos-latest
+    # Intel: macos-latest (arm64) often gets no free machine.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     permissions:
       contents: read
