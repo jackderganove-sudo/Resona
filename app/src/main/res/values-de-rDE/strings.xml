@@ -673,7 +673,7 @@
     <string name="copy_link">Link kopieren</string>
     <string name="together_host_section">Host</string>
     <string name="together_join_section">Beitreten</string>
-    <string name="together_status">Stauts</string>
+    <string name="together_status">Status</string>
     <string name="together_idle">In keiner Sitzung</string>
     <string name="together_joining">Sitzung beitreten</string>
     <string name="together_connected">Verbunden</string>
