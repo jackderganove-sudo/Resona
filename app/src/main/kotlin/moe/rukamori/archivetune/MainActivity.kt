@@ -2480,7 +2480,10 @@ class MainActivity : ComponentActivity() {
                                                             .align(Alignment.BottomCenter)
                                                             .padding(
                                                                 start = NavigationBarHorizontalPadding,
-                                                                end = NavigationBarHorizontalPadding,
+                                                                // Beside the round button on the home page.
+                                                                end =
+                                                                    NavigationBarHorizontalPadding +
+                                                                        if (showHomeOverflowFab) HomeOverflowFabSpace else 0.dp,
                                                                 bottom =
                                                                     bottomInset + MiniPlayerBottomSpacing +
                                                                         if (shouldShowNavigationBar && !useRail) {
@@ -3404,6 +3407,9 @@ val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No Downl
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
 
 private val HomeOverflowFabSpacing = 12.dp
+
+/** Width of the button (56 dp) with the menu's own padding (16 dp) and a gap. */
+private val HomeOverflowFabSpace = 80.dp
 private const val HomeOverflowFabIconRotation = 90f
 
 @Composable

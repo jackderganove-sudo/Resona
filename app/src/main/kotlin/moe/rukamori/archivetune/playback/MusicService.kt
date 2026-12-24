@@ -945,6 +945,7 @@ class MusicService :
     private var previousQueueReadJob: Job? = null
     private var previousQueueRestoreJob: Job? = null
     private var goneSkipsInARow = 0
+    private var goneSongWatchJob: Job? = null
     private lateinit var castPlaybackRepository: CastPlaybackRepository
     private lateinit var mediaSession: MediaLibrarySession
 
@@ -2631,8 +2632,9 @@ class MusicService :
     /**
      * Resona: keeps the queue that is about to be replaced or cleared. Call before the change.
      * Returns the time it is kept under, null when there is nothing to keep.
+     * [clearing]: "Clear" also turns autoplay off, bringing the queue back turns it on again.
      */
-    fun rememberCurrentQueue(): Long? {
+    fun rememberCurrentQueue(clearing: Boolean = false): Long? {
         if (isTogetherGuestSession() || recapQueueActive.value) return null
         // The queue before is already kept while the next one is still loading.
         if (initialQueueJob?.isActive == true || !dataStore.get(RestoreQueueKey, true)) return null
@@ -2651,7 +2653,8 @@ class MusicService :
         val queue = currentPersistQueue() ?: return null
         val shuffle = player.shuffleModeEnabled
         val order = if (shuffle) player.getQueueWindows().map { it.firstPeriodIndex } else null
-        scope.launch { previousQueues.remember(PreviousQueue(savedAt, queue, shuffle, order)) }
+        val autoplayTurnedOff = clearing && dataStore.get(AutoLoadMoreKey, true)
+        scope.launch { previousQueues.remember(PreviousQueue(savedAt, queue, shuffle, order, autoplayTurnedOff)) }
         return savedAt
     }
 
@@ -2684,6 +2687,10 @@ class MusicService :
                     localPlayer.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.currentTimeMillis()))
                 }
                 player.playWhenReady = true
+                if (previous.autoplayTurnedOff) {
+                    dataStore.edit { it[AutoLoadMoreKey] = true }
+                    onInfiniteQueueEnabled()
+                }
                 previousQueues.remove(previous.savedAt)
             }
     }
@@ -3854,10 +3861,11 @@ class MusicService :
 
     /**
      * Resona: moves on when the current song was deleted for good. [recoveryFailed] is false
-     * while other ways to play the song are still open. True = handled.
+     * while other ways to play the song are still open, [error] is null while the song is
+     * still loading. True = handled.
      */
     private suspend fun skipGoneSong(
-        error: PlaybackException,
+        error: PlaybackException?,
         recoveryFailed: Boolean,
     ): Boolean {
         if (isTogetherGuestSession() || !dataStore.get(SkipGoneSongsKey, true)) return false
@@ -3867,7 +3875,7 @@ class MusicService :
         if (songId.isLocalMediaId() || item.localConfiguration?.uri?.shouldBypassPlayerCache() == true) return false
         val gone =
             if (songId.isOtherSourceMediaId()) {
-                SongAvailabilityChecker.isGoneAtSource(error)
+                error != null && SongAvailabilityChecker.isGoneAtSource(error)
             } else {
                 when (songAvailability.check(songId)) {
                     SongAvailability.GONE -> true
@@ -3897,11 +3905,19 @@ class MusicService :
             return true
         }
 
+        val nextIndex = player.nextMediaItemIndex
+        val nowhereToGo =
+            nextIndex == C.INDEX_UNSET || nextIndex == player.currentMediaItemIndex || goneSkipsInARow > player.mediaItemCount
+        // Nothing to skip to: the player's own error follows and is shown as usual.
+        if (nowhereToGo && error == null) {
+            goneSkipsInARow--
+            return false
+        }
+
         Timber.tag(TAG).i("%s no longer exists, skipping it", songId)
         moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(songId, "-", "player", null, "song no longer exists, skipped")
         goneSongs.report(GoneSong(metadata, item.queueEntryId))
-        val nextIndex = player.nextMediaItemIndex
-        if (nextIndex == C.INDEX_UNSET || nextIndex == player.currentMediaItemIndex || goneSkipsInARow > player.mediaItemCount) {
+        if (nowhereToGo && error != null) {
             goneSkipsInARow = 0
             stopOnError()
             surfaceUnrecoveredPlaybackError(error)
@@ -3911,6 +3927,28 @@ class MusicService :
         player.seekTo(nextIndex, C.TIME_UNSET)
         player.prepare()
         return true
+    }
+
+    /**
+     * Resona: a deleted song only fails after every stream client was tried, about 11 s of
+     * silence (Pixel, 24.12.2026). So a song that is slow to start is checked while it loads.
+     */
+    private fun watchForGoneSong() {
+        goneSongWatchJob?.cancel()
+        val songId = player.currentMediaItem?.mediaId ?: return
+        if (player.playbackState != Player.STATE_BUFFERING || songId.isOtherSourceMediaId()) return
+        goneSongWatchJob =
+            scope.launch {
+                val replaced = goneSongs.replacementFor(songId) != null
+                delay(if (replaced) GONE_CHECK_REPLACED_MS else GONE_CHECK_MS)
+                if (player.currentMediaItem?.mediaId != songId ||
+                    player.playbackState != Player.STATE_BUFFERING ||
+                    !isNetworkCurrentlyConnected()
+                ) {
+                    return@launch
+                }
+                skipGoneSong(error = null, recoveryFailed = false)
+            }
     }
 
     /** Resona: puts [replacement] in place of a deleted song, now and whenever it comes up again. */
@@ -7771,6 +7809,7 @@ class MusicService :
         }
 
         crossfadeSuppressedMediaId = null
+        watchForGoneSong()
 
         // Resona round 15: play log for "radio without repeats".
         mediaItem?.mediaId?.let { id ->
@@ -7918,6 +7957,7 @@ class MusicService :
     ) {
         super.onPlaybackStateChanged(playbackState)
 
+        watchForGoneSong()
         updateHistoryTrackingPlaybackState()
         if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
             enqueueCurrentHistorySessionForFinalization()
@@ -10205,6 +10245,8 @@ class MusicService :
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
         const val MAX_CONSECUTIVE_ERR = 5
+        private const val GONE_CHECK_MS = 1_500L
+        private const val GONE_CHECK_REPLACED_MS = 300L
         const val AUDIO_ROUTE_CHANGE_DEBOUNCE_MS = 350L
         const val AUDIO_EFFECT_ROUTE_REBIND_DELAY_MS = 200L
         const val AUDIO_ROUTE_RECOVERY_MIN_INTERVAL_MS = 1_500L

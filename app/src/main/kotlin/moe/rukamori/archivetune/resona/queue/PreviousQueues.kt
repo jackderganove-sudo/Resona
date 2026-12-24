@@ -29,6 +29,8 @@ data class PreviousQueue(
     val shuffle: Boolean,
     /** Timeline indices in play order, only while shuffled. */
     val shuffleOrder: List<Int>?,
+    /** "Clear" turned autoplay off together with this queue. */
+    val autoplayTurnedOff: Boolean = false,
 ) : Serializable {
     val songIds: List<String> get() = queue.items.map { it.id }
 

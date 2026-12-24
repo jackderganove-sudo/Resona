@@ -28,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -95,6 +94,18 @@ fun QueueRescueChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // First: it is rare and would be off the screen behind the other two.
+        goneOffered.firstOrNull()?.let { first ->
+            AssistChip(
+                onClick = { replacing = first },
+                label = {
+                    Text(pluralStringResource(R.plurals.resona_gone_chip, goneOffered.size, goneOffered.size))
+                },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.error), null, Modifier.size(AssistChipDefaults.IconSize))
+                },
+            )
+        }
         offered.firstOrNull()?.let { previous ->
             AssistChip(
                 onClick = { connection.service.restorePreviousQueue(previous) },
@@ -142,17 +153,6 @@ fun QueueRescueChips(
                     }
                 }
             }
-        }
-        goneOffered.firstOrNull()?.let { first ->
-            AssistChip(
-                onClick = { replacing = first },
-                label = {
-                    Text(pluralStringResource(R.plurals.resona_gone_chip, goneOffered.size, goneOffered.size))
-                },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.error), null, Modifier.size(AssistChipDefaults.IconSize))
-                },
-            )
         }
     }
 
@@ -255,6 +255,8 @@ fun DismissedQueueOffer(
     ) {
         shown?.let { queue ->
             Snackbar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 action = {
                     TextButton(
                         onClick = {
@@ -262,7 +264,7 @@ fun DismissedQueueOffer(
                             connection.service.restorePreviousQueue(queue)
                         },
                     ) {
-                        Text(stringResource(R.string.resona_queue_bring_back), color = SnackbarDefaults.actionColor)
+                        Text(stringResource(R.string.resona_queue_bring_back), color = MaterialTheme.colorScheme.primary)
                     }
                 },
             ) {

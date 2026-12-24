@@ -53,7 +53,7 @@ class QueueRescueTest {
     @Test
     fun queuesSurviveARestart() = runBlocking {
         val first = PreviousQueueStore(folder.root)
-        val kept = PreviousQueue(5, PersistQueue("Travel", listOf(song("a"), song("b")), 1, 9_000L), true, listOf(1, 0))
+        val kept = PreviousQueue(5, PersistQueue("Travel", listOf(song("a"), song("b")), 1, 9_000L), true, listOf(1, 0), autoplayTurnedOff = true)
         first.remember(kept)
         val second = PreviousQueueStore(folder.root)
         second.load()
@@ -62,6 +62,7 @@ class QueueRescueTest {
         assertEquals("Travel", read.label)
         assertEquals(1 to 9_000L, read.queue.mediaItemIndex to read.queue.position)
         assertEquals(listOf(1, 0), read.shuffleOrder)
+        assertTrue(read.autoplayTurnedOff)
         // The type is a Java-serialized object, so it must be recognised by its class.
         assertTrue(read.queue.queueType is QueueType.LIST)
         second.remove(5)
