@@ -215,7 +215,7 @@ jobs:
           name: resona-mac-${{ matrix.arch }}
           path: |
             out/*.dmg
-            ${{ runner.temp }}/shot/start.png
+            ${{ runner.temp }}/shot/*.png
             ${{ runner.temp }}/shot/app.log
           if-no-files-found: ignore
 
