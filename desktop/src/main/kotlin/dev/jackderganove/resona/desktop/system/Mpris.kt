@@ -52,6 +52,8 @@ interface MprisTarget {
         val volume: Int,
         val canNext: Boolean,
         val canPrevious: Boolean,
+        /** Loading: the position stands still although [playing] is set. */
+        val buffering: Boolean = false,
     )
 
     fun snapshot(): Snapshot

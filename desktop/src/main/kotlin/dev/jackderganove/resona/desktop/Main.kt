@@ -95,7 +95,7 @@ private class MprisBridge : MprisTarget {
 
     override fun snapshot(): MprisTarget.Snapshot {
         val st = model?.player?.state?.value ?: return MprisTarget.Snapshot(null, false, 0.0, 0.0, 70, false, false)
-        return MprisTarget.Snapshot(st.queue.current, st.playing, st.positionS, st.durationS, st.volume, st.queue.hasNext, st.queue.hasPrevious)
+        return MprisTarget.Snapshot(st.queue.current, st.playing, st.positionS, st.durationS, st.volume, st.queue.hasNext, st.queue.hasPrevious, st.buffering)
     }
 
     override fun play() = ui { it.player.setPlaying(true) }
@@ -206,7 +206,7 @@ fun main(args: Array<String>) {
         // MPRIS PropertiesChanged on every relevant change (not on each position tick).
         LaunchedEffect(Unit) {
             player.state
-                .map { listOf(it.queue.current?.id, it.playing, it.volume, it.queue.hasNext, it.durationS > 0) }
+                .map { listOf(it.queue.current?.id, it.playing, it.volume, it.queue.hasNext, it.durationS > 0, it.buffering) }
                 .distinctUntilChanged()
                 .collect {
                     mpris?.update()

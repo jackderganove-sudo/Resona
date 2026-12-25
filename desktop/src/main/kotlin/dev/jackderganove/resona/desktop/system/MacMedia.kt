@@ -42,7 +42,7 @@ class MacMedia private constructor(private val lib: Lib, private val target: Mpr
     fun update() {
         val s = target.snapshot()
         val t = s.track
-        lib.resona_np_update(t?.title, t?.artists, t?.album, t?.thumbnail, s.durationS, s.positionS, if (s.playing) 1.0 else 0.0)
+        lib.resona_np_update(t?.title, t?.artists, t?.album, t?.thumbnail, s.durationS, s.positionS, if (s.playing && !s.buffering) 1.0 else 0.0)
     }
 
     override fun close() = lib.resona_np_update(null, null, null, null, 0.0, 0.0, 0.0)
