@@ -187,5 +187,12 @@
     "Author": "Resona",
     "Source": "theme-kawaii.svg",
     "BackgroundMode": "integrated"
+  },
+  {
+    "Id": "theme-dog",
+    "Name": "Hündchen",
+    "Author": "Resona",
+    "Source": "theme-dog.svg",
+    "BackgroundMode": "integrated"
   }
 ]
