@@ -21,7 +21,7 @@ class ShakeDetector {
     private val turns = ArrayDeque<Long>()
     private var quietUntilMs = 0L
 
-    /** True once per shake; afterwards nothing is recognised for [PAUSE_MS]. */
+    /** True once per shake: the next one counts after [PAUSE_MS] and once the phone was still for [STILL_MS]. */
     fun onAcceleration(x: Float, y: Float, z: Float, atMs: Long): Boolean {
         val raw = floatArrayOf(x, y, z)
         if (!hasGravity) {
@@ -38,8 +38,12 @@ class ShakeDetector {
         for (i in 0..2) {
             push[i] = raw[i] - if (strength > 0f) gravity[i] / strength * GRAVITY else 0f
         }
-        if (atMs < quietUntilMs) return false
         if (sqrt(dot(push, push)) < PUSH) return false
+        if (atMs < quietUntilMs) {
+            // Still the same shaking.
+            quietUntilMs = maxOf(quietUntilMs, atMs + STILL_MS)
+            return false
+        }
 
         val previous = lastPush
         if (previous != null && dot(push, previous) >= 0f) return false
@@ -61,6 +65,7 @@ class ShakeDetector {
         const val TURNS = 5
         const val WINDOW_MS = 1_200L
         const val PAUSE_MS = 2_500L
+        const val STILL_MS = 700L
         private const val GRAVITY_SMOOTHING = 0.95f
         private const val GRAVITY = 9.81f
     }

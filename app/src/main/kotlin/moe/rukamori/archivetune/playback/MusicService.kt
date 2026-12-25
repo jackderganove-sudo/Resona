@@ -5230,11 +5230,15 @@ class MusicService :
         val suggested = upcomingSuggestions(queuePlayer).mapTo(HashSet()) { it.uid }
         val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested }
         if (own.size >= 2) {
-            nextSongsRepick.value = reshuffleUpcoming(queuePlayer, own)
+            offerRepick(reshuffleUpcoming(queuePlayer, own))
         } else {
             repickSuggestions(queuePlayer, metadata.id)
         }
         return true
+    }
+
+    private fun offerRepick(repick: NextSongsRepick) {
+        nextSongsRepick.value = repick.after(nextSongsRepick.value)
     }
 
     private fun upcomingWindows(queuePlayer: Player): List<Timeline.Window> {
@@ -5276,7 +5280,7 @@ class MusicService :
     private fun repickSuggestions(queuePlayer: Player, currentId: String) {
         val old = upcomingSuggestions(queuePlayer).map { it.mediaItem.mediaId }
         if (old.isEmpty() && !dataStore.get(AutoLoadMoreKey, true)) {
-            nextSongsRepick.value = NextSongsRepick(R.string.resona_shake_nothing)
+            offerRepick(NextSongsRepick(R.string.resona_shake_nothing))
             return
         }
         val otherSource = currentId.isOtherSourceMediaId()
@@ -5286,7 +5290,7 @@ class MusicService :
                 .distinct()
                 .take(REPICK_SEEDS)
         if (seeds.isEmpty()) {
-            nextSongsRepick.value = NextSongsRepick(R.string.resona_shake_nothing)
+            offerRepick(NextSongsRepick(R.string.resona_shake_nothing))
             return
         }
         cancelInfiniteQueueBootstrap()
@@ -5351,12 +5355,13 @@ class MusicService :
                             found.take(REPICK_SONGS)
                         }
                     if (currentQueue !== source || queueEditPlayer() !== queuePlayer || isTogetherGuestSession()) return@launch
-                    nextSongsRepick.value =
+                    offerRepick(
                         when {
                             fresh.isNotEmpty() -> replaceSuggestions(queuePlayer, fresh, recommended = !otherSource, from = from)
                             failed -> NextSongsRepick(R.string.resona_shake_failed)
                             else -> NextSongsRepick(R.string.resona_shake_nothing)
-                        }
+                        },
+                    )
                 } finally {
                     queueRecommendations.value = queueRecommendations.value.copy(loading = false)
                 }

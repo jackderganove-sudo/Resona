@@ -62,7 +62,21 @@ class ExtrasTest {
     fun shakingIsRecognisedOnceAndThenPauses() {
         val shake = { t: Double -> Triple(25 * sin(2 * PI * 4 * t), 3.0, 9.0) }
         assertEquals(1, shakes(2_000, shake))
-        assertEquals(2, shakes(5_000, shake))
+        // Shaking on is still the same shake, shaking again after a rest is not.
+        assertEquals(1, shakes(10_000, shake))
+        assertEquals(2, shakes(8_000) { t -> if (t in 2.0..5.0) Triple(0.0, 3.0, 9.0) else shake(t) })
+    }
+
+    @Test
+    fun undoGoesBackToBeforeTheFirstShake() {
+        val undone = mutableListOf<Int>()
+        val first = NextSongsRepick(1) { undone += 1 }.after(null)
+        val second = NextSongsRepick(2) { undone += 2 }.after(first)
+        val nothingFound = NextSongsRepick(3).after(second)
+        assertEquals(3, nothingFound.message)
+        nothingFound.undo!!()
+        assertEquals(listOf(2, 1), undone)
+        assertNull(NextSongsRepick(3).after(NextSongsRepick(4)).undo)
     }
 
     @Test

@@ -45,7 +45,19 @@ class NextSongsRepick(
     @StringRes val message: Int,
     /** Brings the songs from before back; null when nothing was changed. */
     val undo: (() -> Unit)? = null,
-)
+) {
+    /**
+     * The same, but undoing also takes back [previous] while that is still offered: whoever shakes
+     * several times in a row wants the songs from before the first shake back.
+     */
+    fun after(previous: NextSongsRepick?): NextSongsRepick {
+        val undoPrevious = previous?.undo ?: return this
+        return NextSongsRepick(message) {
+            undo?.invoke()
+            undoPrevious()
+        }
+    }
+}
 
 /**
  * Shaking the phone picks other next songs, and a bar at the top of the screen says so and can
