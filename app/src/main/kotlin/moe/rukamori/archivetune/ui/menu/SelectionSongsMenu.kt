@@ -143,6 +143,7 @@ fun SelectionSongMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { songSelection.map { it.id } },
         onGetSong = {
             songSelection.map { it.id }
         },
@@ -669,6 +670,7 @@ fun SelectionMediaMetadataMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { songSelection.map { it.id } },
         onGetSong = {
             songSelection.map {
                 database.insert(it)

@@ -84,7 +84,10 @@ fun QueueRescueChips(
             }
         }
     val goneOffered = if (skipOn && enabled) gone else emptyList()
-    if (offered.isEmpty() && goneOffered.isEmpty()) return
+    // Songs shaken away: the bar at the top is hidden behind the queue sheet.
+    val repick by connection.service.nextSongsRepick.collectAsStateWithLifecycle()
+    val undoRepick = repick?.undo?.takeIf { enabled }
+    if (offered.isEmpty() && goneOffered.isEmpty() && undoRepick == null) return
 
     var menuOpen by remember { mutableStateOf(false) }
     var replacing by remember { mutableStateOf<GoneSong?>(null) }
@@ -103,6 +106,15 @@ fun QueueRescueChips(
                 },
                 leadingIcon = {
                     Icon(painterResource(R.drawable.error), null, Modifier.size(AssistChipDefaults.IconSize))
+                },
+            )
+        }
+        undoRepick?.let { undo ->
+            AssistChip(
+                onClick = undo,
+                label = { Text(stringResource(R.string.resona_shake_undo)) },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.resona_undo), null, Modifier.size(AssistChipDefaults.IconSize))
                 },
             )
         }

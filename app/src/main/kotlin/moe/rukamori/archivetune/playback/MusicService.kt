@@ -132,6 +132,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
 import moe.rukamori.archivetune.resona.boost.VolumeBoost
+import moe.rukamori.archivetune.resona.extras.NextSongsRepick
 import moe.rukamori.archivetune.resona.queue.GoneSong
 import moe.rukamori.archivetune.resona.queue.GoneSongs
 import moe.rukamori.archivetune.resona.queue.PreviousQueue
@@ -145,6 +146,11 @@ import moe.rukamori.archivetune.resona.sources.SoundCloudPlayback
 import moe.rukamori.archivetune.resona.sources.isSoundCloudMediaId
 import moe.rukamori.archivetune.resona.sources.capabilitiesOf
 import moe.rukamori.archivetune.resona.sources.isMixcloudMediaId
+import moe.rukamori.archivetune.resona.sources.ResonaSources
+import moe.rukamori.archivetune.resona.sources.SourceRadioQueue
+import moe.rukamori.archivetune.resona.sources.mediaSource
+import moe.rukamori.archivetune.resona.sources.toMediaMetadata
+import moe.rukamori.archivetune.sources.ItemKind
 import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.BuildConfig
@@ -945,6 +951,13 @@ class MusicService :
     private var previousQueueReadJob: Job? = null
     private var previousQueueRestoreJob: Job? = null
     private var goneSkipsInARow = 0
+
+    // Resona: shaking the phone picks other next songs.
+    val nextSongsRepick = MutableStateFlow<NextSongsRepick?>(null)
+    private var repickJob: Job? = null
+
+    /** Songs shaken away in this queue; they do not come back with the next shake. */
+    private val repickedAway = HashSet<String>()
     private var goneSongWatchJob: Job? = null
     private lateinit var castPlaybackRepository: CastPlaybackRepository
     private lateinit var mediaSession: MediaLibrarySession
@@ -5014,6 +5027,9 @@ class MusicService :
     }
 
     private fun resetQueueRecommendations() {
+        repickJob?.cancel()
+        repickedAway.clear()
+        nextSongsRepick.value = null
         recommendationGeneration++
         recommendationRequest?.cancel()
         recommendationRequest = null
@@ -5198,6 +5214,202 @@ class MusicService :
         removeQueueWindows(queuePlayer, upcoming)
         queuePlayer.addMediaItems(items)
         applyQueueTraversal(queuePlayer, traversal + insertedQueueUids(queuePlayer, items))
+    }
+
+    /**
+     * Resona: picks the next songs again. Own songs (a playlist, an album) that are still to come
+     * are put in a new random order; suggested songs are replaced by other suggestions.
+     * Returns false when there is nothing to do it with right now.
+     */
+    fun repickNextSongs(): Boolean {
+        if (isTogetherGuestSession() || recapQueueActive.value) return false
+        if (repickJob?.isActive == true || initialQueueJob?.isActive == true || previousQueueRestoreJob?.isActive == true) return false
+        val metadata = player.currentMetadata ?: return false
+        if (metadata.isPodcast) return false
+        val queuePlayer = queueEditPlayer()
+        val suggested = upcomingSuggestions(queuePlayer).mapTo(HashSet()) { it.uid }
+        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested }
+        if (own.size >= 2) {
+            offerRepick(reshuffleUpcoming(queuePlayer, own))
+        } else {
+            repickSuggestions(queuePlayer, metadata.id)
+        }
+        return true
+    }
+
+    private fun offerRepick(repick: NextSongsRepick) {
+        nextSongsRepick.value = repick.after(nextSongsRepick.value)
+    }
+
+    private fun upcomingWindows(queuePlayer: Player): List<Timeline.Window> {
+        val timeline = queuePlayer.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        val currentUid = timeline.getWindow(queuePlayer.currentMediaItemIndex, Timeline.Window()).uid
+        return queuePlayer.getQueueWindows().dropWhile { it.uid != currentUid }.drop(1)
+    }
+
+    /** Mixcloud and SoundCloud radios do not mark their songs as recommended. */
+    private fun upcomingSuggestions(queuePlayer: Player): List<Timeline.Window> {
+        val sourceRadio = currentQueue is SourceRadioQueue
+        return upcomingWindows(queuePlayer).filter {
+            it.mediaItem.isQueueRecommendation || (sourceRadio && it.mediaItem.mediaId.isOtherSourceMediaId())
+        }
+    }
+
+    private fun reshuffleUpcoming(queuePlayer: Player, own: List<Timeline.Window>): NextSongsRepick {
+        // A speaker keeps its own order, only the phone's player can be given a new one.
+        if (queuePlayer !is ExoPlayer) return NextSongsRepick(R.string.resona_shake_not_casting)
+        val before = queuePlayer.getQueueWindows().map { it.uid }
+        val wasShuffled = queuePlayer.shuffleModeEnabled
+        val mixed = own.map { it.uid }.shuffled().iterator()
+        val ownUids = own.mapTo(HashSet()) { it.uid }
+        val after = before.map { if (it in ownUids) mixed.next() else it }
+        // Mixes everything on its own, so the order is set afterwards.
+        player.shuffleModeEnabled = true
+        applyQueueTraversal(queuePlayer, after)
+        scope.launch { saveQueueToDisk() }
+        return NextSongsRepick(R.string.resona_shake_shuffled) {
+            nextSongsRepick.value = null
+            if (queueEditPlayer() === queuePlayer) {
+                if (wasShuffled) applyQueueTraversal(queuePlayer, before) else player.shuffleModeEnabled = false
+                scope.launch { saveQueueToDisk() }
+            }
+        }
+    }
+
+    private fun repickSuggestions(queuePlayer: Player, currentId: String) {
+        val old = upcomingSuggestions(queuePlayer).map { it.mediaItem.mediaId }
+        if (old.isEmpty() && !dataStore.get(AutoLoadMoreKey, true)) {
+            offerRepick(NextSongsRepick(R.string.resona_shake_nothing))
+            return
+        }
+        val otherSource = currentId.isOtherSourceMediaId()
+        val seeds =
+            (listOf(currentId) + resonaRadioPlayed.toList().asReversed() + old.shuffled())
+                .filter { !it.isLocalMediaId() && it.isOtherSourceMediaId() == otherSource }
+                .distinct()
+                .take(REPICK_SEEDS)
+        if (seeds.isEmpty()) {
+            offerRepick(NextSongsRepick(R.string.resona_shake_nothing))
+            return
+        }
+        cancelInfiniteQueueBootstrap()
+        recommendationRequest?.cancel()
+        recommendationRequest = null
+        recommendationGeneration++
+        val source = currentQueue
+        // Its next pages keep the mood that was chosen in the queue.
+        val running = recommendationQueue
+        val buffered = recommendationBuffer
+        queueRecommendations.value = queueRecommendations.value.copy(loading = true, pendingChipId = null, failed = false)
+        repickJob =
+            scope.launch {
+                var failed = false
+                try {
+                    val known =
+                        queuePlayer.getQueueWindows().mapTo(HashSet()) { it.mediaItem.mediaId }.apply {
+                            addAll(repickedAway)
+                            addAll(moe.rukamori.archivetune.resona.radio.RadioNoRepeat.blockedNow(resonaNoRepeatConfig()))
+                        }
+                    val hideExplicit = dataStore.get(HideExplicitKey, false)
+                    val hideVideo = dataStore.get(HideVideoKey, false)
+                    var from = running
+                    val fresh =
+                        withContext(Dispatchers.IO) {
+                            val found = buffered.filter { known.add(it.mediaId) }.toMutableList()
+
+                            suspend fun take(items: List<MediaItem>) {
+                                items.filterPlaybackContent(hideExplicit, hideVideo).filterTo(found) { known.add(it.mediaId) }
+                            }
+
+                            suspend fun takePages(queue: YouTubeQueue) {
+                                var pages = 0
+                                while (found.size < REPICK_SONGS && queue.hasNextPage() && pages++ < REPICK_PAGES) take(queue.nextPage())
+                            }
+                            try {
+                                if (!otherSource) running?.let { takePages(it) }
+                                for (seed in seeds) {
+                                    if (found.size >= REPICK_SONGS) break
+                                    if (otherSource) {
+                                        take(
+                                            ResonaSources
+                                                .sourceFor(seed.mediaSource())
+                                                .related(ResonaSources.keyOf(seed), limit = REPICK_SOURCE_ITEMS)
+                                                .filter { it.kind == ItemKind.MIX || it.kind == ItemKind.TRACK }
+                                                .map { it.toMediaMetadata().toMediaItem() },
+                                        )
+                                    } else {
+                                        val radio = YouTubeQueue(WatchEndpoint(videoId = seed), followAutomixPreview = true)
+                                        take(radio.getInitialStatus().items)
+                                        takePages(radio)
+                                        from = radio
+                                    }
+                                }
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                // What was found before the connection broke is still good.
+                                Timber.w(error, "Could not load other next songs")
+                                failed = found.isEmpty()
+                            }
+                            found.take(REPICK_SONGS)
+                        }
+                    if (currentQueue !== source || queueEditPlayer() !== queuePlayer || isTogetherGuestSession()) return@launch
+                    offerRepick(
+                        when {
+                            fresh.isNotEmpty() -> replaceSuggestions(queuePlayer, fresh, recommended = !otherSource, from = from)
+                            failed -> NextSongsRepick(R.string.resona_shake_failed)
+                            else -> NextSongsRepick(R.string.resona_shake_nothing)
+                        },
+                    )
+                } finally {
+                    queueRecommendations.value = queueRecommendations.value.copy(loading = false)
+                }
+            }
+    }
+
+    private suspend fun replaceSuggestions(
+        queuePlayer: Player,
+        fresh: List<MediaItem>,
+        recommended: Boolean,
+        from: YouTubeQueue?,
+    ): NextSongsRepick {
+        cancelInfiniteQueueBootstrap()
+        val oldQueue = recommendationQueue
+        val oldBuffer = recommendationBuffer
+        val oldItems = upcomingSuggestions(queuePlayer).map { it.mediaItem }
+        val newItems = fresh.map { it.withQueueEntry(recommended = recommended, id = java.util.UUID.randomUUID().toString()) }
+        val oldIds = oldItems.map { it.mediaId }
+
+        fun swap(out: Set<String?>, items: List<MediaItem>) {
+            val removed = upcomingWindows(queuePlayer).filter { it.mediaItem.queueEntryId in out }
+            val removedUids = removed.mapTo(HashSet()) { it.uid }
+            val order = queuePlayer.getQueueWindows().map { it.uid }.filterNot { it in removedUids }
+            removeQueueWindows(queuePlayer, removed)
+            queuePlayer.addMediaItems(items)
+            applyQueueTraversal(queuePlayer, order + insertedQueueUids(queuePlayer, items))
+        }
+        swap(oldItems.mapTo(HashSet()) { it.queueEntryId }, newItems)
+        repickedAway += oldIds
+        recommendationQueue = from
+        recommendationBuffer = emptyList()
+        recommendationSeed = player.currentMetadata?.id
+        saveQueueToDisk()
+        return NextSongsRepick(R.string.resona_shake_new_songs) {
+            nextSongsRepick.value = null
+            if (queueEditPlayer() === queuePlayer) {
+                val newIds = newItems.mapTo(HashSet<String?>()) { it.queueEntryId }
+                // Another queue plays by now, or all of the new songs are already over.
+                if (queuePlayer.getQueueWindows().any { it.mediaItem.queueEntryId in newIds }) {
+                    cancelInfiniteQueueBootstrap()
+                    swap(newIds, oldItems)
+                    repickedAway -= oldIds.toSet()
+                    recommendationQueue = oldQueue
+                    recommendationBuffer = oldBuffer
+                    scope.launch { saveQueueToDisk() }
+                }
+            }
+        }
     }
 
     fun onInfiniteQueueDisabled() {
@@ -10244,6 +10456,12 @@ class MusicService :
         private const val AUDIO_FOCUS_RETRY_DELAY_MS = 200L
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
+
+        // Resona, shaking for new songs: as many as one page of a radio, from at most three radios.
+        private const val REPICK_SONGS = 25
+        private const val REPICK_SEEDS = 3
+        private const val REPICK_PAGES = 3
+        private const val REPICK_SOURCE_ITEMS = 40
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
         const val MAX_CONSECUTIVE_ERR = 5
         private const val GONE_CHECK_MS = 1_500L

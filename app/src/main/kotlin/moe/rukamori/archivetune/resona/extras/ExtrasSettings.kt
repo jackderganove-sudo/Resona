@@ -1,0 +1,125 @@
+/*
+ * Resona for Android – fork of ArchiveTune (2026) by Rukamori and contributors.
+ * GPL-3.0 License
+ */
+
+package moe.rukamori.archivetune.resona.extras
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
+import androidx.navigation.NavController
+import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
+import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.Scaffold
+import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.PreferenceGroup
+import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.ui.screens.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.utils.backToMain
+import moe.rukamori.archivetune.utils.rememberPreference
+
+const val EXTRAS_SETTINGS_ROUTE = "settings/extras"
+
+/** One page with the switch of every small extra. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExtrasSettings(navController: NavController) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.resona_extras)) },
+                navigationIcon = {
+                    IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
+                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier =
+                Modifier
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .verticalScroll(rememberScrollState())
+                    .windowInsetsPadding(
+                        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ).padding(top = 8.dp, bottom = SettingsDimensions.ScreenBottomPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(Modifier.fillMaxWidth().widthIn(max = SettingsDimensions.HubContentMaxWidth)) {
+                PreferenceGroup {
+                    item {
+                        ExtraSwitch(
+                            AlreadyInKey,
+                            R.string.resona_already_in_title,
+                            R.string.resona_already_in_desc,
+                            R.drawable.library_add_check,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            ArtistStoryKey,
+                            R.string.resona_artist_story_title,
+                            R.string.resona_artist_story_desc,
+                            R.drawable.artist,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            ShakeForNewSongsKey,
+                            R.string.resona_shake_title,
+                            R.string.resona_shake_desc,
+                            R.drawable.vibration,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            NfcPlaylistsKey,
+                            R.string.resona_nfc_title,
+                            R.string.resona_nfc_desc,
+                            R.drawable.resona_nfc,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtraSwitch(
+    key: Preferences.Key<Boolean>,
+    @StringRes title: Int,
+    @StringRes description: Int,
+    @DrawableRes icon: Int,
+) {
+    val (checked, onCheckedChange) = rememberPreference(key, true)
+    SwitchPreference(
+        title = { Text(stringResource(title)) },
+        description = stringResource(description),
+        icon = { Icon(painterResource(icon), null) },
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
+}

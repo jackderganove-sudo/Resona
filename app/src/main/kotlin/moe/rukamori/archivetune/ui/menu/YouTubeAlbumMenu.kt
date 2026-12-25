@@ -196,6 +196,7 @@ fun YouTubeAlbumMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { album?.songs?.map { it.id }.orEmpty() },
         onGetSong = {
             album?.songs?.map { it.id }.orEmpty()
         },

@@ -53,6 +53,8 @@ import moe.rukamori.archivetune.db.entities.LocalMusicAlias
 import moe.rukamori.archivetune.db.entities.PlayCountEntity
 import moe.rukamori.archivetune.db.entities.Playlist
 import moe.rukamori.archivetune.db.entities.PlaylistEntity
+import moe.rukamori.archivetune.db.entities.ArtistSongPlays
+import moe.rukamori.archivetune.db.entities.PlaylistContaining
 import moe.rukamori.archivetune.db.entities.PlaylistPlayCount
 import moe.rukamori.archivetune.db.entities.PlaylistSong
 import moe.rukamori.archivetune.db.entities.PlaylistSongMap
@@ -681,6 +683,24 @@ interface DatabaseDao {
     /** Full plays per song, imported history included. */
     @Query("SELECT songId, COUNT(*) AS plays FROM event WHERE skipped = 0 GROUP BY songId")
     suspend fun playsPerSong(): List<SongPlays>
+
+    /** Resona: play history of an artist's songs, one row per song ("You and this artist"). */
+    @Query(
+        """
+        SELECT event.songId AS songId,
+               MIN(event.timestamp) AS firstPlayed,
+               SUM(CASE WHEN event.skipped = 0 THEN 1 ELSE 0 END) AS fullPlays,
+               SUM(event.playTime) AS totalMs,
+               COUNT(event.importId) AS importedPlays
+        FROM event
+        WHERE event.songId IN (
+            SELECT songId FROM library_song_artist_map
+            WHERE artistId = COALESCE((SELECT targetId FROM local_music_alias WHERE sourceId = :artistId AND kind = 'artist'), :artistId)
+        )
+        GROUP BY event.songId
+        """,
+    )
+    fun artistSongPlays(artistId: String): Flow<List<ArtistSongPlays>>
 
     @Query("SELECT sum(count) from playCount WHERE song = :songId")
     fun getLifetimePlayCount(songId: String?): Flow<Int>
@@ -1452,6 +1472,10 @@ interface DatabaseDao {
         playlistId: String,
         songId: String,
     ): Int
+
+    /** Resona: which playlists already hold some of these songs ("Already in: …"). */
+    @Query("SELECT playlistId, COUNT(DISTINCT songId) AS songCount FROM playlist_song_map WHERE songId IN (:songIds) GROUP BY playlistId")
+    suspend fun playlistsContaining(songIds: List<String>): List<PlaylistContaining>
 
     @Query("SELECT songId from playlist_song_map WHERE playlistId = :playlistId AND songId IN (:songIds)")
     fun playlistDuplicates(

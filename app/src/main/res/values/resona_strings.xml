@@ -484,4 +484,62 @@
         <item quantity="one">%1$d song gone: find replacement</item>
         <item quantity="other">%1$d songs gone: find replacements</item>
     </plurals>
+
+    <!-- Small extras, each with a switch in Settings > Extras -->
+    <string name="resona_extras">Extras</string>
+    <string name="resona_extras_desc">Small Resona features, each can be switched off</string>
+    <string name="resona_already_in_title">Show “Already in”</string>
+    <string name="resona_already_in_desc">When you add a song to a playlist, you see which playlists already have it</string>
+    <string name="resona_already_in">Already in: %1$s</string>
+    <plurals name="resona_already_in_more">
+        <item quantity="one">Already in: %1$s and %2$d more</item>
+        <item quantity="other">Already in: %1$s and %2$d more</item>
+    </plurals>
+    <string name="resona_already_in_mark">Already in</string>
+    <string name="resona_already_in_mark_of">%1$d of %2$d already in</string>
+    <string name="resona_artist_story_title">You and this artist</string>
+    <string name="resona_artist_story_desc">On an artist’s page: your first song, time listened and favourite song</string>
+    <string name="resona_artist_story_heading">You and %1$s</string>
+    <string name="resona_artist_story_first">First song</string>
+    <string name="resona_artist_story_time">Time listened</string>
+    <string name="resona_artist_story_favourite">Favourite song</string>
+    <string name="resona_artist_story_about">about %1$s</string>
+    <string name="resona_artist_story_hours_minutes">%1$d h %2$d min</string>
+    <plurals name="resona_artist_story_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="resona_artist_story_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="resona_artist_story_plays">
+        <item quantity="one">Played %1$d time</item>
+        <item quantity="other">Played %1$d times</item>
+    </plurals>
+    <string name="resona_shake_title">Shake for other songs</string>
+    <string name="resona_shake_desc">Shaking the phone picks the next songs again while Resona is open. A playlist is put in a new order</string>
+    <string name="resona_shake_new_songs">Picked new next songs</string>
+    <string name="resona_shake_shuffled">Next songs shuffled again</string>
+    <string name="resona_shake_nothing">No other next songs found</string>
+    <string name="resona_shake_failed">Could not load other songs</string>
+    <string name="resona_shake_not_casting">Shuffling again does not work while casting</string>
+    <string name="resona_shake_undo">Undo shaking</string>
+    <string name="resona_nfc_title">NFC stickers</string>
+    <string name="resona_nfc_desc">Hold the phone to a sticker and its playlist starts. You write stickers from a playlist’s menu</string>
+    <string name="resona_nfc_write">Write to NFC sticker</string>
+    <string name="resona_nfc_hold">Hold the sticker to the back of the phone. It will start “%1$s”.</string>
+    <string name="resona_nfc_written">Done. The sticker now starts “%1$s”.</string>
+    <string name="resona_nfc_not_empty">There is something else on this sticker. Tap “Overwrite”, then hold it to the phone again.</string>
+    <string name="resona_nfc_overwrite">Overwrite</string>
+    <string name="resona_nfc_read_only">This sticker is locked and cannot be written.</string>
+    <string name="resona_nfc_too_small">This sticker does not have enough space.</string>
+    <string name="resona_nfc_unsupported">This sticker does not work for this. NTAG213, NTAG215 or NTAG216 do.</string>
+    <string name="resona_nfc_lost">That did not work. Hold the sticker still and try again.</string>
+    <string name="resona_nfc_off">NFC is switched off on this phone.</string>
+    <string name="resona_nfc_turn_on">Turn on NFC</string>
+    <string name="resona_nfc_shuffle">Play shuffled</string>
+    <string name="resona_nfc_playing">Playing “%1$s”</string>
+    <string name="resona_nfc_not_found">The sticker’s playlist could not be loaded</string>
+    <string name="resona_nfc_switched_off">NFC stickers are switched off in Settings &gt; Extras</string>
 </resources>

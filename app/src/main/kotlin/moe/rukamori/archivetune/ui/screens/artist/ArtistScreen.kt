@@ -63,6 +63,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.extras.ArtistStoryCard
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -178,6 +179,7 @@ fun ArtistScreen(
     val loadedArtistPage = viewModel.artistPage.collectAsStateWithLifecycle().value
     val loadedArtistPageContentLanguage = viewModel.artistPageContentLanguage.collectAsStateWithLifecycle().value
     val libraryArtist by viewModel.libraryArtist.collectAsStateWithLifecycle()
+    val story by viewModel.story.collectAsStateWithLifecycle()
     val loadedLibrarySongs by viewModel.librarySongs.collectAsStateWithLifecycle()
     val loadedLibraryAlbums by viewModel.libraryAlbums.collectAsStateWithLifecycle()
     val blockState by viewModel.blockState.collectAsStateWithLifecycle()
@@ -514,6 +516,19 @@ fun ArtistScreen(
                             release = release,
                             colors = immersiveColors,
                             onClick = { navController.navigateToAlbum(release.id) },
+                        )
+                    }
+                }
+
+                // Resona: "You and this artist"
+                story?.let { artistStory ->
+                    item(key = "resona_artist_story", contentType = "artist_story") {
+                        ArtistStoryCard(
+                            story = artistStory,
+                            artistName =
+                                artistPage?.artist?.title ?: libraryArtist?.artist?.name ?: stringResource(R.string.unknown_artist),
+                            colors = immersiveColors,
+                            onPlay = playerConnection::playQueue,
                         )
                     }
                 }

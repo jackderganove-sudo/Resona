@@ -1,0 +1,22 @@
+/*
+ * Resona for Android – fork of ArchiveTune (2026) by Rukamori and contributors.
+ * GPL-3.0 License
+ */
+
+package moe.rukamori.archivetune.resona.extras
+
+import androidx.datastore.preferences.core.booleanPreferencesKey
+
+/** Every small extra has its own switch in Einstellungen > Extras (Emil's rule); all start switched on. */
+
+/** "Already in: …" in the dialog that adds a song to a playlist. */
+val AlreadyInKey = booleanPreferencesKey("resona_already_in")
+
+/** "You and this artist" on the artist page. */
+val ArtistStoryKey = booleanPreferencesKey("resona_artist_story")
+
+/** Shaking the phone picks other next songs. */
+val ShakeForNewSongsKey = booleanPreferencesKey("resona_shake_new_songs")
+
+/** NFC stickers that start a playlist: writing them and reacting to them. */
+val NfcPlaylistsKey = booleanPreferencesKey("resona_nfc_playlists")

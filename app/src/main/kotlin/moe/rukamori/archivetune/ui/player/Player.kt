@@ -869,6 +869,7 @@ fun BottomSheetPlayer(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { listOfNotNull(mediaMetadata?.id) },
         onGetSong = {
             mediaMetadata?.let { listOf(it.id) } ?: emptyList()
         },

@@ -228,6 +228,7 @@ fun PlayerMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { listOf(mediaMetadata.id) },
         onGetSong = {
             database.withTransaction {
                 insert(mediaMetadata)
