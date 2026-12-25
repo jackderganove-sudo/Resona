@@ -1,0 +1,65 @@
+name: iPad icon preview
+
+# Renders the Icon Composer file with Apple's own renderer (ictool), so the
+# Liquid Glass look can be checked without a Mac. Never releases anything.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ipad/Trop/*.icon/**'
+      - '.github/workflows/ipad-icon.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ipad-icon-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render app icon
+    # Intel: the arm64 Mac runners often get no free machine.
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: ipad/Trop/AppIcon.icon
+
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Render all appearances
+        run: |
+          xcodebuild -version
+          ictool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          "$ictool" --help || true
+          mkdir -p out
+          for look in Default Dark ClearLight ClearDark TintedLight TintedDark; do
+            "$ictool" ipad/Trop/AppIcon.icon --export-image --output-file "out/$look.png" \
+              --platform iOS --rendition "$look" --width 1024 --height 1024 --scale 1
+            test -s "out/$look.png"
+          done
+
+      # The asset compiler is stricter than the renderer: it is what the app build uses.
+      - name: Compile like the app build
+        run: |
+          mkdir -p compiled
+          xcrun actool ipad/Trop/AppIcon.icon --compile compiled --platform iphoneos \
+            --minimum-deployment-target 18.0 --target-device iphone --target-device ipad \
+            --app-icon AppIcon --output-partial-info-plist compiled/icon.plist \
+            --warnings --errors --notices | tee compiled/actool.log
+          test -s compiled/Assets.car
+          cp -R compiled out/
+
+      - name: Upload renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-icon-renders
+          path: out
+          if-no-files-found: error

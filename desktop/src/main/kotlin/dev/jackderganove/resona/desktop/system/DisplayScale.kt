@@ -56,6 +56,7 @@ object DisplayScale {
 
     /** Must run before any AWT/Compose class is touched. */
     fun apply(scale: Double) {
+        if (Platform.isMac) return // macOS scales windows itself
         if (System.getProperty("sun.java2d.uiScale") != null && System.getenv("RESONA_SCALE") == null) return
         val (whole, extra) = split(scale)
         System.setProperty("sun.java2d.uiScale.enabled", "true")

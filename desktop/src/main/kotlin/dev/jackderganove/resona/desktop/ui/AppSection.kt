@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import dev.jackderganove.resona.desktop.system.AppIcons
+import dev.jackderganove.resona.desktop.system.Platform
 import dev.jackderganove.resona.desktop.system.UpdateCheck
 
 /** Banner at the top of the window when a newer desktop release exists (never forced). */
@@ -83,23 +84,25 @@ fun AppSection(model: AppModel) {
             }
         }
         Text(
-            s.t("Unter Linux gilt das Icon für deinen Benutzer (~/.local/share/icons).", "On Linux the icon applies to your user (~/.local/share/icons)."),
+            if (Platform.isMac) s.t("Gilt für das Dock, solange Resona läuft.", "Applies to the Dock while Resona is running.") else s.t("Unter Linux gilt das Icon für deinen Benutzer (~/.local/share/icons).", "On Linux the icon applies to your user (~/.local/share/icons)."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        Text(s.t("Skalierung (HiDPI)", "Scaling (HiDPI)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (v in listOf("auto", "1", "1.25", "1.5", "1.75", "2")) {
-                FilterChip(selected = model.scaleSetting == v, onClick = { model.changeScale(v) }, label = { Text(if (v == "auto") s.t("Automatisch", "Automatic") else "${v}×") })
+        if (!Platform.isMac) {
+            Text(s.t("Skalierung (HiDPI)", "Scaling (HiDPI)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (v in listOf("auto", "1", "1.25", "1.5", "1.75", "2")) {
+                    FilterChip(selected = model.scaleSetting == v, onClick = { model.changeScale(v) }, label = { Text(if (v == "auto") s.t("Automatisch", "Automatic") else "${v}×") })
+                }
             }
+            Text(
+                s.t("Wirkt beim nächsten Start. Automatisch: GDK_SCALE bzw. Hyprland-Monitor (mit xwayland:force_zero_scaling).", "Applies on next start. Automatic: GDK_SCALE or the Hyprland monitor (with xwayland:force_zero_scaling)."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
-        Text(
-            s.t("Wirkt beim nächsten Start. Automatisch: GDK_SCALE bzw. Hyprland-Monitor (mit xwayland:force_zero_scaling).", "Applies on next start. Automatic: GDK_SCALE or the Hyprland monitor (with xwayland:force_zero_scaling)."),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
         ListItem(
             headlineContent = { Text(s.t("Nach Updates suchen", "Check for updates")) },
             supportingContent = { Text(s.t("Zeigt einen Hinweis, wenn auf GitHub eine neue Version liegt. Installiert nichts von selbst.", "Shows a hint when GitHub has a new version. Never installs anything by itself.")) },

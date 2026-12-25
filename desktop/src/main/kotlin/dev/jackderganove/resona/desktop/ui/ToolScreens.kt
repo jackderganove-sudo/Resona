@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.jackderganove.resona.desktop.lyrics.AISync
+import dev.jackderganove.resona.desktop.system.Platform
 import dev.jackderganove.resona.desktop.lyrics.LyricLine
 import dev.jackderganove.resona.desktop.lyrics.LyricsParser
 import dev.jackderganove.resona.desktop.lyrics.LyricsService
@@ -258,7 +259,7 @@ fun DownloadsScreen(model: AppModel) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                if (sticks.isEmpty()) Text(s.t("Kein Stick unter /run/media gefunden.", "No stick found under /run/media."))
+                if (sticks.isEmpty()) Text(if (Platform.isMac) s.t("Kein Stick gefunden.", "No stick found.") else s.t("Kein Stick unter /run/media gefunden.", "No stick found under /run/media."))
                 for (k in sticks) {
                     Button(onClick = {
                         scope.launch {

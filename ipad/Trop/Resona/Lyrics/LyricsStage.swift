@@ -556,6 +556,7 @@ private struct KaraokeLine: View {
                 .textRenderer(KaraokeRenderer(
                     time: isActive ? PlaybackClock.shared.now() + settings.lyricsOffsetSeconds : 0,
                     words: isActive ? words : [],
+                    alignment: alignment,
                     style: settings.lyricsWordStyle,
                     glowEnabled: !LyricsDebugOptions.shared.glowOff,
                     growthEnabled: !LyricsDebugOptions.shared.growthOff
@@ -578,13 +579,21 @@ private struct KaraokeLine: View {
 private struct KaraokeRenderer: TextRenderer {
     var time: TimeInterval
     var words: [LyricWord]
+    var alignment: LyricsAlignment = .left
     var style: LyricsWordStyle = .fill
     var dimOpacity: Double = 0.4
     /// Developer switches (Songtext settings → Developer).
     var glowEnabled = true
     var growthEnabled = true
 
-    var displayPadding: EdgeInsets { EdgeInsets(top: 40, leading: 40, bottom: 40, trailing: 40) }
+    /// Room for the glow. Sideways only for left-aligned lines: SwiftUI aligns
+    /// the text inside the padded width, so 40 pt per side pushed right-aligned
+    /// lines (second singer) 80 pt and centred ones 40 pt to the right, out of
+    /// the stage. Their glow ends at the text's sides instead.
+    var displayPadding: EdgeInsets {
+        let side: CGFloat = alignment == .left ? 40 : 0
+        return EdgeInsets(top: 40, leading: side, bottom: 40, trailing: side)
+    }
 
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         for line in layout {

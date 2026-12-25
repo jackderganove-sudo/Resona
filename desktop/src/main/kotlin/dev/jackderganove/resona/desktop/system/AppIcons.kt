@@ -96,6 +96,7 @@ object AppIcons {
      * icon is used again. Refreshes the icon cache if the tool exists (best effort).
      */
     fun applyUserIcon(id: String) {
+        if (Platform.isMac) return applyDockIcon(id)
         if (id == DEFAULT) {
             for (s in SIZES) File(userTheme, "${s}x$s/apps/resona.png").delete()
         } else {
@@ -104,6 +105,13 @@ object AppIcons {
         runCatching { ProcessBuilder("gtk-update-icon-cache", "-f", "-t", userTheme.path).redirectErrorStream(true).start().waitFor() }
         // Touch the theme dir so launchers (and Hyprland/Caelestia app lists) re-read it.
         userTheme.setLastModified(System.currentTimeMillis())
+    }
+
+    /** macOS: the Dock icon of the running app; the Finder keeps the packaged one. */
+    fun applyDockIcon(id: String) {
+        val png = renderPng(svg(id) ?: return, 512)
+        val image = javax.imageio.ImageIO.read(png.inputStream())
+        javax.swing.SwingUtilities.invokeLater { runCatching { java.awt.Taskbar.getTaskbar().iconImage = image } }
     }
 
     /** CLI used by the build: `IconExport <outDir> [iconId]` writes the hicolor tree + resona.png. */

@@ -5,6 +5,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import dev.jackderganove.resona.desktop.data.Paths
 import dev.jackderganove.resona.desktop.data.Track
+import dev.jackderganove.resona.desktop.system.Platform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -53,9 +54,7 @@ object AISync {
     private val modelDir get() = File(Paths.dataDir, "models").apply { mkdirs() }
 
     fun whisperBinary(): String? =
-        listOf("whisper-cli", "whisper-cpp", "whisper.cpp").firstOrNull { b ->
-            System.getenv("PATH").orEmpty().split(':').any { File(it, b).canExecute() }
-        }
+        listOf("whisper-cli", "whisper-cpp", "whisper.cpp").firstNotNullOfOrNull(Platform::findTool)
 
     fun suitsCtc(texts: List<String>): Boolean {
         val letters = texts.joinToString("").filter { it.isLetter() }
@@ -76,7 +75,7 @@ object AISync {
                     if (a.matchedRatio >= 0.3) return Phase.Done(serialize(a.lines), a.matchedRatio, "CTC").also(onPhase)
                 }
             }
-            val bin = whisperBinary() ?: return Phase.Failed("whisper.cpp fehlt (sudo pacman -S whisper.cpp)").also(onPhase)
+            val bin = whisperBinary() ?: return Phase.Failed(if (Platform.isMac) "whisper.cpp fehlt (brew install whisper-cpp)" else "whisper.cpp fehlt (sudo pacman -S whisper.cpp)").also(onPhase)
             val words = whisper(bin, audio, onPhase)
             if (words.isEmpty()) return Phase.Failed("no words").also(onPhase)
             val a = LyricsAligner.align(texts, words, total)
@@ -98,7 +97,7 @@ object AISync {
 
     private fun streamUrl(t: Track): String {
         val url = if (t.source == "youtube") "https://music.youtube.com/watch?v=${t.id}" else t.webUrl ?: error("no URL")
-        val p = ProcessBuilder("yt-dlp", "-f", "bestaudio", "-g", "--no-playlist", url).redirectErrorStream(false).start()
+        val p = Platform.process(listOf("yt-dlp", "-f", "bestaudio", "-g", "--no-playlist", url)).redirectErrorStream(false).start()
         val out = p.inputStream.bufferedReader().readText().trim().lines().lastOrNull().orEmpty()
         p.waitFor(60, TimeUnit.SECONDS)
         require(out.startsWith("http")) { "yt-dlp gave no stream" }
@@ -107,7 +106,7 @@ object AISync {
 
     /** ffmpeg → 16 kHz mono float32. */
     fun decode(input: String): FloatArray {
-        val p = ProcessBuilder("ffmpeg", "-v", "error", "-i", input, "-ac", "1", "-ar", "16000", "-f", "f32le", "-").start()
+        val p = Platform.process(listOf("ffmpeg", "-v", "error", "-i", input, "-ac", "1", "-ar", "16000", "-f", "f32le", "-")).start()
         val bytes = p.inputStream.readBytes()
         p.waitFor(5, TimeUnit.MINUTES)
         require(bytes.size > 16_000 * 4) { "ffmpeg decoded nothing" }

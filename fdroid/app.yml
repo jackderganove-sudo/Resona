@@ -1,0 +1,21 @@
+Categories:
+  - Multimedia
+License: GPL-3.0-only
+AuthorName: Resona
+WebSite: https://resonaplayer.github.io
+SourceCode: https://github.com/jackderganove-sudo/Resona
+IssueTracker: https://github.com/jackderganove-sudo/Resona/issues
+Changelog: https://github.com/jackderganove-sudo/Resona/releases
+
+Name: Resona
+
+AntiFeatures:
+  NonFreeNet:
+    de: Spielt Musik von YouTube Music.
+    en-US: Plays music from YouTube Music.
+  NonFreeDep:
+    de: Enthält Google-Bibliotheken für Anmeldung und Cast.
+    en-US: Contains Google libraries for sign-in and Cast.
+
+# Nur APKs mit Resonas Release-Schlüssel kommen in die Quelle.
+AllowedAPKSigningKeys: bea3716abf76d474678de82dcbf6d2433056bd622dfad5aea3331af35f15cc2f

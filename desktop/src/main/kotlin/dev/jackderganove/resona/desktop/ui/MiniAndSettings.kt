@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.jackderganove.resona.desktop.BuildInfo
+import dev.jackderganove.resona.desktop.system.Platform
 
 /** Small always-on-top window: cover, title, transport, progress. */
 @Composable
@@ -101,7 +102,10 @@ fun SettingsScreen(model: AppModel, mprisActive: Boolean, hub: dev.jackderganove
                 Text("Resona Desktop · " + s.version(BuildInfo.VERSION))
                 Text(if (mprisActive) s.mediaKeys else s.mediaKeysOff, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    s.t(
+                    if (Platform.isMac) s.t(
+                        "Tastatur: Leertaste Play/Pause · ←/→ 5 s spulen · ⌘←/⌘→ Titel zurück/vor · ↑/↓ Lautstärke · ⌘F Suche · ⌘L Player/Lyrics · ⌘D Drop · ⌘M Mini-Lyrics · Esc zurück",
+                        "Keys: Space play/pause · ←/→ seek 5 s · ⌘←/⌘→ previous/next · ↑/↓ volume · ⌘F search · ⌘L player/lyrics · ⌘D drop · ⌘M mini lyrics · Esc back",
+                    ) else s.t(
                         "Tastatur: Leertaste Play/Pause · ←/→ 5 s spulen · Strg+←/→ Titel zurück/vor · ↑/↓ Lautstärke · Strg+F Suche · Strg+L Player/Lyrics · Strg+D Drop · Strg+M Mini-Lyrics · Esc zurück · Medientasten über MPRIS",
                         "Keys: Space play/pause · ←/→ seek 5 s · Ctrl+←/→ previous/next · ↑/↓ volume · Ctrl+F search · Ctrl+L player/lyrics · Ctrl+D drop · Ctrl+M mini lyrics · Esc back · media keys via MPRIS",
                     ),

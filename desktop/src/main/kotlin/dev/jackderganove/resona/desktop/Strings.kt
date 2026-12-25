@@ -1,5 +1,6 @@
 package dev.jackderganove.resona.desktop
 
+import dev.jackderganove.resona.desktop.system.Platform
 import moe.rukamori.archivetune.history.HistoryMixes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -44,8 +45,8 @@ class Strings(val locale: Locale = Locale.getDefault()) {
     val skippedMark get() = t("übersprungen", "skipped")
     val historyOff get() = t("Verlauf pausieren", "Pause history")
     val historyOn get() = t("Verlauf aufzeichnen", "Record history")
-    val mpvMissing get() = t("libmpv nicht gefunden. Bitte mpv und yt-dlp installieren (z. B. „sudo pacman -S mpv yt-dlp“).", "libmpv not found. Please install mpv and yt-dlp (e.g. \"sudo pacman -S mpv yt-dlp\").")
-    val loadFailed get() = t("Song konnte nicht geladen werden (yt-dlp aktuell?).", "Could not load the song (is yt-dlp up to date?).")
+    val mpvMissing get() = if (Platform.isMac) t("libmpv konnte nicht geladen werden. Bitte Resona neu installieren.", "Could not load libmpv. Please reinstall Resona.") else t("libmpv nicht gefunden. Bitte mpv und yt-dlp installieren (z. B. „sudo pacman -S mpv yt-dlp“).", "libmpv not found. Please install mpv and yt-dlp (e.g. \"sudo pacman -S mpv yt-dlp\").")
+    val loadFailed get() = if (Platform.isMac) t("Song konnte nicht geladen werden (neueste Resona-Version?).", "Could not load the song (is Resona up to date?).") else t("Song konnte nicht geladen werden (yt-dlp aktuell?).", "Could not load the song (is yt-dlp up to date?).")
     val radioFailed get() = t("Radio konnte nicht geladen werden.", "Could not load the radio.")
     val saveAsPlaylist get() = t("Als Playlist speichern", "Save as playlist")
     fun saved(name: String) = t("Playlist „$name“ gespeichert", "Saved playlist \"$name\"")
@@ -64,8 +65,8 @@ class Strings(val locale: Locale = Locale.getDefault()) {
     val miniOnTop get() = t("Mini-Player immer im Vordergrund", "Mini player always on top")
     val recordHistory get() = t("Verlauf aufzeichnen", "Record listening history")
     val recordHistoryHint get() = t("Wiedergaben ab 30 s landen im Verlauf und in den Mixen. Kürzere zählen als übersprungen.", "Plays of 30 s or more go into the history and the mixes; shorter ones count as skipped.")
-    val mediaKeys get() = t("Medientasten und Mediensteuerung (MPRIS) sind aktiv.", "Media keys and media controls (MPRIS) are active.")
-    val mediaKeysOff get() = t("Keine Sitzungs-D-Bus gefunden: Medientasten sind aus.", "No session D-Bus found: media keys are off.")
+    val mediaKeys get() = if (Platform.isMac) t("Medientasten und Kontrollzentrum sind aktiv.", "Media keys and Control Centre are active.") else t("Medientasten und Mediensteuerung (MPRIS) sind aktiv.", "Media keys and media controls (MPRIS) are active.")
+    val mediaKeysOff get() = if (Platform.isMac) t("Medientasten sind aus.", "Media keys are off.") else t("Keine Sitzungs-D-Bus gefunden: Medientasten sind aus.", "No session D-Bus found: media keys are off.")
     fun version(v: String) = t("Version $v", "Version $v")
     val syncTitle get() = t("Geräte im Heimnetz", "Devices on your home network")
     val syncOff get() = t("Der Abgleich ist ausgeschaltet.", "Sync is off.")

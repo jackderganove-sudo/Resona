@@ -1,5 +1,6 @@
 package dev.jackderganove.resona.desktop.data
 
+import dev.jackderganove.resona.desktop.system.Platform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,7 +65,7 @@ class Downloads(private val db: Database, val root: File = File(Paths.musicDir, 
                 "--parse-metadata", "${t.title.replace(":", "\\:")}:%(title)s",
                 "-o", File(dir, target.nameWithoutExtension + ".%(ext)s").path, url,
             )
-        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        val p = Platform.process(cmd).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().readText()
         if (!p.waitFor(15, TimeUnit.MINUTES)) {
             p.destroy()

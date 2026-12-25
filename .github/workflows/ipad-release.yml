@@ -31,7 +31,9 @@ env:
 jobs:
   build:
     name: Build unsigned IPA
-    runs-on: macos-latest
+    # Intel: the arm64 Mac runners (macos-latest) often get no free machine,
+    # the job then fails after 15 minutes. The IPA itself is arm64 either way.
+    runs-on: macos-26-intel
     defaults:
       run:
         working-directory: ipad
