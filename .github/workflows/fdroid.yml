@@ -1,0 +1,64 @@
+name: F-Droid-Quelle
+
+# Baut die eigene F-Droid-Quelle nach jedem Release neu und stellt sie über GitHub Pages online.
+# Mehr dazu: fdroid/README.md
+on:
+  # Ein Release aus einem Workflow löst kein "release"-Ereignis aus, deshalb workflow_run.
+  workflow_run:
+    workflows: [Resona release]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'fdroid/**'
+      - '.github/workflows/fdroid.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: fdroid
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}fdroid/repo/
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: fdroid
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: fdroidserver
+        run: |
+          pip install -q fdroidserver==2.4.6
+          echo "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)" >> "$GITHUB_PATH"
+
+      - name: Quelle bauen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+        run: |
+          echo "$FDROID_KEYSTORE_BASE64" | base64 -d > fdroid/keystore.p12
+          test -s fdroid/keystore.p12
+          fdroid/build.sh
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: fdroid/site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

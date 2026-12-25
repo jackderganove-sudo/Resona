@@ -10,6 +10,15 @@ contributors (GPLv3), with Resona's own additions ported over from the
 - The in-app updater checks this repository's releases, nothing else
 - No telemetry, no crash reporting, no remote kill switch
 
+## Install with F-Droid
+
+Add this repository in the F-Droid app (Settings, Repositories). It serves the
+64-bit ARM APK of the latest stable releases and updates itself:
+
+`https://jackderganove-sudo.github.io/Resona/fdroid/repo?fingerprint=3C00C0E8E750C75DAEC411884B1DD78801365CBD694DCF368588EC59278B6037`
+
+How it is built: [fdroid/README.md](fdroid/README.md).
+
 ## Install with Obtainium
 
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on the phone.
