@@ -57,6 +57,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -2495,6 +2497,18 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
 
+                                            // Resona: shake for other next songs; the bar is at the top, free in every state of the player.
+                                            playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(
+                                                    connection = connection,
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.TopCenter)
+                                                            .windowInsetsPadding(WindowInsets.statusBars)
+                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                )
+                                            }
+
                                             if (useRail) return@Box
 
                                             val navSlideDistance =
@@ -2962,6 +2976,11 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra("navigate_to")
             return
         }
+        // Resona: a sticker that starts a playlist.
+        moe.rukamori.archivetune.resona.extras.NfcPlaylistPlayback.take(intent)?.let { link ->
+            playNfcPlaylist(link)
+            return
+        }
         val dataUri = intent.data
         if (isBackupUri(dataUri)) {
             pendingBackupRestoreUri = dataUri
@@ -2993,6 +3012,37 @@ class MainActivity : ComponentActivity() {
             return
         }
         handleDeepLinkIntent(intent, navController)
+    }
+
+    private fun playNfcPlaylist(link: moe.rukamori.archivetune.resona.extras.NfcPlaylistLink) {
+        lifecycleScope.launch {
+            val enabled =
+                withContext(Dispatchers.IO) { dataStore.get(moe.rukamori.archivetune.resona.extras.NfcPlaylistsKey, true) }
+            if (!enabled) {
+                Toast.makeText(this@MainActivity, R.string.resona_nfc_switched_off, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val loaded =
+                try {
+                    withContext(Dispatchers.IO) {
+                        moe.rukamori.archivetune.resona.extras.NfcPlaylistPlayback.load(database, link)
+                    }
+                } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    reportException(error)
+                    null
+                }
+            if (loaded == null) {
+                Toast.makeText(this@MainActivity, R.string.resona_nfc_not_found, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val (title, queue) = loaded
+            pendingDeepLinkQueue = queue
+            startMusicServiceSafely()
+            playPendingDeepLinkQueueIfReady()
+            Toast.makeText(this@MainActivity, getString(R.string.resona_nfc_playing, title), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun handleExternalAudioIntent(intent: Intent): Boolean {

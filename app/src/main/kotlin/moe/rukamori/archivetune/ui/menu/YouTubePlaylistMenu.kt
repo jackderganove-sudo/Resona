@@ -74,6 +74,8 @@ import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.resona.PlaylistMerge
+import moe.rukamori.archivetune.resona.extras.NfcPlaylistWriterDialog
+import moe.rukamori.archivetune.resona.extras.rememberNfcPlaylistsOffered
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.ListDialog
 import moe.rukamori.archivetune.ui.component.MenuAction
@@ -135,6 +137,17 @@ fun YouTubePlaylistMenu(
 
     val notAddedList by remember {
         mutableStateOf(mutableListOf<MediaMetadata>())
+    }
+
+    val nfcOffered = rememberNfcPlaylistsOffered()
+    var showNfcDialog by remember { mutableStateOf(false) }
+    if (showNfcDialog) {
+        NfcPlaylistWriterDialog(
+            playlistName = playlist.title,
+            localId = dbPlaylist?.playlist?.id,
+            browseId = playlist.id,
+            onDismiss = { showNfcDialog = false },
+        )
     }
 
     val getSongIds: suspend () -> List<String> = {
@@ -603,6 +616,13 @@ fun YouTubePlaylistMenu(
                 icon = R.drawable.add,
                 onClick = { showImportPlaylistDialog = true },
             )
+            if (nfcOffered) {
+                action(
+                    title = stringResource(R.string.resona_nfc_write),
+                    icon = R.drawable.resona_nfc,
+                    onClick = { showNfcDialog = true },
+                )
+            }
             toggle(
                 title = stringResource(R.string.yt_sync),
                 icon = R.drawable.sync,

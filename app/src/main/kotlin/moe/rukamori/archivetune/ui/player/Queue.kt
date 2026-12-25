@@ -164,6 +164,7 @@ fun Queue(
     }
     AddToPlaylistDialog(
         isVisible = model?.playlistDialog == true,
+        songIdsToCheck = viewModel::selectedSongIds,
         onGetSong = viewModel::prepareSelectedSongs,
         onDismiss = { onAction(QueueAction.DismissPlaylist) },
         onAddComplete = viewModel::playlistAdded,

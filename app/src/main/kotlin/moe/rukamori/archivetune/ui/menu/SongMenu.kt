@@ -290,6 +290,7 @@ fun SongMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { listOf(song.id) },
         onGetSong = {
             listOf(song.id)
         },

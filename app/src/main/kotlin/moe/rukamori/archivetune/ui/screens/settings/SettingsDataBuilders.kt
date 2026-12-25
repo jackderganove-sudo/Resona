@@ -123,6 +123,16 @@ fun buildSettingsContent(
             accentColor = MaterialTheme.colorScheme.primary,
             onClick = { navController.navigate("settings/privacy") },
         )
+    // Resona: switches of the small extras.
+    val extras =
+        SettingsItem(
+            key = "resona_extras",
+            icon = painterResource(R.drawable.auto_awesome),
+            title = stringResource(R.string.resona_extras),
+            subtitle = stringResource(R.string.resona_extras_desc),
+            accentColor = MaterialTheme.colorScheme.tertiary,
+            onClick = { navController.navigate(moe.rukamori.archivetune.resona.extras.EXTRAS_SETTINGS_ROUTE) },
+        )
     val integration =
         SettingsItem(
             key = "integration",
@@ -290,7 +300,7 @@ fun buildSettingsContent(
                 SettingsGroup(
                     key = "player_content",
                     title = stringResource(R.string.settings_section_player_content),
-                    items = listOf(canvas, content, mediaNotification, behavior),
+                    items = listOf(canvas, content, mediaNotification, behavior, extras),
                 ),
             )
             add(

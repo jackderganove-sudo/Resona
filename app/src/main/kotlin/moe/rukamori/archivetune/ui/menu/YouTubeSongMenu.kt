@@ -175,6 +175,7 @@ fun YouTubeSongMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { listOf(song.id) },
         onGetSong = {
             database.withTransaction {
                 insert(song.toMediaMetadata())

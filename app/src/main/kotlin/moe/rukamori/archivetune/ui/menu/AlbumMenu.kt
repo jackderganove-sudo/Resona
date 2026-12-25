@@ -214,6 +214,7 @@ fun AlbumMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { songs.map { it.id } },
         onGetSong = {
             songs.map { it.id }
         },

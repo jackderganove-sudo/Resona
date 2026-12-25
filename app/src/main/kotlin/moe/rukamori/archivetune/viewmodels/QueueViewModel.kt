@@ -233,6 +233,8 @@ class QueueViewModel @Inject constructor(
         edit.discard(removal)
     }
 
+    suspend fun selectedSongIds(): List<String> = withContext(Dispatchers.Main.immediate) { edit.songIds(selected.toSet()) }
+
     suspend fun prepareSelectedSongs(): List<String> = try {
         withContext(Dispatchers.Main.immediate) { edit.prepareSongs(selected.toSet()) }
     } catch (error: CancellationException) { throw error } catch (error: Exception) { failure(error); emptyList() }

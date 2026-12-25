@@ -60,6 +60,8 @@ import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.resona.lossless.LosslessRoutes
 import moe.rukamori.archivetune.resona.PlaylistMerge
+import moe.rukamori.archivetune.resona.extras.NfcPlaylistWriterDialog
+import moe.rukamori.archivetune.resona.extras.rememberNfcPlaylistsOffered
 import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.ui.component.AssignTagsDialog
 import moe.rukamori.archivetune.ui.component.DefaultDialog
@@ -361,12 +363,24 @@ public fun PlaylistMenu(
         )
     }
 
+    val nfcOffered = rememberNfcPlaylistsOffered()
+    var showNfcDialog by remember { mutableStateOf(false) }
+    if (showNfcDialog) {
+        NfcPlaylistWriterDialog(
+            playlistName = playlist.playlist.name,
+            localId = playlist.id,
+            browseId = playlist.playlist.browseId,
+            onDismiss = { showNfcDialog = false },
+        )
+    }
+
     var showAddToPlaylistDialog by remember {
         mutableStateOf(false)
     }
 
     AddToPlaylistDialog(
         isVisible = showAddToPlaylistDialog,
+        songIdsToCheck = { songs.map(Song::id) },
         onGetSong = { songs.map(Song::id) },
         onDismiss = { showAddToPlaylistDialog = false },
         isExcluded = { candidate ->
@@ -670,6 +684,13 @@ public fun PlaylistMenu(
                     icon = R.drawable.style,
                     onClick = { showAssignTagsDialog = true },
                 )
+                if (nfcOffered) {
+                    action(
+                        title = stringResource(R.string.resona_nfc_write),
+                        icon = R.drawable.resona_nfc,
+                        onClick = { showNfcDialog = true },
+                    )
+                }
             }
         }
 

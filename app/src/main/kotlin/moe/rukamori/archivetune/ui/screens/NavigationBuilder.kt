@@ -574,6 +574,9 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/internet") {
         InternetSettings(navController)
     }
+    composable(moe.rukamori.archivetune.resona.extras.EXTRAS_SETTINGS_ROUTE) {
+        moe.rukamori.archivetune.resona.extras.ExtrasSettings(navController)
+    }
     composable("settings/player") {
         PlayerSettings(navController)
     }

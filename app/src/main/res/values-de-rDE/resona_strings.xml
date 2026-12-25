@@ -940,4 +940,62 @@
         <item quantity="one">%1$d Song weg: Ersatz suchen</item>
         <item quantity="other">%1$d Songs weg: Ersatz suchen</item>
     </plurals>
+
+    <!-- Kleine Extras, jedes mit Schalter unter Einstellungen > Extras -->
+    <string name="resona_extras">Extras</string>
+    <string name="resona_extras_desc">Kleine Resona-Funktionen, jede lässt sich ausschalten</string>
+    <string name="resona_already_in_title">„Schon in“ anzeigen</string>
+    <string name="resona_already_in_desc">Beim Hinzufügen zu einer Playlist siehst du, in welchen Playlists der Song schon ist</string>
+    <string name="resona_already_in">Schon in: %1$s</string>
+    <plurals name="resona_already_in_more">
+        <item quantity="one">Schon in: %1$s und %2$d weiteren</item>
+        <item quantity="other">Schon in: %1$s und %2$d weiteren</item>
+    </plurals>
+    <string name="resona_already_in_mark">Schon drin</string>
+    <string name="resona_already_in_mark_of">%1$d von %2$d schon drin</string>
+    <string name="resona_artist_story_title">Du und dieser Künstler</string>
+    <string name="resona_artist_story_desc">Auf der Künstlerseite: dein erster Song, deine Hörzeit und dein Lieblingssong</string>
+    <string name="resona_artist_story_heading">Du und %1$s</string>
+    <string name="resona_artist_story_first">Erster Song</string>
+    <string name="resona_artist_story_time">Hörzeit</string>
+    <string name="resona_artist_story_favourite">Lieblingssong</string>
+    <string name="resona_artist_story_about">etwa %1$s</string>
+    <string name="resona_artist_story_hours_minutes">%1$d Std. %2$d Min.</string>
+    <plurals name="resona_artist_story_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="resona_artist_story_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="resona_artist_story_plays">
+        <item quantity="one">%1$d-mal gehört</item>
+        <item quantity="other">%1$d-mal gehört</item>
+    </plurals>
+    <string name="resona_shake_title">Schütteln für andere Songs</string>
+    <string name="resona_shake_desc">Schütteln wählt die nächsten Songs neu, solange Resona offen ist. Eine Playlist wird neu gemischt</string>
+    <string name="resona_shake_new_songs">Nächste Songs neu gewählt</string>
+    <string name="resona_shake_shuffled">Nächste Songs neu gemischt</string>
+    <string name="resona_shake_nothing">Keine anderen nächsten Songs gefunden</string>
+    <string name="resona_shake_failed">Andere Songs konnten nicht geladen werden</string>
+    <string name="resona_shake_not_casting">Neu mischen geht beim Streamen auf ein Gerät nicht</string>
+    <string name="resona_shake_undo">Schütteln rückgängig</string>
+    <string name="resona_nfc_title">NFC-Aufkleber</string>
+    <string name="resona_nfc_desc">Handy an den Aufkleber halten, und seine Playlist startet. Beschreiben kannst du Aufkleber im Menü einer Playlist</string>
+    <string name="resona_nfc_write">Auf NFC-Aufkleber schreiben</string>
+    <string name="resona_nfc_hold">Halte den Aufkleber an die Rückseite des Handys. Er startet dann „%1$s“.</string>
+    <string name="resona_nfc_written">Fertig. Der Aufkleber startet jetzt „%1$s“.</string>
+    <string name="resona_nfc_not_empty">Auf dem Aufkleber ist schon etwas anderes. Tippe auf „Überschreiben“ und halte ihn dann nochmal ans Handy.</string>
+    <string name="resona_nfc_overwrite">Überschreiben</string>
+    <string name="resona_nfc_read_only">Dieser Aufkleber ist gesperrt und lässt sich nicht beschreiben.</string>
+    <string name="resona_nfc_too_small">Auf diesem Aufkleber ist zu wenig Platz.</string>
+    <string name="resona_nfc_unsupported">Dieser Aufkleber geht dafür nicht. NTAG213, NTAG215 oder NTAG216 passen.</string>
+    <string name="resona_nfc_lost">Das hat nicht geklappt. Halte den Aufkleber ruhig und versuch es nochmal.</string>
+    <string name="resona_nfc_off">NFC ist auf diesem Handy ausgeschaltet.</string>
+    <string name="resona_nfc_turn_on">NFC einschalten</string>
+    <string name="resona_nfc_shuffle">Gemischt abspielen</string>
+    <string name="resona_nfc_playing">„%1$s“ läuft</string>
+    <string name="resona_nfc_not_found">Die Playlist des Aufklebers konnte nicht geladen werden</string>
+    <string name="resona_nfc_switched_off">NFC-Aufkleber sind unter Einstellungen &gt; Extras ausgeschaltet</string>
 </resources>
