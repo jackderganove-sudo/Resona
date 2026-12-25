@@ -20,6 +20,9 @@ on:
       - 'ipad/**'
       - '.github/workflows/ipad-*.yml'
       - '.github/workflows/desktop.yml'
+      # F-Droid source: fdroid.yml
+      - 'fdroid/**'
+      - '.github/workflows/fdroid.yml'
   workflow_dispatch:
     inputs:
       prerelease:

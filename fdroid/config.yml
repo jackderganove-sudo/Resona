@@ -1,0 +1,12 @@
+# F-Droid-Quelle von Resona (fdroidserver). Wie sie gebaut wird: README.md in diesem Ordner.
+repo_url: https://jackderganove-sudo.github.io/Resona/fdroid/repo
+repo_name: Resona
+repo_description: Offizielle Quelle für Resona, den Musikplayer für YouTube Music. Stabile Versionen für Android.
+repo_icon: icon.png
+
+# Der Schlüssel liegt nur als Secret in GitHub Actions, nie im Repo.
+repo_keyalias: resona-fdroid
+keystore: keystore.p12
+keydname: CN=Resona F-Droid
+keystorepass: {env: FDROID_KEYSTORE_PASS}
+keypass: {env: FDROID_KEYSTORE_PASS}

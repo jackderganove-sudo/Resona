@@ -1,0 +1,12 @@
+Resona spielt YouTube Music und Musik, die auf deinem Gerät liegt.
+
+* Mitlaufende Songtexte
+* Wiedergabe im Hintergrund, ohne Werbung
+* Playlists, Lieblingssongs und Abos aus deinem YouTube-Music-Konto
+* Equalizer, Tempo, Tonhöhe und Überblenden
+* Farben passend zum Cover
+* Abgleich mit Resona auf dem Computer im Heimnetz
+
+Resona ist ein Fork von ArchiveTune (GPLv3) und steht in keiner Verbindung zu YouTube oder Google.
+
+Diese Version läuft auf Geräten mit 64-Bit-ARM, also fast allen Android-Handys seit 2017. Für andere Geräte gibt es eine größere APK auf der Webseite.

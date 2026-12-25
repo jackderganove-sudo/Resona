@@ -1,0 +1,6 @@
+/keystore.*
+/repo/
+/tmp/
+/site/
+/metadata/*.yml
+/metadata/*/*/changelogs/
