@@ -16,6 +16,7 @@ class EditQueueUseCase @Inject constructor(private val repository: QueueReposito
     fun shuffle() = repository.shuffle()
     fun repeat() = repository.repeat()
     fun like() = repository.like()
+    fun rememberClearedQueue() = repository.rememberClearedQueue()
     fun clearContinuation() = repository.clearContinuation()
     fun chip(id: String) = repository.chip(id)
     fun refresh(force: Boolean = false) = repository.refresh(force)
@@ -28,6 +29,7 @@ class EditQueueUseCase @Inject constructor(private val repository: QueueReposito
     suspend fun lock(value: Boolean) = repository.lock(value)
     suspend fun autoplay(value: Boolean) = repository.autoplay(value)
     fun move(id: String, after: String?) = repository.move(id, after)
+    fun songIds(ids: Set<String>) = repository.songIds(ids)
     suspend fun prepareSongs(ids: Set<String>) = repository.prepareSongs(ids)
     suspend fun createPlaylist(name: String, ids: Set<String>): Int {
         val title = name.trim()

@@ -33,7 +33,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,7 +96,9 @@ object ResonaGlass {
 }
 
 @Composable
-fun resonaGlassTint(): Color = ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest, ResonaGlass.coverColor)
+fun resonaGlassTint(): Color =
+    // Opaque on purpose: inside a glass menu the theme's container colours are see-through.
+    ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 1f), ResonaGlass.coverColor)
 
 /**
  * Fill for small glass controls inside content (chips, filter buttons, menus):
@@ -245,6 +249,63 @@ fun rememberCrossWindowBlur(): Boolean {
 fun resonaSheetColor(blur: Boolean): Color =
     resonaGlassTint().copy(alpha = if (blur) ResonaGlass.TINT_OPACITY else ResonaGlass.FALLBACK_OPACITY)
 
+private fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return if (la > lb) la / lb else lb / la
+}
+
+/**
+ * [resonaGlassTint] pulled towards the theme's surface until [text] reads on it (4.5:1).
+ * With a bright cover the tint alone gets too light for the dark theme's text (Pixel test 23.12.2026).
+ */
+@Composable
+fun resonaReadableGlassTint(text: Color = MaterialTheme.colorScheme.onSurface): Color {
+    val tint = resonaGlassTint()
+    val surface = MaterialTheme.colorScheme.surface
+    return remember(tint, surface, text) { readableGlass(tint, surface, text, backdrop = null) }
+}
+
+/**
+ * Sheet colour for a blurred sheet with its text straight on the glass (the queue): the
+ * usual sheet glass where that is readable, denser and closer to the surface over covers
+ * that would swallow the text.
+ */
+@Composable
+fun resonaReadableSheetColor(): Color {
+    val tint = resonaGlassTint()
+    val surface = MaterialTheme.colorScheme.surface
+    val text = MaterialTheme.colorScheme.onSurfaceVariant
+    val cover = ResonaGlass.coverColor
+    return remember(tint, surface, text, cover) {
+        // What the blur shows is only known roughly: the cover colour, well on the way to the
+        // unfavourable extreme (a white cover can have a dark main colour).
+        val extreme = if (text.luminance() > surface.luminance()) Color.White else Color.Black
+        val behind = SHEET_SCRIM.compositeOver(lerp(cover ?: extreme, extreme, 0.7f))
+        readableGlass(tint, surface, text, behind)
+    }
+}
+
+/** Material's scrim behind a modal sheet. */
+private val SHEET_SCRIM = Color.Black.copy(alpha = 0.32f)
+private const val READABLE_CONTRAST = 4.5f
+private const val READABLE_STEPS = 10
+private const val READABLE_MAX_OPACITY = 0.8f
+
+/** Opaque colour without [backdrop], else a see-through one that is readable over it. */
+internal fun readableGlass(tint: Color, surface: Color, text: Color, backdrop: Color?): Color {
+    var color = tint
+    for (step in 0..READABLE_STEPS) {
+        val t = step / READABLE_STEPS.toFloat()
+        color = lerp(tint, surface, t)
+        if (backdrop != null) {
+            color = color.copy(alpha = ResonaGlass.TINT_OPACITY + (READABLE_MAX_OPACITY - ResonaGlass.TINT_OPACITY) * t)
+        }
+        if (contrast(text, if (backdrop != null) color.compositeOver(backdrop) else color) >= READABLE_CONTRAST) break
+    }
+    return color
+}
+
 /** Call inside a sheet's / dialog's content: blurs the app behind that window (Android 12+). */
 @Composable
 fun ResonaWindowBlurBehind(enabled: Boolean) {
@@ -290,9 +351,9 @@ fun AlertDialog(
         dismissButton = dismissButton,
         icon = icon,
         title = title,
-        text = text,
+        text = text?.let { { moe.rukamori.archivetune.resona.liquid.ResonaGlassContent(windowBlur, it) } },
         shape = shape,
-        containerColor = containerColor.takeOrElse { resonaSheetColor(windowBlur) },
+        containerColor = containerColor.takeOrElse { moe.rukamori.archivetune.resona.liquid.resonaMenuColor(windowBlur) },
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,

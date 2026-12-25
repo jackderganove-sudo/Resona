@@ -35,6 +35,12 @@
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="s" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Resona extras: NFC stickers that start a playlist. -->
+    <uses-permission android:name="android.permission.NFC" />
+
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false" />
 
     <uses-feature
         android:name="android.hardware.usb.host"
@@ -113,6 +119,17 @@
 
                 <data
                     android:host="together"
+                    android:scheme="resona" />
+            </intent-filter>
+
+            <!-- Resona extras: NFC sticker with a playlist (NfcPlaylistLink); only NFC, no web links -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data
+                    android:host="nfc"
                     android:scheme="resona" />
             </intent-filter>
 

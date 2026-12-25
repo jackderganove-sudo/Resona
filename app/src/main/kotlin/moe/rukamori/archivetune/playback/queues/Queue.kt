@@ -19,6 +19,9 @@ interface Queue {
     val recommendationOnlyContinuation: Boolean get() = isRadio
     val queueChips: List<QueueChip> get() = emptyList()
 
+    /** Navigation route of the playlist, album, ... this queue plays; null when unknown. */
+    val sourceRoute: String? get() = null
+
     suspend fun getInitialStatus(): Status
 
     fun shouldExpandToFullQueueWhenAutoLoadMoreDisabled(): Boolean = false

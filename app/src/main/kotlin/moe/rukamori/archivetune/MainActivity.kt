@@ -57,6 +57,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -242,6 +244,8 @@ import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.constants.NavigationBarModeKey
 import moe.rukamori.archivetune.constants.PauseSearchHistoryKey
 import moe.rukamori.archivetune.constants.DevTestModeUntilKey
+import moe.rukamori.archivetune.resona.playingfrom.LocalPlayingFromClick
+import moe.rukamori.archivetune.resona.playingfrom.rememberPlayingFromClick
 import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
@@ -988,9 +992,10 @@ class MainActivity : ComponentActivity() {
                 }
 
             // Resona: glass tint follows the resolved theme colour (cover / wallpaper / custom).
+            // Read here, not in the effect: only a read in composition runs it again when the setting changes.
+            val liquidGlass = glassStyle == moe.rukamori.archivetune.constants.ResonaGlassStyle.LIQUID
             androidx.compose.runtime.SideEffect {
-                moe.rukamori.archivetune.resona.ResonaGlass.liquid =
-                    glassStyle == moe.rukamori.archivetune.constants.ResonaGlassStyle.LIQUID
+                moe.rukamori.archivetune.resona.ResonaGlass.liquid = liquidGlass
                 moe.rukamori.archivetune.resona.ResonaGlass.coverColor =
                     if (viceTheme) moe.rukamori.archivetune.resona.ViceTheme.Pink else resolvedThemeColor.takeUnless { it == DefaultThemeColor }
                 // Only when the cover really has several hues (else the extractor's filler colours would show).
@@ -2452,7 +2457,10 @@ class MainActivity : ComponentActivity() {
                                                     }
                                                 }
 
-                                            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides playerBackDispatcherOwner) {
+                                            CompositionLocalProvider(
+                                                LocalNavigationEventDispatcherOwner provides playerBackDispatcherOwner,
+                                                LocalPlayingFromClick provides rememberPlayingFromClick(navController, playerBottomSheetState),
+                                            ) {
                                                 BottomSheetPlayer(
                                                     state = playerBottomSheetState,
                                                     navController = navController,
@@ -2462,6 +2470,42 @@ class MainActivity : ComponentActivity() {
                                                     navigationBarMode = if (liquidBars) NavigationBarMode.STANDALONE else navigationBarMode,
                                                     focusRequester = playerFocusRequester,
                                                     exitLeftFocusRequester = if (isTvDevice && useRail) tvRailFocusRequester else null,
+                                                )
+                                            }
+
+                                            // Resona: the player was swiped away by mistake.
+                                            playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.queue.DismissedQueueOffer(
+                                                    connection = connection,
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .padding(
+                                                                start = NavigationBarHorizontalPadding,
+                                                                // Beside the round button on the home page.
+                                                                end =
+                                                                    NavigationBarHorizontalPadding +
+                                                                        if (showHomeOverflowFab) HomeOverflowFabSpace else 0.dp,
+                                                                bottom =
+                                                                    bottomInset + MiniPlayerBottomSpacing +
+                                                                        if (shouldShowNavigationBar && !useRail) {
+                                                                            floatingBarsBottomPadding + navVisibleHeight
+                                                                        } else {
+                                                                            0.dp
+                                                                        },
+                                                            ),
+                                                )
+                                            }
+
+                                            // Resona: shake for other next songs; the bar is at the top, free in every state of the player.
+                                            playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(
+                                                    connection = connection,
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.TopCenter)
+                                                            .windowInsetsPadding(WindowInsets.statusBars)
+                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
                                                 )
                                             }
 
@@ -2932,6 +2976,11 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra("navigate_to")
             return
         }
+        // Resona: a sticker that starts a playlist.
+        moe.rukamori.archivetune.resona.extras.NfcPlaylistPlayback.take(intent)?.let { link ->
+            playNfcPlaylist(link)
+            return
+        }
         val dataUri = intent.data
         if (isBackupUri(dataUri)) {
             pendingBackupRestoreUri = dataUri
@@ -2963,6 +3012,37 @@ class MainActivity : ComponentActivity() {
             return
         }
         handleDeepLinkIntent(intent, navController)
+    }
+
+    private fun playNfcPlaylist(link: moe.rukamori.archivetune.resona.extras.NfcPlaylistLink) {
+        lifecycleScope.launch {
+            val enabled =
+                withContext(Dispatchers.IO) { dataStore.get(moe.rukamori.archivetune.resona.extras.NfcPlaylistsKey, true) }
+            if (!enabled) {
+                Toast.makeText(this@MainActivity, R.string.resona_nfc_switched_off, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val loaded =
+                try {
+                    withContext(Dispatchers.IO) {
+                        moe.rukamori.archivetune.resona.extras.NfcPlaylistPlayback.load(database, link)
+                    }
+                } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    reportException(error)
+                    null
+                }
+            if (loaded == null) {
+                Toast.makeText(this@MainActivity, R.string.resona_nfc_not_found, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val (title, queue) = loaded
+            pendingDeepLinkQueue = queue
+            startMusicServiceSafely()
+            playPendingDeepLinkQueueIfReady()
+            Toast.makeText(this@MainActivity, getString(R.string.resona_nfc_playing, title), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun handleExternalAudioIntent(intent: Intent): Boolean {
@@ -3377,6 +3457,9 @@ val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No Downl
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
 
 private val HomeOverflowFabSpacing = 12.dp
+
+/** Width of the button (56 dp) with the menu's own padding (16 dp) and a gap. */
+private val HomeOverflowFabSpace = 80.dp
 private const val HomeOverflowFabIconRotation = 90f
 
 @Composable

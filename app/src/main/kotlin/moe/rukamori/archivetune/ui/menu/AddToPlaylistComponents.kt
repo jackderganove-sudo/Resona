@@ -144,7 +144,7 @@ internal fun AddToPlaylistFrame(
                 }
             }
 
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -159,7 +159,6 @@ internal fun AddToPlaylistFrame(
                             alpha = entranceAlpha.value
                         },
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 if (wide) {
                     Row(
@@ -626,7 +625,11 @@ internal fun PlaylistDestinationArtwork(
 }
 
 @Composable
-internal fun PlaylistDestinationSupporting(playlist: Playlist) {
+internal fun PlaylistDestinationSupporting(
+    playlist: Playlist,
+    // Resona: "already in", behind the number of songs.
+    mark: String? = null,
+) {
     val songCount =
         if (playlist.songCount == 0 && playlist.playlist.remoteSongCount != null) {
             playlist.playlist.remoteSongCount
@@ -653,6 +656,20 @@ internal fun PlaylistDestinationSupporting(playlist: Playlist) {
         } else {
             Text(
                 text = songCountText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (mark != null) {
+            Icon(
+                painter = painterResource(R.drawable.check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = mark,
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

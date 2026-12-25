@@ -27,6 +27,7 @@ import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
 import moe.rukamori.archivetune.db.entities.Artist
 import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.playback.queues.ListQueue
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.ui.component.MenuAction
 import moe.rukamori.archivetune.ui.component.MenuArtworkStyle
 import moe.rukamori.archivetune.ui.component.MenuHero
@@ -86,6 +87,7 @@ fun ArtistMenu(
                                 playerConnection.playQueue(
                                     ListQueue(
                                         title = artist.artist.name,
+                                        sourceRoute = PlayingFromRoutes.artist(artist.id),
                                         items = songs,
                                     ),
                                 )
@@ -111,6 +113,7 @@ fun ArtistMenu(
                                 playerConnection.playQueue(
                                     ListQueue(
                                         title = artist.artist.name,
+                                        sourceRoute = PlayingFromRoutes.artist(artist.id),
                                         items = songs,
                                     ),
                                 )

@@ -75,12 +75,31 @@ sealed interface HomeAction {
 
     data object LoadMoreQuickPicks : HomeAction
 
+    /** "Weniger davon" on a quick picks card. */
+    data class LessLikeQuickPick(
+        val songId: String,
+    ) : HomeAction
+
+    /** Saves the next quick picks, starting with [fromSongId], as a playlist. */
+    data class SaveQuickPicks(
+        val fromSongId: String?,
+        val download: Boolean,
+    ) : HomeAction
+
     data class OpenRemoteItem(
         val itemId: String,
     ) : HomeAction
 }
 
 sealed interface HomeEvent {
+    data object QuickPickDisliked : HomeEvent
+
+    /** [songCount] is 0 when nothing could be saved. */
+    data class QuickPicksSaved(
+        val songCount: Int,
+        val download: Boolean,
+    ) : HomeEvent
+
     data class OpenPodcast(
         val browseId: String,
     ) : HomeEvent

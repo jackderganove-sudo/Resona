@@ -10,6 +10,7 @@
 package moe.rukamori.archivetune.ui.player
 
 import androidx.compose.ui.draw.clip
+import moe.rukamori.archivetune.resona.playingfrom.playingFromClickable
 import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -439,7 +440,7 @@ private fun V11Header(
             )
         }
         Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            modifier = Modifier.weight(1f).playingFromClickable().padding(horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

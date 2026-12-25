@@ -52,7 +52,7 @@ fun NewActionButton(
     backgroundColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
 ) {
-    val containerColor = if (backgroundColor.isSpecified) backgroundColor else MaterialTheme.colorScheme.surfaceContainerHigh
+    val containerColor = if (backgroundColor.isSpecified) backgroundColor else moe.rukamori.archivetune.resona.liquid.resonaMenuButtonColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     val actionContentColor = if (contentColor.isSpecified) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
 
     FilledTonalButton(

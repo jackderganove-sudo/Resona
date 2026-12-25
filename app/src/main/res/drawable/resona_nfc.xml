@@ -1,0 +1,13 @@
+<!-- Resona: sticker with radio waves (own drawing) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:pathData="M5.5,9.5C6.4,11 6.4,13 5.5,14.5M9.2,7.2C11,10.1 11,13.9 9.2,16.8M12.9,4.9C15.6,9.2 15.6,14.8 12.9,19.1M16.6,2.6C20.2,8.3 20.2,15.7 16.6,21.4"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+</vector>

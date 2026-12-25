@@ -70,6 +70,7 @@ import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.EOFException
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -99,6 +100,14 @@ class DownloadUtil
         private val downloadPreloadLock = Any()
         private val playbackCacheReuseIds = ConcurrentHashMap.newKeySet<String>()
         private val persistedMetadata = ConcurrentHashMap<String, DownloadMetadataSignature>()
+
+        private val refusedStreams =
+            moe.rukamori.archivetune.resona.stream.RefusedDownloadStreams(
+                forgetLinks = YTPlayerUtils::invalidateCachedStreamUrls,
+                blockClient = { mediaId, clientKey, httpStatus ->
+                    YTPlayerUtils.markStreamClientFailed(mediaId, clientKey, httpStatus)
+                },
+            )
 
         private var downloadPreloadTargetId: String? = null
         private var downloadPreloadJob: Job? = null
@@ -196,11 +205,16 @@ class DownloadUtil
                     },
                     onRetry = { key, position, error ->
                         val status = (error as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
-                        moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
-                            key ?: "?", "download", "download", status,
-                            "block at %.1f MB failed: %s".format(java.util.Locale.ROOT, position / 1048576.0, error.javaClass.simpleName),
-                        )
+                        // Refused links are already logged with their client (invalidateResolvedStream).
+                        if (status !in moe.rukamori.archivetune.resona.stream.RefusedDownloadStreams.REFUSAL_CODES) {
+                            moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                                key ?: "?", "download", "download", status,
+                                "block at %.1f MB failed: %s".format(java.util.Locale.ROOT, position / 1048576.0, error.javaClass.simpleName),
+                            )
+                        }
                     },
+                    // Another client's format does not fit the started file: start over right away.
+                    isFinal = { it is DownloadContentChangedException },
                     contentLength = { key ->
                         downloadCache.getContentMetadata(key).get(DOWNLOAD_CONTENT_LENGTH_METADATA_KEY, -1L).takeIf { it > 0 }
                     },
@@ -285,10 +299,12 @@ class DownloadUtil
                             }
                             if (download.state == Download.STATE_COMPLETED) {
                                 scheduleDownloadedArtwork(download.request.id)
+                                refusedStreams.onFinished(download.request.id)
                                 playbackCacheReuseIds.remove(download.request.id)
                             } else if (download.state == Download.STATE_FAILED) {
                                 playbackCacheReuseIds.remove(download.request.id)
                                 invalidateResolvedStream(download.request.id)
+                                refusedStreams.onFinished(download.request.id)
                                 Timber.tag(TAG).e(
                                     "Download failed for %s (reason=%d, bytes=%d, contentLength=%d, cause=%s)",
                                     download.request.id,
@@ -309,6 +325,7 @@ class DownloadUtil
                             cancelDownloadedArtworkJob(download.request.id)
                             playbackCacheReuseIds.remove(download.request.id)
                             persistedMetadata.remove(download.request.id)
+                            refusedStreams.onFinished(download.request.id)
                             downloadScope.launch {
                                 downloadedArtworkRepository.remove(download.request.id)
                             }
@@ -364,18 +381,42 @@ class DownloadUtil
         }
 
         private fun invalidateResolvedStream(mediaId: String, failure: IOException? = null) {
+            val refusal =
+                (failure as? HttpDataSource.InvalidResponseCodeException)
+                    ?.takeIf { it.responseCode in moe.rukamori.archivetune.resona.stream.RefusedDownloadStreams.REFUSAL_CODES }
+            if (refusal != null) {
+                val refusedUrl = refusal.dataSpec.uri.toString()
+                val profile = StreamClientUtils.resolveRequestProfile(refusedUrl)
+                val linkExpired = YTPlayerUtils.isExpiredOrNearExpiredStreamUrl(refusedUrl)
+                val fromRuntime = resolveAudioStream.cameFromRuntime(mediaId)
+                val signedIn = YouTube.currentPlaybackAuthState().hasLoginCookie
+                val refreshSession =
+                    refusedStreams.onRefused(
+                        mediaId = mediaId,
+                        clientKey = profile.clientKey,
+                        httpStatus = refusal.responseCode,
+                        linkExpired = linkExpired,
+                        fromRuntime = fromRuntime,
+                        signedIn = signedIn,
+                    )
+                if (refreshSession) resolveAudioStream.refreshSession()
+                moe.rukamori.archivetune.resona.ResonaPlaybackLog.record(
+                    mediaId,
+                    // The version from the link: the runtime's clients are not the app's own ones.
+                    "${profile.requestedClientName}@${profile.requestedClientVersion}" + if (fromRuntime) " (youtubei)" else "",
+                    "download",
+                    refusal.responseCode,
+                    if (linkExpired) "stream URL expired" else "stream refused",
+                )
+            }
             val rejectedStreamUrl =
-                (failure as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
+                refusal
                     ?.takeIf { it.responseCode == 403 }
                     ?.dataSpec
                     ?.uri
                     ?.toString()
-            val streamRejected = rejectedStreamUrl != null
             rejectedStreamUrl?.let(resolveAudioStream::reportRejectedStream)
             resolveAudioStream.invalidate(mediaId, StreamPurpose.DOWNLOAD)
-            if (streamRejected) {
-                resolveAudioStream.invalidateSession()
-            }
         }
 
         private fun resetDownloadContent(mediaId: String) {
@@ -401,6 +442,11 @@ class DownloadUtil
                     throw IOException("Download stream token resolution failed", exception)
                 } catch (exception: YTPlayerUtils.BadStreamPlayerResponseException) {
                     throw IOException("Download stream response was invalid", exception)
+                } catch (exception: InterruptedIOException) {
+                    // Another song's session reset ended this resolution, not a stop of this
+                    // download (that sets the thread's interrupt flag): a normal, retried failure.
+                    if (Thread.currentThread().isInterrupted) throw exception
+                    throw IOException("Download stream resolution was superseded", exception)
                 }
             val metadata = downloadCache.getContentMetadata(mediaId)
             val previousLength =
@@ -409,13 +455,15 @@ class DownloadUtil
                     ?: ContentMetadata.getContentLength(metadata)
             // Only a format the cached bytes belong to counts; the AAC preference may fall back.
             val startedFormat = existingDownloadFormat(mediaId)
+            // Nothing loaded yet (the first link was refused): any format may start the file.
+            val nothingLoaded = dataSpec.position == 0L && downloadCache.getCachedSpans(mediaId).isEmpty()
             val formatChanged =
                 startedFormat != null && resolved.formatId > 0 &&
                     startedFormat != resolved.formatId
             val lengthChanged =
                 previousLength > 0L && resolved.contentLength > 0L &&
                     previousLength != resolved.contentLength
-            if (formatChanged || lengthChanged) {
+            if (!nothingLoaded && (formatChanged || lengthChanged)) {
                 throw DownloadContentChangedException()
             }
             val mutations = ContentMetadataMutations()

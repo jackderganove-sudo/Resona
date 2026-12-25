@@ -463,7 +463,7 @@
     <string name="more_label">Mehr</string>
     <string name="tracks_count_label">Titelanzahl</string>
     <string name="recently_updated">Kürzlich aktualisiert</string>
-    <string name="custom_order">Individuelle Reinfolge</string>
+    <string name="custom_order">Individuelle Reihenfolge</string>
     <string name="list_view">Listenansicht</string>
     <string name="personal_label">Persönlich</string>
     <string name="youtube_synced">Mit YouTube synchronisiert</string>
@@ -673,7 +673,7 @@
     <string name="copy_link">Link kopieren</string>
     <string name="together_host_section">Host</string>
     <string name="together_join_section">Beitreten</string>
-    <string name="together_status">Stauts</string>
+    <string name="together_status">Status</string>
     <string name="together_idle">In keiner Sitzung</string>
     <string name="together_joining">Sitzung beitreten</string>
     <string name="together_connected">Verbunden</string>
@@ -827,7 +827,7 @@
     <string name="lyrics_search_still_searching">Suche noch</string>
     <string name="unsupported_language">Sprache nicht unterstützt: %1$s</string>
     <string name="top_artist_badge">TOP-KÜNSTLER</string>
-    <string name="cast_sheet_subtitle">Wähle wo Resona spielen soll</string>
+    <string name="cast_sheet_subtitle">Wähle, wo Resona spielen soll</string>
     <string name="cast_disconnect">Trennen</string>
     <string name="app_icon_description">App-Symbol auswählen</string>
     <string name="app_icon_subtitle">Personalisiere deinen Startbildschirm</string>
@@ -1002,4 +1002,25 @@
     <string name="resona_test_versions_warning_text">Testversionen sind noch nicht fertig und können Fehler haben oder abstürzen. Schalte das nur ein, wenn du beim Testen helfen willst. Normale Updates bleiben davon unberührt.</string>
     <string name="resona_test_versions_warning_confirm">Einschalten</string>
     <string name="resona_test_version_banner">Das ist eine Testversion (Vorab-Release). Sie kann Fehler haben. Installiere sie nur, wenn du beim Testen helfen willst.</string>
+    <string name="resona_less_like_this">Weniger davon</string>
+    <string name="resona_less_like_this_done">Solche Lieder kommen jetzt seltener</string>
+    <string name="resona_less_like_this_reset">„Weniger davon“ zurücksetzen</string>
+    <string name="resona_less_like_this_none">Du hast noch keine Lieder markiert</string>
+    <plurals name="resona_less_like_this_count">
+        <item quantity="one">%1$d Lied in der Schnellen Auswahl markiert</item>
+        <item quantity="other">%1$d Lieder in der Schnellen Auswahl markiert</item>
+    </plurals>
+    <string name="resona_quick_picks_save_title">Nächste %1$d Lieder</string>
+    <string name="resona_quick_picks_save">Als Playlist speichern</string>
+    <string name="resona_quick_picks_save_offline">Als Playlist speichern und herunterladen</string>
+    <string name="resona_quick_picks_saving">Lieder werden zusammengestellt …</string>
+    <string name="resona_quick_picks_save_failed">Die Lieder konnten nicht gespeichert werden</string>
+    <plurals name="resona_quick_picks_saved">
+        <item quantity="one">%1$d Lied als Playlist gespeichert</item>
+        <item quantity="other">%1$d Lieder als Playlist gespeichert</item>
+    </plurals>
+    <plurals name="resona_quick_picks_saved_offline">
+        <item quantity="one">%1$d Lied gespeichert, Download gestartet</item>
+        <item quantity="other">%1$d Lieder gespeichert, Downloads gestartet</item>
+    </plurals>
 </resources>

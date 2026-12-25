@@ -17,6 +17,7 @@ import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.innertube.pages.QueueChip
 import moe.rukamori.archivetune.innertube.pages.NextResult
 import moe.rukamori.archivetune.playback.withQueueEntry
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 
 class YouTubeQueue(
     internal var endpoint: WatchEndpoint,
@@ -28,6 +29,8 @@ class YouTubeQueue(
     internal var continuation: String? = initialContinuation
         private set
     override val isRadio: Boolean = followAutomixPreview || endpoint.playlistId?.startsWith("RD") == true
+    override val sourceRoute: String? =
+        if (followAutomixPreview) null else PlayingFromRoutes.onlinePlaylist(endpoint.playlistId)
     var chips: List<QueueChip> = emptyList()
         private set
     override val queueChips: List<QueueChip> get() = chips

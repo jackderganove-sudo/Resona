@@ -167,6 +167,7 @@ class QueueRepository @Inject constructor(@ApplicationContext private val contex
     fun shuffle() { connection.value?.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
     fun repeat() { connection.value?.player?.toggleRepeatMode() }
     fun like() { connection.value?.service?.toggleLike() }
+    fun rememberClearedQueue() { connection.value?.service?.rememberCurrentQueue(clearing = true) }
     fun clearContinuation() { connection.value?.service?.clearQueueContinuation() }
     suspend fun lock(value: Boolean) { context.dataStore.edit { it[QueueEditLockKey] = value } }
     suspend fun autoplay(value: Boolean) {
@@ -195,6 +196,9 @@ class QueueRepository @Inject constructor(@ApplicationContext private val contex
             connection.localPlayer.setShuffleOrder(DefaultShuffleOrder(reordered.map { it.firstPeriodIndex }.toIntArray(), System.currentTimeMillis()))
         } else connection.player.moveMediaItem(item.firstPeriodIndex, target)
     }
+
+    fun songIds(ids: Set<String>): List<String> =
+        windows().filter { key(it) in ids }.mapNotNull { it.mediaItem.metadata?.id }.distinct()
 
     suspend fun prepareSongs(ids: Set<String>): List<String> {
         val database = connection.value?.database ?: return emptyList()

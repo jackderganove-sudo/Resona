@@ -9,6 +9,9 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.resonaSheetGlass
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlass
 import moe.rukamori.archivetune.resona.liquid.resonaPlayerGlassColor
 import androidx.compose.animation.AnimatedContent
@@ -51,9 +54,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -184,31 +189,87 @@ fun QueuePlaybackControls(
         Player.REPEAT_MODE_ALL -> R.string.repeat_mode_all
         else -> R.string.repeat_mode_off
     })
+    val shuffleShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+    val repeatShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+    val autoplayShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+    val repeating = model.repeatMode != Player.REPEAT_MODE_OFF
+    val autoplaying = model.autoplay && model.autoplayAvailable
+    // Resona: on the glass sheet the glass draws the button's surface, the button itself is clear.
+    val glass = LocalResonaSheetGlass.current
+    val buttonColors = if (glass) {
+        ToggleButtonDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = colors.onSurface,
+            disabledContainerColor = Color.Transparent,
+            checkedContainerColor = Color.Transparent,
+            checkedContentColor = colors.onPrimary,
+        )
+    } else {
+        ToggleButtonDefaults.colors()
+    }
     Row(modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        ToggleButton(
-            checked = model.shuffle,
-            onCheckedChange = { onAction(QueueAction.ToggleShuffle) },
-            enabled = model.canControlPlayback,
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-            modifier = Modifier.weight(1f).height(56.dp),
-        ) { Icon(painterResource(R.drawable.shuffle), shuffleDescription) }
-        ToggleButton(
-            checked = model.repeatMode != Player.REPEAT_MODE_OFF,
-            onCheckedChange = { onAction(QueueAction.ToggleRepeat) },
-            enabled = model.canControlPlayback,
-            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-            modifier = Modifier.weight(1f).height(56.dp),
-        ) {
-            Icon(painterResource(if (model.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one_on else R.drawable.repeat), repeatDescription)
+        QueueGlassButton(glass, shuffleShapes, model.shuffle, model.canControlPlayback, Modifier.weight(1f)) {
+            ToggleButton(
+                checked = model.shuffle,
+                onCheckedChange = { onAction(QueueAction.ToggleShuffle) },
+                enabled = model.canControlPlayback,
+                shapes = shuffleShapes,
+                modifier = Modifier.fillMaxSize(),
+                colors = buttonColors,
+            ) { Icon(painterResource(R.drawable.shuffle), shuffleDescription) }
         }
-        ToggleButton(
-            checked = model.autoplay && model.autoplayAvailable,
-            onCheckedChange = { onAction(QueueAction.ToggleAutoplay) },
-            enabled = model.autoplayAvailable && !model.guest,
-            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-            modifier = Modifier.weight(1f).height(56.dp),
-            colors = ToggleButtonDefaults.colors(checkedContainerColor = colors.primary, checkedContentColor = colors.onPrimary),
-        ) { Icon(painterResource(R.drawable.all_inclusive), stringResource(R.string.queue_continue_playing)) }
+        QueueGlassButton(glass, repeatShapes, repeating, model.canControlPlayback, Modifier.weight(1f)) {
+            ToggleButton(
+                checked = repeating,
+                onCheckedChange = { onAction(QueueAction.ToggleRepeat) },
+                enabled = model.canControlPlayback,
+                shapes = repeatShapes,
+                modifier = Modifier.fillMaxSize(),
+                colors = buttonColors,
+            ) {
+                Icon(painterResource(if (model.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one_on else R.drawable.repeat), repeatDescription)
+            }
+        }
+        val autoplayEnabled = model.autoplayAvailable && !model.guest
+        QueueGlassButton(glass, autoplayShapes, autoplaying, autoplayEnabled, Modifier.weight(1f)) {
+            ToggleButton(
+                checked = autoplaying,
+                onCheckedChange = { onAction(QueueAction.ToggleAutoplay) },
+                enabled = autoplayEnabled,
+                shapes = autoplayShapes,
+                modifier = Modifier.fillMaxSize(),
+                colors = if (glass) buttonColors else ToggleButtonDefaults.colors(checkedContainerColor = colors.primary, checkedContentColor = colors.onPrimary),
+            ) { Icon(painterResource(R.drawable.all_inclusive), stringResource(R.string.queue_continue_playing)) }
+        }
+    }
+}
+
+/**
+ * A queue button with its glass surface as a layer of its own behind it. The glass is rebuilt
+ * when the shape changes with [checked]: Kyant's backdrop keeps clipping its fill to the first
+ * shape, which showed as a second edge inside the rim.
+ */
+@Composable
+private fun QueueGlassButton(
+    glass: Boolean,
+    shapes: ToggleButtonShapes,
+    checked: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    button: @Composable () -> Unit,
+) {
+    Box(modifier.height(56.dp)) {
+        if (glass) {
+            val tint = if (checked && enabled) {
+                MaterialTheme.colorScheme.primary.copy(alpha = ResonaSheetGlass.CHECKED_OPACITY)
+            } else {
+                Color.White.copy(alpha = ResonaSheetGlass.BUTTON_OPACITY)
+            }
+            key(checked) {
+                Spacer(Modifier.matchParentSize().resonaSheetGlass(if (checked) shapes.checkedShape else shapes.shape, tint))
+            }
+        }
+        button()
     }
 }
 
@@ -242,7 +303,16 @@ fun QueueRecommendationChips(model: QueueUiModel, onAction: (QueueAction) -> Uni
                         label = { Text(chip.title) },
                         shape = MaterialTheme.shapes.small,
                         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            containerColor = if (LocalResonaSheetGlass.current) {
+                                Color.White.copy(alpha = ResonaSheetGlass.CHIP_OPACITY)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            labelColor = if (LocalResonaSheetGlass.current) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             selectedContainerColor = MaterialTheme.colorScheme.inverseSurface,
                             selectedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
                         ),

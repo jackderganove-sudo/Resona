@@ -517,10 +517,8 @@ fun LyricsMenu(
                     .navigationBarsPadding()
                     .imePadding(),
         ) {
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
                 modifier = Modifier.widthIn(max = 560.dp),
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
@@ -591,6 +589,7 @@ fun LyricsMenu(
                                 ExposedDropdownMenu(
                                     expanded = sourceExpanded,
                                     onDismissRequest = { sourceExpanded = false },
+                                    containerColor = moe.rukamori.archivetune.resona.resonaGlassPopupColor(),
                                 ) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.ai_translation_menu)) },
@@ -647,6 +646,7 @@ fun LyricsMenu(
                                 ExposedDropdownMenu(
                                     expanded = languageExpanded,
                                     onDismissRequest = { languageExpanded = false },
+                                    containerColor = moe.rukamori.archivetune.resona.resonaGlassPopupColor(),
                                 ) {
                                     languages.forEach { lang ->
                                         DropdownMenuItem(

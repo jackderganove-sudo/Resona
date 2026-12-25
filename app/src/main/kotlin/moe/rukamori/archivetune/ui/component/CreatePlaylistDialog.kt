@@ -192,9 +192,8 @@ private fun CreatePlaylistDialogContent(
                     .navigationBarsPadding()
                     .padding(24.dp),
         ) {
-            Surface(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier =
                     Modifier
                         .widthIn(max = 560.dp)

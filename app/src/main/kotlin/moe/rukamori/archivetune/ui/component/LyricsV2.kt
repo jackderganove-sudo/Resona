@@ -42,8 +42,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -80,6 +78,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -325,15 +326,18 @@ fun LyricsV2(
         val listener =
             object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
+                    val position = latestSliderPositionProvider.value() ?: player.currentPosition
                     if (
                         events.contains(Player.EVENT_POSITION_DISCONTINUITY) ||
-                        events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                        events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)
+                    ) {
+                        lyricsRenderViewModel.onPlaybackPositionChanged(position)
+                    } else if (
                         events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
                         events.contains(Player.EVENT_PLAYBACK_PARAMETERS_CHANGED)
                     ) {
-                        lyricsRenderViewModel.onPlaybackPositionChanged(
-                            latestSliderPositionProvider.value() ?: player.currentPosition,
-                        )
+                        // Resona: a brief buffering/play state change is no seek (rare flicker).
+                        lyricsRenderViewModel.onPlaybackStateChanged(position)
                     }
                 }
             }
@@ -1071,13 +1075,8 @@ fun LyricsV2(
     if (showShareDialog && shareDialogData != null) {
         val (lyricsText, songTitle, artists) = shareDialogData!!
         BasicAlertDialog(onDismissRequest = { showShareDialog = false }) {
-            Card(
+            moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
                 shape = RoundedCornerShape(28.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
                 modifier =
                     Modifier
                         .padding(16.dp)
@@ -1430,37 +1429,42 @@ private fun AnimatedWordV2(
                     textColor.copy(
                         alpha = if (isBackground) 0.75f else 1f,
                     ),
+                // Resona: one stable modifier chain for every state. Switching an offscreen
+                // graphicsLayer on when the word starts and off when it ends rebuilt the
+                // word's RenderNode, which at 120 Hz now and then dropped the word for a
+                // frame (Emil 23.12.: rare flicker of just the sung word).
                 modifier =
-                    if (isWordActive && !isWordComplete) {
-                        Modifier
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
+                    Modifier
+                        .drawWithContent {
+                            if (!isWordActive || isWordComplete) {
                                 drawContent()
-                                val edgeWidth = fillTransitionWidth.dp.toPx()
-                                val center =
-                                    if (isRtl) {
-                                        size.width - ((size.width + edgeWidth * 2) * progress - edgeWidth)
-                                    } else {
-                                        (size.width + edgeWidth * 2) * progress - edgeWidth
-                                    }
-                                drawRect(
-                                    brush =
-                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                            colors =
-                                                if (isRtl) {
-                                                    listOf(Color.Transparent, Color.Black)
-                                                } else {
-                                                    listOf(Color.Black, Color.Transparent)
-                                                },
-                                            startX = center - edgeWidth,
-                                            endX = center + edgeWidth,
-                                        ),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            }.padding(glowPadding)
-                    } else {
-                        Modifier.padding(glowPadding)
-                    },
+                                return@drawWithContent
+                            }
+                            val edgeWidth = fillTransitionWidth.dp.toPx()
+                            val center =
+                                if (isRtl) {
+                                    size.width - ((size.width + edgeWidth * 2) * progress - edgeWidth)
+                                } else {
+                                    (size.width + edgeWidth * 2) * progress - edgeWidth
+                                }
+                            drawIntoCanvas { it.saveLayer(size.toRect(), Paint()) }
+                            drawContent()
+                            drawRect(
+                                brush =
+                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                        colors =
+                                            if (isRtl) {
+                                                listOf(Color.Transparent, Color.Black)
+                                            } else {
+                                                listOf(Color.Black, Color.Transparent)
+                                            },
+                                        startX = center - edgeWidth,
+                                        endX = center + edgeWidth,
+                                    ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                            drawIntoCanvas { it.restore() }
+                        }.padding(glowPadding),
             )
         }
     }

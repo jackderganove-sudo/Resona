@@ -110,6 +110,13 @@
 -keep class moe.rukamori.archivetune.models.QueueData { *; }
 -keep class moe.rukamori.archivetune.models.QueueType { *; }
 -keep class moe.rukamori.archivetune.playback.queues.** { *; }
+# Resona: kept queues and song replacements must stay readable after an update
+-keep class moe.rukamori.archivetune.models.PersistQueueEntry { *; }
+-keep class moe.rukamori.archivetune.models.QueueData$* { *; }
+-keep class moe.rukamori.archivetune.models.QueueType$* { *; }
+-keep class moe.rukamori.archivetune.models.MediaMetadata { *; }
+-keep class moe.rukamori.archivetune.models.MediaMetadata$* { *; }
+-keep class moe.rukamori.archivetune.resona.queue.PreviousQueue { *; }
 
 # Keep serialization methods for queue persistence
 -keepclassmembers class * implements java.io.Serializable {

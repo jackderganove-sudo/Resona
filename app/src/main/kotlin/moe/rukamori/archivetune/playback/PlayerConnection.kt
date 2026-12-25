@@ -40,6 +40,7 @@ import moe.rukamori.archivetune.extensions.getCurrentQueueIndex
 import moe.rukamori.archivetune.extensions.getQueueWindows
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.MusicService.MusicBinder
+import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.Queue
 import moe.rukamori.archivetune.canvas.CanvasPlaybackRequest
 import moe.rukamori.archivetune.utils.isLocalMediaId
@@ -87,6 +88,10 @@ class PlayerConnection(
         }
 
     val queueTitle = MutableStateFlow<String?>(null)
+    val queueSourceRoute = MutableStateFlow<String?>(null)
+
+    /** Route of the screen that is open right now, set by the player UI. */
+    var screenRouteProvider: (() -> String?)? = null
     private val _queue = MutableStateFlow(PlayerQueueSnapshot())
     val queue = _queue.asStateFlow()
     val currentMediaItemIndex = MutableStateFlow(-1)
@@ -124,6 +129,7 @@ class PlayerConnection(
         _isPlaying.value = player.isPlaying
         playbackParameters.value = player.playbackParameters
         queueTitle.value = service.queueTitle
+        queueSourceRoute.value = service.queueSourceRoute
         refreshQueue()
         shuffleModeEnabled.value = player.shuffleModeEnabled
         repeatMode.value = player.repeatMode
@@ -242,6 +248,9 @@ class PlayerConnection(
         }
 
     fun playQueue(queue: Queue) {
+        if (queue is ListQueue && queue.title != null && queue.sourceRoute == null) {
+            queue.sourceRoute = screenRouteProvider?.invoke()
+        }
         service.playQueue(queue)
     }
 
@@ -374,6 +383,7 @@ class PlayerConnection(
         reason: Int,
     ) {
         queueTitle.value = service.queueTitle
+        queueSourceRoute.value = service.queueSourceRoute
         updateCanSkipPreviousAndNext()
     }
 

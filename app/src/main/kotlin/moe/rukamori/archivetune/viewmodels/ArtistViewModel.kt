@@ -153,6 +153,22 @@ class ArtistViewModel
                     database.artistAlbumsPreview(artistId).map { it.filterExplicitAlbums(hideExplicit) }
                 }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+        /** Resona: "You and this artist"; null while switched off or nothing was heard yet. */
+        val story =
+            context.dataStore.data
+                .map { it[moe.rukamori.archivetune.resona.extras.ArtistStoryKey] ?: true }
+                .distinctUntilChanged()
+                .flatMapLatest { enabled ->
+                    if (enabled) {
+                        moe.rukamori.archivetune.resona.extras.ArtistStory.observe(database, artistId)
+                    } else {
+                        kotlinx.coroutines.flow.flowOf(null)
+                    }
+                }.catch { error ->
+                    reportException(error)
+                    emit(null)
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
         val showLocal = combine(libraryArtist, librarySongs, artistPage, showLibrary) { artist, songs, page, selected ->
             artist?.artist?.isLocal == true || selected || (page == null && songs.isNotEmpty())
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)

@@ -167,6 +167,7 @@ class QueueViewModel @Inject constructor(
             QueueAction.Clear -> {
                 overflow = false
                 if (!model.guest) {
+                    edit.rememberClearedQueue()
                     edit.clearContinuation()
                     remove(model.entries.values.filterNot { it.current }.mapTo(mutableSetOf()) { it.id })
                     preference(QueueAction.ToggleAutoplay, replace = true) { edit.autoplay(false) }
@@ -231,6 +232,8 @@ class QueueViewModel @Inject constructor(
         if (undo && !edit.undo(removal)) emit(QueueEvent.Message(R.string.queue_undo_unavailable))
         edit.discard(removal)
     }
+
+    suspend fun selectedSongIds(): List<String> = withContext(Dispatchers.Main.immediate) { edit.songIds(selected.toSet()) }
 
     suspend fun prepareSelectedSongs(): List<String> = try {
         withContext(Dispatchers.Main.immediate) { edit.prepareSongs(selected.toSet()) }

@@ -79,6 +79,7 @@ import moe.rukamori.archivetune.constants.YtmSyncKey
 import moe.rukamori.archivetune.db.entities.Artist
 import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.playback.queues.ListQueue
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.menu.ArtistMenu
@@ -163,6 +164,7 @@ fun LibraryArtistsScreen(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = artist.artist.name,
+                                sourceRoute = PlayingFromRoutes.artist(artist.id),
                                 items = songs,
                             ),
                         )

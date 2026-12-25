@@ -73,6 +73,7 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.queues.ListQueue
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 import moe.rukamori.archivetune.ui.component.ListDialog
 import moe.rukamori.archivetune.ui.component.ListItem
 import moe.rukamori.archivetune.ui.component.MenuAction
@@ -213,6 +214,7 @@ fun AlbumMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { songs.map { it.id } },
         onGetSong = {
             songs.map { it.id }
         },
@@ -354,6 +356,7 @@ fun AlbumMenu(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = album.album.title,
+                                sourceRoute = PlayingFromRoutes.album(album.id),
                                 items = songs.map(Song::toMediaItem),
                             ),
                         )
@@ -370,6 +373,7 @@ fun AlbumMenu(
                         playerConnection.playQueue(
                             ListQueue(
                                 title = album.album.title,
+                                sourceRoute = PlayingFromRoutes.album(album.id),
                                 items = songs.shuffled().map(Song::toMediaItem),
                             ),
                         )

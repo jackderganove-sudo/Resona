@@ -869,6 +869,7 @@ fun BottomSheetPlayer(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { listOfNotNull(mediaMetadata?.id) },
         onGetSong = {
             mediaMetadata?.let { listOf(it.id) } ?: emptyList()
         },
@@ -1171,7 +1172,7 @@ fun BottomSheetPlayer(
                     sheetColor.copy(alpha = 1f - fadeProgress)
                 },
             onDismiss = {
-                playerConnection.service.stopAndClearPlayback(clearPersistentState = true)
+                playerConnection.service.dismissPlayback()
             },
             backHandlerEnabled = false,
             overlayContent = {
@@ -2135,7 +2136,7 @@ fun BottomSheetPlayer(
                     },
                 )
             } else {
-                androidx.compose.material3.AlertDialog(
+                moe.rukamori.archivetune.resona.AlertDialog(
                     onDismissRequest = dismissPlaybackError,
                     title = { Text(activePlaybackFailure.trackTitle ?: "Mixcloud") },
                     text = { Text(mcFailure.message) },

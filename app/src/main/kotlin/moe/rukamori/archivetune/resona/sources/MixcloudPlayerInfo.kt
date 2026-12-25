@@ -107,7 +107,7 @@ fun MixcloudNowPlayingLine(mediaId: String, modifier: Modifier = Modifier) {
         }
     }
     if (showTracklist) {
-        ModalBottomSheet(onDismissRequest = { showTracklist = false }) {
+        moe.rukamori.archivetune.resona.liquid.ResonaGlassBottomSheet(onDismissRequest = { showTracklist = false }) {
             Text(
                 stringResource(R.string.resona_mixcloud_tracklist),
                 style = MaterialTheme.typography.titleMedium,

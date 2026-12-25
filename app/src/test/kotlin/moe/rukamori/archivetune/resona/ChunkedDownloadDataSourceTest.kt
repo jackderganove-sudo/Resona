@@ -146,6 +146,21 @@ class ChunkedDownloadDataSourceTest {
     }
 
     @Test
+    fun changedAudioIsNotTriedAgainAtTheSamePosition() {
+        var opens = 0
+        val r =
+            ChunkedReader(
+                openRange = { _, _ -> opens++; throw Forbidden() },
+                readRange = { _, _, _ -> -1 },
+                closeRange = {},
+                sleep = {},
+                isFinal = { it is Forbidden },
+            )
+        assertTrue(runCatching { r.open(0, -1) }.exceptionOrNull() is Forbidden)
+        assertEquals(1, opens)
+    }
+
+    @Test
     fun totalFromContentRangeHeader() {
         assertEquals(63_031_296L, totalFromHeaders(mapOf("content-range" to listOf("bytes 0-8388607/63031296"))))
         assertEquals(null, totalFromHeaders(mapOf("Content-Range" to listOf("bytes 0-8388607/*"))))

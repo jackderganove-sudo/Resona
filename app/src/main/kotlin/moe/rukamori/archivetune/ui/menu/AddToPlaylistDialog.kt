@@ -93,6 +93,9 @@ import moe.rukamori.archivetune.constants.InnerTubeCookieKey
 import moe.rukamori.archivetune.db.entities.Playlist
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.utils.hasYouTubeLoginCookie
+import moe.rukamori.archivetune.resona.extras.AlreadyInLine
+import moe.rukamori.archivetune.resona.extras.alreadyInMark
+import moe.rukamori.archivetune.resona.extras.rememberAlreadyIn
 import moe.rukamori.archivetune.ui.component.CreatePlaylistDialog
 import moe.rukamori.archivetune.utils.rememberPreference
 import java.time.LocalDateTime
@@ -221,6 +224,8 @@ fun AddToPlaylistDialog(
     // Resona, playlist into playlist: hides the source and hands over the targets instead of adding here.
     isExcluded: (Playlist) -> Boolean = { false },
     onTargetsPicked: ((List<Playlist>) -> Unit)? = null,
+    // Resona, "Already in: …": the same songs as onGetSong, but only looked up, nothing is stored.
+    songIdsToCheck: suspend () -> List<String> = { emptyList() },
 ) {
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
@@ -244,6 +249,7 @@ fun AddToPlaylistDialog(
                 playlistPlayCounts = playlistPlayCounts.associate { it.playlistId to it.playCount },
             )
         }
+    val alreadyIn = rememberAlreadyIn(isVisible, allPlaylists, songIdsToCheck)
     var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateDialog by remember { mutableStateOf(false) }
     var playlistsWithDuplicates by remember { mutableStateOf<List<Playlist>>(emptyList()) }
@@ -467,6 +473,7 @@ fun AddToPlaylistDialog(
                 )
             },
             controls = { wide ->
+                AlreadyInLine(alreadyIn.names(availablePlaylists))
                 AddToPlaylistSortOptions(
                     selected = sortOption,
                     onSelect = { sortOption = it },
@@ -477,7 +484,7 @@ fun AddToPlaylistDialog(
                     supporting = stringResource(R.string.add_to_playlist_create_supporting),
                     icon = R.drawable.add,
                     badgePolygon = MaterialShapes.Cookie4Sided,
-                    containerColor = colors.tertiaryContainer,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = colors.onTertiaryContainer,
                     badgeColor = colors.tertiary,
                     badgeContentColor = colors.onTertiary,
@@ -539,8 +546,8 @@ fun AddToPlaylistDialog(
                         shapes = ListItemDefaults.segmentedShapes(index = index, count = playlists.size),
                         colors =
                             ListItemDefaults.segmentedColors(
-                                containerColor = colors.surfaceContainerLow,
-                                selectedContainerColor = colors.secondaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             ),
                         modifier =
                             if (animationsDisabled) {
@@ -556,7 +563,7 @@ fun AddToPlaylistDialog(
                             PlaylistDestinationArtwork(playlist = playlist, selected = selected)
                         },
                         supportingContent = {
-                            PlaylistDestinationSupporting(playlist = playlist)
+                            PlaylistDestinationSupporting(playlist = playlist, mark = alreadyInMark(alreadyIn, playlist.id))
                         },
                         trailingContent = {
                             PlaylistSelectionIndicator(selected = selected)
@@ -829,9 +836,8 @@ private fun AddToPlaylistDuplicatesDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 480.dp),
     ) {
-        Surface(
+        moe.rukamori.archivetune.resona.liquid.ResonaGlassDialogSurface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = colors.surfaceContainerHigh,
         ) {
             Column(
                 modifier =
@@ -846,7 +852,7 @@ private fun AddToPlaylistDuplicatesDialog(
                         Modifier
                             .size(72.dp)
                             .clip(badgeShape)
-                            .background(colors.tertiaryContainer),
+                            .background(MaterialTheme.colorScheme.tertiaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -884,7 +890,7 @@ private fun AddToPlaylistDuplicatesDialog(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.large,
-                        color = colors.surfaceContainerLow,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Column {
                             playlists.forEachIndexed { index, playlist ->

@@ -14,11 +14,13 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.utils.completed
 import moe.rukamori.archivetune.models.MediaMetadata
+import moe.rukamori.archivetune.resona.playingfrom.PlayingFromRoutes
 
 internal class YouTubePlaylistShuffleQueue(
     private val playlistId: String,
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
+    override val sourceRoute: String? = PlayingFromRoutes.onlinePlaylist(playlistId)
 
     override suspend fun getInitialStatus(): Queue.Status =
         withContext(IO) {

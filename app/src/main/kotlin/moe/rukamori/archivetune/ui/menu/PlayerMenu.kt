@@ -39,7 +39,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -229,6 +228,7 @@ fun PlayerMenu(
 
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
+        songIdsToCheck = { listOf(mediaMetadata.id) },
         onGetSong = {
             database.withTransaction {
                 insert(mediaMetadata)
@@ -747,9 +747,7 @@ private fun PlayerVolumeCard(
         )
     val isMuted = displayVolume <= 0f
 
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    moe.rukamori.archivetune.resona.liquid.ResonaMenuCard(
         modifier =
             modifier
                 .fillMaxWidth()

@@ -35,6 +35,8 @@ class ChunkedReader(
     private val sleep: (Long) -> Unit = { Thread.sleep(it) },
     /** HTTP 416: asked past the end of the content. */
     private val isPastEnd: (IOException) -> Boolean = { false },
+    /** Trying the same position again cannot help (the audio itself changed). */
+    private val isFinal: (IOException) -> Boolean = { false },
     /** Every failed block: byte position and cause (for the error log). */
     private val onRetry: (Long, IOException) -> Unit = { _, _ -> },
     /**
@@ -93,7 +95,7 @@ class ChunkedReader(
                 return
             } catch (e: IOException) {
                 closeQuietly()
-                if (e is InterruptedIOException) throw e
+                if (e is InterruptedIOException || isFinal(e)) throw e
                 if (isPastEnd(e)) {
                     finished = true
                     return
@@ -179,6 +181,7 @@ class ChunkedDownloadDataSource(
     chunkSize: Long = ChunkedReader.DEFAULT_CHUNK_SIZE,
     private val report: (key: String?, bytes: Long, seconds: Double, requests: Int, retries: Int) -> Unit = { _, _, _, _, _ -> },
     onRetry: (key: String?, position: Long, IOException) -> Unit = { _, _, _ -> },
+    isFinal: (IOException) -> Boolean = { false },
     /** Known content length of a media id (the resolver stores it), fallback for the end. */
     private val contentLength: (String) -> Long? = { null },
 ) : DataSource {
@@ -193,6 +196,7 @@ class ChunkedDownloadDataSource(
             closeRange = { upstream.close() },
             chunkSize = chunkSize,
             isPastEnd = { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 416 },
+            isFinal = isFinal,
             onRetry = { position, e -> onRetry(base?.key, position, e) },
             discoverTotal = {
                 totalFromHeaders(upstream.responseHeaders)

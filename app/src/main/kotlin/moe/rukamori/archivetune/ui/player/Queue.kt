@@ -10,6 +10,7 @@
 package moe.rukamori.archivetune.ui.player
 
 import android.view.ViewTreeObserver
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,11 +42,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import moe.rukamori.archivetune.ui.component.BackAwareModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SnackbarDuration
 import moe.rukamori.archivetune.resona.SnackbarHost
+import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -160,6 +164,7 @@ fun Queue(
     }
     AddToPlaylistDialog(
         isVisible = model?.playlistDialog == true,
+        songIdsToCheck = viewModel::selectedSongIds,
         onGetSong = viewModel::prepareSelectedSongs,
         onDismiss = { onAction(QueueAction.DismissPlaylist) },
         onAddComplete = viewModel::playlistAdded,
@@ -187,23 +192,39 @@ fun Queue(
     }
     if (queueVisible) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        // Resona: the queue is glass like the player menu. Asked again on every opening (battery
+        // saver turns window blur off); without blur, or with pure black, it stays solid.
+        val glass = moe.rukamori.archivetune.resona.rememberCrossWindowBlur() && !pureBlack
         BackAwareModalBottomSheet(
             onDismissRequest = viewModel::dismissQueue,
             sheetState = sheetState,
             sheetMaxWidth = Dp.Unspecified,
-            modifier = Modifier.fillMaxSize(),
-            containerColor = if (pureBlack) Color.Black else moe.rukamori.archivetune.resona.resonaSheetColor(false),
+            modifier = Modifier.fillMaxSize().then(
+                if (glass) {
+                    Modifier.border(moe.rukamori.archivetune.resona.resonaGlassEdge(), BottomSheetDefaults.ExpandedShape)
+                } else {
+                    Modifier
+                },
+            ),
+            containerColor = when {
+                pureBlack -> Color.Black
+                glass -> moe.rukamori.archivetune.resona.resonaReadableSheetColor()
+                else -> moe.rukamori.archivetune.resona.resonaSheetColor(false)
+            },
             contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface,
             dragHandle = null,
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         ) {
+            moe.rukamori.archivetune.resona.ResonaWindowBlurBehind(glass)
             Box(Modifier.fillMaxSize()) {
-                QueueScreen(
-                    screenState = screenState,
-                    visible = true,
-                    pureBlack = pureBlack,
-                    onAction = onAction,
-                )
+                CompositionLocalProvider(LocalResonaSheetGlass provides glass) {
+                    QueueScreen(
+                        screenState = screenState,
+                        visible = true,
+                        pureBlack = pureBlack,
+                        onAction = onAction,
+                    )
+                }
                 SnackbarHost(
                     hostState = snackbar,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(

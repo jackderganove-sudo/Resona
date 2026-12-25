@@ -99,7 +99,7 @@ fun DefaultDialog(
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
                 shape = AlertDialogDefaults.shape,
-                color = moe.rukamori.archivetune.resona.resonaSheetColor(moe.rukamori.archivetune.resona.rememberCrossWindowBlur()),
+                color = moe.rukamori.archivetune.resona.liquid.resonaMenuColor(moe.rukamori.archivetune.resona.rememberCrossWindowBlur()),
                 border = moe.rukamori.archivetune.resona.resonaGlassEdge(),
                 tonalElevation = AlertDialogDefaults.TonalElevation,
             ) {
@@ -198,7 +198,7 @@ fun ActionPromptDialog(
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
                 shape = AlertDialogDefaults.shape,
-                color = moe.rukamori.archivetune.resona.resonaSheetColor(moe.rukamori.archivetune.resona.rememberCrossWindowBlur()),
+                color = moe.rukamori.archivetune.resona.liquid.resonaMenuColor(moe.rukamori.archivetune.resona.rememberCrossWindowBlur()),
                 border = moe.rukamori.archivetune.resona.resonaGlassEdge(),
                 tonalElevation = AlertDialogDefaults.TonalElevation,
             ) {
@@ -284,7 +284,7 @@ fun ListDialog(
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
                 shape = AlertDialogDefaults.shape,
-                color = moe.rukamori.archivetune.resona.resonaSheetColor(moe.rukamori.archivetune.resona.rememberCrossWindowBlur()),
+                color = moe.rukamori.archivetune.resona.liquid.resonaMenuColor(moe.rukamori.archivetune.resona.rememberCrossWindowBlur()),
                 border = moe.rukamori.archivetune.resona.resonaGlassEdge(),
                 tonalElevation = AlertDialogDefaults.TonalElevation,
             ) {

@@ -61,7 +61,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -106,6 +105,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.liquid.LocalResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.ResonaSheetGlass
+import moe.rukamori.archivetune.resona.liquid.resonaSheetGlass
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 import kotlin.math.ceil
 
@@ -257,9 +259,7 @@ fun MenuHero(
     trailing: (@Composable () -> Unit)? = null,
     bottom: (@Composable () -> Unit)? = null,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    moe.rukamori.archivetune.resona.liquid.ResonaMenuCard(
         modifier =
             modifier
                 .fillMaxWidth()
@@ -581,8 +581,16 @@ private fun MenuQuickActionTile(
         animationSpec = motion.fastSpatialSpec(),
         label = "quickActionScale",
     )
+    // Resona: in a glass menu the tiles are glass buttons like the queue's.
+    val glass = LocalResonaSheetGlass.current
     val containerColor by animateColorAsState(
-        targetValue = if (action.active) colors.primary else colors.surfaceContainerHigh,
+        targetValue =
+            when {
+                glass && action.active -> colors.primary.copy(alpha = ResonaSheetGlass.CHECKED_OPACITY)
+                glass -> Color.White.copy(alpha = ResonaSheetGlass.BUTTON_OPACITY)
+                action.active -> colors.primary
+                else -> colors.surfaceContainerHigh
+            },
         animationSpec = motion.defaultEffectsSpec(),
         label = "quickActionContainer",
     )
@@ -618,10 +626,22 @@ private fun MenuQuickActionTile(
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
-                        shape = RoundedCornerShape(CornerSize(corner.coerceIn(0f, 50f)))
-                        clip = true
-                    }.background(containerColor),
+                        if (!glass) {
+                            shape = RoundedCornerShape(CornerSize(corner.coerceIn(0f, 50f)))
+                            clip = true
+                        }
+                    }.then(if (glass) Modifier else Modifier.background(containerColor)),
         ) {
+            if (glass) {
+                // Rebuilt when the shape changes: the backdrop keeps clipping to its first shape.
+                key(action.active) {
+                    Spacer(
+                        Modifier
+                            .matchParentSize()
+                            .resonaSheetGlass(RoundedCornerShape(percent = if (action.active) 50 else 30), containerColor),
+                    )
+                }
+            }
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 MenuActionIcon(
                     action = action,
@@ -1000,7 +1020,12 @@ fun MenuRowIcon(
     val containerColor by animateColorAsState(
         targetValue =
             when (tone) {
-                MenuRowTone.Neutral -> colors.surfaceContainerHighest
+                MenuRowTone.Neutral ->
+                    if (LocalResonaSheetGlass.current) {
+                        Color.White.copy(alpha = ResonaSheetGlass.BUTTON_OPACITY)
+                    } else {
+                        colors.surfaceContainerHighest
+                    }
                 MenuRowTone.Active -> colors.secondaryContainer
                 MenuRowTone.Destructive -> colors.errorContainer
             },

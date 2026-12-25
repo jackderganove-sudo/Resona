@@ -103,7 +103,7 @@ import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
-import moe.rukamori.archivetune.ui.component.BackAwareModalBottomSheet
+import moe.rukamori.archivetune.resona.liquid.ResonaGlassBottomSheet
 import moe.rukamori.archivetune.ui.component.MenuRowIcon
 import moe.rukamori.archivetune.ui.component.MenuRowTone
 import moe.rukamori.archivetune.ui.component.RollingText
@@ -248,11 +248,9 @@ fun TempoPitchBottomSheet(onDismiss: () -> Unit) {
         }
     }
 
-    BackAwareModalBottomSheet(
+    ResonaGlassBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surfaceContainerLow,
-        contentColor = colors.onSurface,
     ) {
         Column(
             modifier =
@@ -410,7 +408,7 @@ fun TempoPitchBottomSheet(onDismiss: () -> Unit) {
                     shapes = ButtonDefaults.shapes(),
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = colors.surfaceContainerHigh,
+                            containerColor = moe.rukamori.archivetune.resona.liquid.resonaMenuButtonColor(colors.surfaceContainerHigh),
                             contentColor = colors.primary,
                         ),
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
