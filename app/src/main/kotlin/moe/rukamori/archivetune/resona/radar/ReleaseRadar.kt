@@ -51,6 +51,8 @@ data class RadarState(
     val artistCount: Int = 0,
     /** Artists whose releases were read at least once: only their later releases count as new. */
     val knownArtists: Set<String> = emptySet(),
+    /** Everyone followed at the last check, readable or not. */
+    val followedArtists: Set<String> = emptySet(),
     /** Releases that were looked up and are too old for the radar. */
     val oldReleases: Set<String> = emptySet(),
     val releases: List<RadarRelease> = emptyList(),
@@ -76,6 +78,11 @@ object ReleaseRadar {
     private const val NOTIFY_DAYS = 14L
 
     private const val MAX_ARTISTS = 120
+
+    private const val STALE_AFTER_MS = 24L * 60 * 60 * 1000
+
+    /** Following several artists one after the other must not start a check each time. */
+    private const val RECHECK_AFTER_MS = 10L * 60 * 1000
 
     /** The artists heard most come first, then the followed ones. */
     fun <T> pickArtists(
@@ -213,5 +220,17 @@ object ReleaseRadar {
     ): List<RadarRelease> {
         val days = today.minusDays(NOTIFY_DAYS).toEpochDay()..today.toEpochDay()
         return state.releases.filter { it.isNew && !it.notified && it.releasedOn in days }
+    }
+
+    /** True when the result is a day old, or when somebody was followed since (such as after signing in). */
+    fun isDue(
+        state: RadarState,
+        followed: Set<String>,
+        now: Long,
+    ): Boolean {
+        val age = now - state.checkedAt
+        // A clock that was set back counts as old too.
+        if (age !in 0 until STALE_AFTER_MS) return true
+        return age >= RECHECK_AFTER_MS && !state.followedArtists.containsAll(followed)
     }
 }

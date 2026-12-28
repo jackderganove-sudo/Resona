@@ -114,10 +114,10 @@ class ReleaseRadarRepository
         }
 
         suspend fun checkIfStale() {
-            val age = System.currentTimeMillis() - load().checkedAt
-            // A clock that was set back counts as stale too.
-            if (age !in 0 until STALE_AFTER_MS) check()
+            if (ReleaseRadar.isDue(load(), followed().map { it.id }.toSet(), System.currentTimeMillis())) check()
         }
+
+        private suspend fun followed(): List<ArtistEntity> = database.artistsBookmarkedByPlayTimeAsc().first().map { it.artist }.reversed()
 
         /** False when nothing could be read. Callers share a running check; leaving the page does not stop it. */
         suspend fun check(): Boolean =
@@ -167,10 +167,11 @@ class ReleaseRadarRepository
             val blocked = database.getBlockedArtistIds().toSet()
             val hideExplicit = context.dataStore.getAsync(HideExplicitKey, false)
             val since = System.currentTimeMillis() - MOST_PLAYED_DAYS * 24 * 60 * 60 * 1000
+            val followed = followed()
             val artists =
                 ReleaseRadar.pickArtists(
                     mostPlayed = database.mostPlayedArtists(since, limit = MOST_PLAYED).first().map { it.artist },
-                    followed = database.artistsBookmarkedByPlayTimeAsc().first().map { it.artist }.reversed(),
+                    followed = followed,
                     id = ArtistEntity::id,
                 ).filter { it.id !in blocked && !it.isLocal }
 
@@ -225,7 +226,7 @@ class ReleaseRadarRepository
                     artistCount = if (artists.isEmpty()) 0 else lookup.readArtists.size,
                     today = today,
                     now = System.currentTimeMillis(),
-                )
+                ).copy(followedArtists = followed.map { it.id }.toSet())
             }
             return true
         }
@@ -315,7 +316,6 @@ class ReleaseRadarRepository
         }
 
         private companion object {
-            const val STALE_AFTER_MS = 24L * 60 * 60 * 1000
             const val MOST_PLAYED = 40
             const val MOST_PLAYED_DAYS = 180L
             const val PARALLEL = 2

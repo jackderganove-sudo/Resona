@@ -128,4 +128,17 @@ class ReleaseRadarTest {
         assertTrue(merge(state, listOf(release("a")), upcoming = null).upcoming.isEmpty())
         assertTrue(merge(state, upcoming = null, day = today.plusDays(1)).upcoming.isEmpty())
     }
+
+    @Test
+    fun aNewlyFollowedArtistMakesTheCheckDue() {
+        val minute = 60_000L
+        val now = 100 * 24 * 60 * minute
+        val state = RadarState(checkedAt = now - 54 * minute, followedArtists = setOf("UC1"))
+        assertFalse(ReleaseRadar.isDue(state, setOf("UC1"), now))
+        assertFalse(ReleaseRadar.isDue(state, emptySet(), now))
+        assertTrue(ReleaseRadar.isDue(state, setOf("UC1", "UC2"), now))
+        assertFalse(ReleaseRadar.isDue(state.copy(checkedAt = now - minute), setOf("UC1", "UC2"), now))
+        assertTrue(ReleaseRadar.isDue(state.copy(checkedAt = now - 25 * 60 * minute), setOf("UC1"), now))
+        assertTrue(ReleaseRadar.isDue(state.copy(checkedAt = now + minute), setOf("UC1"), now))
+    }
 }

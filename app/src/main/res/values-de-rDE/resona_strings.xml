@@ -1035,8 +1035,8 @@
         <item quantity="other">%1$d neue Singles von deinen Künstlern</item>
     </plurals>
     <plurals name="resona_radar_notification_releases">
-        <item quantity="one">%1$d neue Veröffentlichung von deinen Künstlern</item>
-        <item quantity="other">%1$d neue Veröffentlichungen von deinen Künstlern</item>
+        <item quantity="one">%1$d neue Veröffentlichung</item>
+        <item quantity="other">%1$d neue Veröffentlichungen</item>
     </plurals>
     <string name="resona_radar_notification_line">%1$s – %2$s</string>
 </resources>
