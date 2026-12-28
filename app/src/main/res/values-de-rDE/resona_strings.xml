@@ -1015,6 +1015,9 @@
         <item quantity="one">Geprüft: %2$s · %1$d Künstler</item>
         <item quantity="other">Geprüft: %2$s · %1$d Künstler</item>
     </plurals>
+    <string name="resona_radar_just_now">Gerade eben</string>
+    <string name="resona_radar_notify_blocked">Resona darf keine Meldungen zeigen, so verpasst du neue Musik.</string>
+    <string name="resona_radar_notify_allow">Erlauben</string>
     <string name="resona_radar_check_now">Jetzt prüfen</string>
     <string name="resona_radar_not_checked">Deine Künstler wurden noch nicht auf neue Musik geprüft.</string>
     <string name="resona_radar_failed">Deine Künstler konnten nicht geprüft werden. Bist du online?</string>

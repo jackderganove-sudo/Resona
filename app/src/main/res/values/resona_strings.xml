@@ -559,6 +559,9 @@
         <item quantity="one">Checked: %2$s · %1$d artist</item>
         <item quantity="other">Checked: %2$s · %1$d artists</item>
     </plurals>
+    <string name="resona_radar_just_now">just now</string>
+    <string name="resona_radar_notify_blocked">Resona may not show notifications, so you miss new releases.</string>
+    <string name="resona_radar_notify_allow">Allow</string>
     <string name="resona_radar_check_now">Check now</string>
     <string name="resona_radar_not_checked">Your artists have not been checked for new music yet.</string>
     <string name="resona_radar_failed">Your artists could not be checked. Are you online?</string>

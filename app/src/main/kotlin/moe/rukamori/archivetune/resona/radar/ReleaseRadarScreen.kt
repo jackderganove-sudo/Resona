@@ -5,8 +5,14 @@
 
 package moe.rukamori.archivetune.resona.radar
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,8 +68,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
@@ -78,6 +87,7 @@ import moe.rukamori.archivetune.innertube.models.Artist
 import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
 import moe.rukamori.archivetune.resona.extras.ReleaseRadarKey
+import moe.rukamori.archivetune.resona.extras.ReleaseRadarNotifyKey
 import moe.rukamori.archivetune.ui.component.ChipsRow
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.IconButton
@@ -187,6 +197,7 @@ fun ReleaseRadarScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "status") { RadarStatus(current, progress, failed) }
+                item(key = "allow") { AllowNotifications() }
                 if (current.checkedAt == 0L) {
                     if (progress == null) {
                         item(key = "start") {
@@ -297,9 +308,7 @@ private fun RadarStatus(
                         R.plurals.resona_radar_checked,
                         state.artistCount,
                         state.artistCount,
-                        DateUtils
-                            .getRelativeTimeSpanString(state.checkedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-                            .toString(),
+                        checkedAgo(state.checkedAt),
                     )
             }
         if (text != null) {
@@ -308,6 +317,60 @@ private fun RadarStatus(
         if (progress != null && progress.total > 0) {
             LinearProgressIndicator(progress = { progress.done.toFloat() / progress.total }, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun checkedAgo(checkedAt: Long): String {
+    val now = System.currentTimeMillis()
+    return if (now - checkedAt < DateUtils.MINUTE_IN_MILLIS) {
+        stringResource(R.string.resona_radar_just_now)
+    } else {
+        DateUtils.getRelativeTimeSpanString(checkedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    }
+}
+
+/** The notification is switched on, but Android does not let Resona show any. */
+@Composable
+private fun AllowNotifications() {
+    val context = LocalContext.current
+    val (wanted) = rememberPreference(ReleaseRadarNotifyKey, true)
+    var allowed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
+    // Android asks at most twice; after that only its settings help.
+    val openSettings = {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }
+    val ask =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+            if (!allowed) openSettings()
+        }
+    if (!wanted || allowed) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.widthIn(max = PageWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Text(
+            stringResource(R.string.resona_radar_notify_blocked),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    openSettings()
+                }
+            },
+        ) { Text(stringResource(R.string.resona_radar_notify_allow)) }
     }
 }
 
