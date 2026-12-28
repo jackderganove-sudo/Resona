@@ -180,6 +180,8 @@ class App :
         // Resona: smart downloads worker (only when switched on).
         applicationScope.launch(Dispatchers.IO) {
             runCatching { moe.rukamori.archivetune.resona.SmartDownloads.scheduleFromSettings(this@App) }
+            // Resona: release radar (Settings > Extras).
+            runCatching { moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker.scheduleFromSettings(this@App) }
         }
         initializeCriticalSync()
         initializeDeferredAsync()

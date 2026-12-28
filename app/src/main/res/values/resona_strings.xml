@@ -544,4 +544,45 @@
     <string name="resona_nfc_playing">Playing “%1$s”</string>
     <string name="resona_nfc_not_found">The sticker’s playlist could not be loaded</string>
     <string name="resona_nfc_switched_off">NFC stickers are switched off in Settings &gt; Extras</string>
+    <!-- Release radar (new releases of the user's artists) -->
+    <string name="resona_radar_title">Release radar</string>
+    <string name="resona_radar_desc">New music by the artists you follow or hear most, as a page and on the home screen</string>
+    <string name="resona_radar_notify_title">Notify about new releases</string>
+    <string name="resona_radar_notify_desc">One notification for everything new, twice a day at most</string>
+    <string name="resona_radar_home">New from your artists</string>
+    <string name="resona_radar_out">Out now</string>
+    <string name="resona_radar_upcoming">Coming soon</string>
+    <string name="resona_radar_this_week">This week</string>
+    <string name="resona_radar_this_month">Last 30 days</string>
+    <string name="resona_radar_earlier">Earlier</string>
+    <string name="resona_radar_new">New</string>
+    <string name="resona_radar_checking">Checking artists: %1$d of %2$d</string>
+    <plurals name="resona_radar_checked">
+        <item quantity="one">Checked: %2$s · %1$d artist</item>
+        <item quantity="other">Checked: %2$s · %1$d artists</item>
+    </plurals>
+    <string name="resona_radar_just_now">just now</string>
+    <string name="resona_radar_notify_blocked">Resona may not show notifications, so you miss new releases.</string>
+    <string name="resona_radar_notify_allow">Allow</string>
+    <string name="resona_radar_check_now">Check now</string>
+    <string name="resona_radar_not_checked">Your artists have not been checked for new music yet.</string>
+    <string name="resona_radar_failed">Your artists could not be checked. Are you online?</string>
+    <string name="resona_radar_failed_keeps">The last check failed. You still see the older results.</string>
+    <string name="resona_radar_no_artists">Follow artists or play some music, then their new releases appear here.</string>
+    <string name="resona_radar_nothing_new">Your artists released nothing new in the last 60 days.</string>
+    <string name="resona_radar_nothing_upcoming">Nothing is announced for your artists.</string>
+    <string name="resona_radar_upcoming_source">Announcements for the next 30 days come from ListenBrainz and are matched by name. Not every release is listed there.</string>
+    <plurals name="resona_radar_notification_albums">
+        <item quantity="one">%1$d new album by your artists</item>
+        <item quantity="other">%1$d new albums by your artists</item>
+    </plurals>
+    <plurals name="resona_radar_notification_singles">
+        <item quantity="one">%1$d new single by your artists</item>
+        <item quantity="other">%1$d new singles by your artists</item>
+    </plurals>
+    <plurals name="resona_radar_notification_releases">
+        <item quantity="one">%1$d new release by your artists</item>
+        <item quantity="other">%1$d new releases by your artists</item>
+    </plurals>
+    <string name="resona_radar_notification_line">%1$s – %2$s</string>
 </resources>

@@ -23,3 +23,9 @@ val FlyingCoversKey = booleanPreferencesKey("resona_flying_covers")
 
 /** NFC stickers that start a playlist: writing them and reacting to them. */
 val NfcPlaylistsKey = booleanPreferencesKey("resona_nfc_playlists")
+
+/** New releases of the user's artists: page, home section and the check in the background. */
+val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
+
+/** The notification of the release radar. */
+val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")

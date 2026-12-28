@@ -5,6 +5,10 @@
 
 package moe.rukamori.archivetune.resona.extras
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -23,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -32,6 +37,7 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
@@ -45,6 +51,9 @@ const val EXTRAS_SETTINGS_ROUTE = "settings/extras"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExtrasSettings(navController: NavController) {
+    val context = LocalContext.current
+    val (radarEnabled) = rememberPreference(ReleaseRadarKey, true)
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     Scaffold(
         topBar = {
             TopAppBar(
@@ -109,6 +118,29 @@ fun ExtrasSettings(navController: NavController) {
                             R.drawable.resona_nfc,
                         )
                     }
+                    item {
+                        ExtraSwitch(
+                            ReleaseRadarKey,
+                            R.string.resona_radar_title,
+                            R.string.resona_radar_desc,
+                            R.drawable.resona_radar,
+                            onChange = { ReleaseRadarWorker.schedule(context, it) },
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            ReleaseRadarNotifyKey,
+                            R.string.resona_radar_notify_title,
+                            R.string.resona_radar_notify_desc,
+                            R.drawable.notifications,
+                            enabled = radarEnabled,
+                            onChange = { on ->
+                                if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -121,6 +153,8 @@ private fun ExtraSwitch(
     @StringRes title: Int,
     @StringRes description: Int,
     @DrawableRes icon: Int,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit = {},
 ) {
     val (checked, onCheckedChange) = rememberPreference(key, true)
     SwitchPreference(
@@ -128,6 +162,10 @@ private fun ExtraSwitch(
         description = stringResource(description),
         icon = { Icon(painterResource(icon), null) },
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = {
+            onCheckedChange(it)
+            onChange(it)
+        },
+        isEnabled = enabled,
     )
 }
