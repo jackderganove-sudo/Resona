@@ -998,4 +998,45 @@
     <string name="resona_nfc_playing">„%1$s“ läuft</string>
     <string name="resona_nfc_not_found">Die Playlist des Aufklebers konnte nicht geladen werden</string>
     <string name="resona_nfc_switched_off">NFC-Aufkleber sind unter Einstellungen &gt; Extras ausgeschaltet</string>
+    <!-- Release-Radar (Neues von den eigenen Künstlern) -->
+    <string name="resona_radar_title">Release-Radar</string>
+    <string name="resona_radar_desc">Neue Musik von Künstlern, denen du folgst oder die du oft hörst, als Seite und auf der Startseite</string>
+    <string name="resona_radar_notify_title">Neue Musik melden</string>
+    <string name="resona_radar_notify_desc">Eine Meldung für alles Neue, höchstens zweimal am Tag</string>
+    <string name="resona_radar_home">Neu von deinen Künstlern</string>
+    <string name="resona_radar_out">Erschienen</string>
+    <string name="resona_radar_upcoming">Demnächst</string>
+    <string name="resona_radar_this_week">Diese Woche</string>
+    <string name="resona_radar_this_month">Letzte 30 Tage</string>
+    <string name="resona_radar_earlier">Davor</string>
+    <string name="resona_radar_new">Neu</string>
+    <string name="resona_radar_checking">Künstler werden geprüft: %1$d von %2$d</string>
+    <plurals name="resona_radar_checked">
+        <item quantity="one">Geprüft: %2$s · %1$d Künstler</item>
+        <item quantity="other">Geprüft: %2$s · %1$d Künstler</item>
+    </plurals>
+    <string name="resona_radar_just_now">Gerade eben</string>
+    <string name="resona_radar_notify_blocked">Resona darf keine Meldungen zeigen, so verpasst du neue Musik.</string>
+    <string name="resona_radar_notify_allow">Erlauben</string>
+    <string name="resona_radar_check_now">Jetzt prüfen</string>
+    <string name="resona_radar_not_checked">Deine Künstler wurden noch nicht auf neue Musik geprüft.</string>
+    <string name="resona_radar_failed">Deine Künstler konnten nicht geprüft werden. Bist du online?</string>
+    <string name="resona_radar_failed_keeps">Die letzte Prüfung hat nicht geklappt. Du siehst noch die älteren Ergebnisse.</string>
+    <string name="resona_radar_no_artists">Folge Künstlern oder höre etwas Musik, dann erscheint hier ihre neue Musik.</string>
+    <string name="resona_radar_nothing_new">Von deinen Künstlern ist in den letzten 60 Tagen nichts Neues erschienen.</string>
+    <string name="resona_radar_nothing_upcoming">Für deine Künstler ist nichts angekündigt.</string>
+    <string name="resona_radar_upcoming_source">Ankündigungen für die nächsten 30 Tage kommen von ListenBrainz und werden über den Namen zugeordnet. Nicht jede Veröffentlichung steht dort.</string>
+    <plurals name="resona_radar_notification_albums">
+        <item quantity="one">%1$d neues Album von deinen Künstlern</item>
+        <item quantity="other">%1$d neue Alben von deinen Künstlern</item>
+    </plurals>
+    <plurals name="resona_radar_notification_singles">
+        <item quantity="one">%1$d neue Single von deinen Künstlern</item>
+        <item quantity="other">%1$d neue Singles von deinen Künstlern</item>
+    </plurals>
+    <plurals name="resona_radar_notification_releases">
+        <item quantity="one">%1$d neue Veröffentlichung</item>
+        <item quantity="other">%1$d neue Veröffentlichungen</item>
+    </plurals>
+    <string name="resona_radar_notification_line">%1$s – %2$s</string>
 </resources>

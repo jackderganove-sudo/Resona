@@ -266,6 +266,10 @@ fun NavGraphBuilder.navigationBuilder(
     composable("new_release") {
         NewReleaseScreen(navController, scrollBehavior)
     }
+    // Resona: new releases of the user's own artists.
+    composable(moe.rukamori.archivetune.resona.radar.RELEASE_RADAR_ROUTE) {
+        moe.rukamori.archivetune.resona.radar.ReleaseRadarScreen(navController)
+    }
     composable("charts_screen") {
         ChartsScreen(navController)
     }
