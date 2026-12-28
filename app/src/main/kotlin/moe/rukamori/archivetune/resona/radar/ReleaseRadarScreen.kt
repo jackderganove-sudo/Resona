@@ -88,6 +88,7 @@ import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
 import moe.rukamori.archivetune.resona.extras.ReleaseRadarKey
 import moe.rukamori.archivetune.resona.extras.ReleaseRadarNotifyKey
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
 import moe.rukamori.archivetune.ui.component.ChipsRow
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.IconButton
@@ -530,7 +531,12 @@ private fun Cover(
             modifier = Modifier.size(24.dp),
         )
         if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize().flyingCover(url, RoundedCornerShape(ThumbnailCornerRadius), listOf(url)),
+            )
         }
     }
 }
