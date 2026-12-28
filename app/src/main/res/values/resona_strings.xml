@@ -556,8 +556,8 @@
     <string name="resona_radar_new">New</string>
     <string name="resona_radar_checking">Checking artists: %1$d of %2$d</string>
     <plurals name="resona_radar_checked">
-        <item quantity="one">%1$d artist checked, %2$s</item>
-        <item quantity="other">%1$d artists checked, %2$s</item>
+        <item quantity="one">Checked: %2$s · %1$d artist</item>
+        <item quantity="other">Checked: %2$s · %1$d artists</item>
     </plurals>
     <string name="resona_radar_check_now">Check now</string>
     <string name="resona_radar_not_checked">Your artists have not been checked for new music yet.</string>

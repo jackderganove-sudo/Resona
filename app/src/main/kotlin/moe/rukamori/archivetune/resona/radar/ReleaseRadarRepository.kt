@@ -175,7 +175,7 @@ class ReleaseRadarRepository
                 ).filter { it.id !in blocked && !it.isLocal }
 
             val lookup = Lookup(before, today, hideExplicit)
-            val failedArtists = AtomicInteger()
+            val failuresInARow = AtomicInteger()
             _progress.value = RadarProgress(0, artists.size)
             val upcoming =
                 coroutineScope {
@@ -195,14 +195,15 @@ class ReleaseRadarRepository
                         .map { artist ->
                             async {
                                 gate.withPermit {
-                                    // Offline or blocked: do not try the other hundred too.
-                                    if (lookup.readArtists.isNotEmpty() || failedArtists.get() < GIVE_UP_AFTER) {
+                                    // Offline or refused by YouTube: do not try the other hundred too.
+                                    if (failuresInARow.get() < GIVE_UP_AFTER) {
                                         try {
                                             lookup.read(artist)
+                                            failuresInARow.set(0)
                                         } catch (exception: CancellationException) {
                                             throw exception
                                         } catch (_: Exception) {
-                                            failedArtists.incrementAndGet()
+                                            failuresInARow.incrementAndGet()
                                         }
                                     }
                                 }
@@ -221,7 +222,7 @@ class ReleaseRadarRepository
                     readArtists = lookup.readArtists.keys.toSet(),
                     blockedArtists = blocked,
                     upcoming = upcoming,
-                    artistCount = artists.size,
+                    artistCount = if (artists.isEmpty()) 0 else lookup.readArtists.size,
                     today = today,
                     now = System.currentTimeMillis(),
                 )
@@ -317,7 +318,7 @@ class ReleaseRadarRepository
             const val STALE_AFTER_MS = 24L * 60 * 60 * 1000
             const val MOST_PLAYED = 40
             const val MOST_PLAYED_DAYS = 180L
-            const val PARALLEL = 3
+            const val PARALLEL = 2
             const val GIVE_UP_AFTER = 8
             const val MAX_LOOKUPS = 8
             const val STOP_AFTER_OLD = 2

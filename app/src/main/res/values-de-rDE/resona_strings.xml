@@ -1012,8 +1012,8 @@
     <string name="resona_radar_new">Neu</string>
     <string name="resona_radar_checking">Künstler werden geprüft: %1$d von %2$d</string>
     <plurals name="resona_radar_checked">
-        <item quantity="one">%1$d Künstler geprüft, %2$s</item>
-        <item quantity="other">%1$d Künstler geprüft, %2$s</item>
+        <item quantity="one">Geprüft: %2$s · %1$d Künstler</item>
+        <item quantity="other">Geprüft: %2$s · %1$d Künstler</item>
     </plurals>
     <string name="resona_radar_check_now">Jetzt prüfen</string>
     <string name="resona_radar_not_checked">Deine Künstler wurden noch nicht auf neue Musik geprüft.</string>

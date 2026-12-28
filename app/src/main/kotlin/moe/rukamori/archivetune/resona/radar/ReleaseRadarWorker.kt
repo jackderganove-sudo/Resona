@@ -41,8 +41,8 @@ class ReleaseRadarWorker(
         val dataStore = applicationContext.dataStore
         if (!dataStore.getAsync(ReleaseRadarKey, true)) return Result.success()
         val radar = EntryPointAccessors.fromApplication(applicationContext, ReleaseRadarEntryPoint::class.java).releaseRadar()
-        // The next period tries again, a retry would ask for all artists once more.
-        if (!radar.check()) return Result.success()
+        // Nothing could be read: try again soon, then leave it to the next period.
+        if (!radar.check()) return if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
         // Switched off while the check was running.
         if (!dataStore.getAsync(ReleaseRadarKey, true) || !dataStore.getAsync(ReleaseRadarNotifyKey, true)) return Result.success()
         val news = ReleaseRadar.toAnnounce(radar.state.value ?: return Result.success(), LocalDate.now())
@@ -54,6 +54,7 @@ class ReleaseRadarWorker(
 
     companion object {
         private const val WORK_NAME = "resona_release_radar"
+        private const val MAX_RETRIES = 2
 
         fun schedule(
             context: Context,
