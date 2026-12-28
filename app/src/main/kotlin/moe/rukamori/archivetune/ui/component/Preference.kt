@@ -105,6 +105,8 @@ import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.HISTORY_DURATION_DEFAULT
 import moe.rukamori.archivetune.constants.HISTORY_DURATION_RANGE
+import moe.rukamori.archivetune.resona.LocalKawaiiTheme
+import moe.rukamori.archivetune.resona.kawaiiSwitchColors
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -973,6 +975,7 @@ fun SwitchPreference(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                colors = kawaiiSwitchColors(),
                 enabled = isEnabled,
                 thumbContent = {
                     AnimatedContent(
@@ -995,7 +998,12 @@ fun SwitchPreference(
                         Icon(
                             painter =
                                 painterResource(
-                                    id = if (isChecked) R.drawable.check else R.drawable.close,
+                                    id =
+                                        when {
+                                            isChecked && LocalKawaiiTheme.current -> R.drawable.resona_paw
+                                            isChecked -> R.drawable.check
+                                            else -> R.drawable.close
+                                        },
                                 ),
                             contentDescription = null,
                             modifier = Modifier.size(SwitchDefaults.IconSize),

@@ -100,10 +100,10 @@ class AppIconRepository
                     if (!isSelectionApplied(aliases, selectedAlias)) {
                         applySelection(aliases, selectedAlias)
                     }
-                    // Resona: the Vice icon brings its sunset theme along; any other icon
-                    // switches it off again (Emil, 13.12.2026). Changing the theme alone in
-                    // Settings > Appearance keeps working independently.
-                    syncViceTheme(selectedAlias.id)
+                    // Resona: the Vice icon brings its sunset theme along, the puppy icon the Kawaii
+                    // theme; any other icon switches them off again (Emil, 13.12.2026). Changing the
+                    // theme alone in Settings > Appearance keeps working independently.
+                    syncIconThemes(selectedAlias.id)
                     AppIconCatalog(
                         icons = appIcons(generatedIcons),
                         selectedIconId = selectedAlias.id,
@@ -111,19 +111,10 @@ class AppIconRepository
                 }
             }
 
-        private suspend fun syncViceTheme(iconId: String) {
-            val enable = iconId == moe.rukamori.archivetune.resona.ViceTheme.ICON_ID
+        private suspend fun syncIconThemes(iconId: String) {
             runCatching {
                 context.dataStore.edit { prefs ->
-                    val key = moe.rukamori.archivetune.constants.ResonaViceThemeKey
-                    if (enable) {
-                        prefs[key] = true
-                        prefs[moe.rukamori.archivetune.constants.ResonaViceThemeFromIconKey] = true
-                    } else if (prefs[moe.rukamori.archivetune.constants.ResonaViceThemeFromIconKey] == true) {
-                        // Only undo what the icon switched on.
-                        prefs[key] = false
-                        prefs[moe.rukamori.archivetune.constants.ResonaViceThemeFromIconKey] = false
-                    }
+                    moe.rukamori.archivetune.resona.applyIconTheme(prefs, iconId)
                 }
             }
         }

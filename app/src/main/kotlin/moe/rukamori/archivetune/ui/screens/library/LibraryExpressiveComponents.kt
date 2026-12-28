@@ -99,6 +99,7 @@ import androidx.graphics.shapes.Morph
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.KawaiiHeadingSleeper
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 
@@ -657,6 +658,7 @@ internal fun LibrarySectionHeader(
                 )
             }
         }
+        KawaiiHeadingSleeper(title = title, maxLength = 18, modifier = Modifier.padding(horizontal = 8.dp))
         trailingContent?.invoke()
         if (actionLabel != null && onAction != null) {
             TextButton(

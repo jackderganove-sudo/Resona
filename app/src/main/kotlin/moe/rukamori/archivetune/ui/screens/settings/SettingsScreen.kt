@@ -42,6 +42,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import moe.rukamori.archivetune.resona.KawaiiEmptyHeight
+import moe.rukamori.archivetune.resona.KawaiiSleeper
+import moe.rukamori.archivetune.resona.LocalKawaiiTheme
 import moe.rukamori.archivetune.resona.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -97,6 +100,7 @@ fun SettingsScreen(
     val revealState = rememberSettingsRevealState()
     val motion = MaterialTheme.motionScheme
     val animationsDisabled = LocalAnimationsDisabled.current
+    val kawaii = LocalKawaiiTheme.current
 
     val storagePermission =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -400,6 +404,17 @@ fun SettingsScreen(
                                             0.dp
                                         },
                                 ).settingsReveal(revealState, settingsItem.key, groupOrder + index),
+                    )
+                }
+            }
+
+            if (kawaii) {
+                item(key = "kawaii_sleeper", contentType = "kawaii_sleeper") {
+                    KawaiiSleeper(
+                        seed = "settings",
+                        height = KawaiiEmptyHeight,
+                        breathing = true,
+                        modifier = Modifier.padding(top = SettingsDimensions.HubBlockSpacing),
                     )
                 }
             }

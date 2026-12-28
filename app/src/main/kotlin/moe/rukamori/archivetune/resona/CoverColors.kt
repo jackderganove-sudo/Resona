@@ -108,6 +108,8 @@ object ResonaCoverColors {
  */
 @Composable
 fun BoxScope.ResonaCoverWash(shape: Shape = RectangleShape, opacity: Float = ResonaCoverColors.WASH_OPACITY) {
+    // The Kawaii theme's glass stays pastel, whatever the cover looks like.
+    if (LocalKawaiiTheme.current) return
     val colors = ResonaGlass.coverColors
     if (colors.size < 2) return
     val brush = remember(colors, opacity) { Brush.linearGradient(colors.map { it.copy(alpha = opacity) }) }
