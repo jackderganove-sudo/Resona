@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.Image
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
@@ -85,7 +86,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.flyingcover.flyingCoverHeader
-import moe.rukamori.archivetune.resona.flyingcover.openedCoverUrl
+import moe.rukamori.archivetune.resona.flyingcover.OpenedCoverPicture
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -217,30 +218,21 @@ fun ImmersiveArtwork(
     fadeStart: Float = ImmersiveArtworkFadeStart,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    // Resona: the cover that flew in from the list stays until this picture is there.
-    val openedCoverUrl = openedCoverUrl()
-    var isLoaded by remember(thumbnailUrl) { mutableStateOf(false) }
+    var picture by remember(thumbnailUrl) { mutableStateOf<Image?>(null) }
     Box(modifier = modifier) {
         if (thumbnailUrl != null) {
             Box(
                 modifier =
                     Modifier
                         .matchParentSize()
-                        .flyingCoverHeader(thumbnailUrl, isLoaded, colors.backdrop, fadeStart),
+                        .flyingCoverHeader(thumbnailUrl, picture, colors.backdrop, fadeStart),
             ) {
-                if (!isLoaded && openedCoverUrl != null) {
-                    AsyncImage(
-                        model = immersiveArtworkUrl(openedCoverUrl),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                }
+                OpenedCoverPicture(Modifier.matchParentSize())
                 AsyncImage(
                     model = immersiveArtworkUrl(thumbnailUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    onSuccess = { isLoaded = true },
+                    onSuccess = { picture = it.result.image },
                     modifier = Modifier.matchParentSize(),
                 )
             }

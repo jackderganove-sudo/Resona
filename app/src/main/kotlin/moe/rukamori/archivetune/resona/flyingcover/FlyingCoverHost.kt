@@ -7,7 +7,7 @@ package moe.rukamori.archivetune.resona.flyingcover
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -26,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,6 +44,7 @@ import androidx.compose.ui.util.lerp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import kotlinx.coroutines.currentCoroutineContext
 import moe.rukamori.archivetune.ui.component.immersiveArtworkScrim
 import moe.rukamori.archivetune.ui.component.immersiveArtworkUrl
 import kotlin.math.roundToInt
@@ -110,11 +112,7 @@ private fun FlyingCover(
                 }
             flight.moveTo(progress, target)
         }
-        animate(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = tween(if (flight.opening) OpenMillis else CloseMillis, easing = FlightEasing),
-        ) { progress, _ -> move(progress) }
+        if (flight.opening) fly(OpenMillis, OpenEasing, ::move) else fly(CloseMillis, CloseEasing, ::move)
 
         if (flight.opening) {
             // Stay on top until the header has its picture, otherwise it would flash.
@@ -123,7 +121,7 @@ private fun FlyingCover(
             do {
                 val now = withFrameNanos { it }
                 move(1f)
-            } while (covers.headerOf(flight.toPage)?.isLoaded != true && now - landedAt < HeaderWaitNanos)
+            } while (!headerHasPicture(covers, flight) && now - landedAt < HeaderWaitNanos)
             alpha.animateTo(0f, tween(FadeMillis)) { move(1f) }
         } else if (flight.hiddenListCover == null) {
             // The list changed meanwhile: there is no cover to land on.
@@ -169,24 +167,56 @@ private fun FlyingCover(
                     }
                 },
     ) {
-        ListImages(flight.cover.images)
-        AsyncImage(
-            model = largeImage,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = flight.openness },
-        )
+        // The picture that is certainly loaded lies below, the other one fades in over it.
+        if (flight.largePicture != null) {
+            LoadedPicture(flight.largePicture, Modifier.fillMaxSize())
+            ListImages(flight.cover.images, Modifier.graphicsLayer { this.alpha = 1f - flight.openness })
+        } else {
+            ListImages(flight.cover.images)
+            AsyncImage(
+                model = largeImage,
+                contentDescription = null,
+                onSuccess = { if (flight.opening) flight.cover.picture = it.result.image },
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = flight.openness },
+            )
+        }
     }
+}
+
+/**
+ * Runs [onProgress] from 0 to 1. Building the other page makes the first frames slow; a slow frame
+ * counts only as [MaxFrameNanos], so the cover pauses instead of skipping the start of its way.
+ */
+private suspend fun fly(
+    millis: Int,
+    easing: Easing,
+    onProgress: (Float) -> Unit,
+) {
+    val scale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+    val duration = millis * 1_000_000f * scale
+    var elapsed = 0L
+    var lastFrame = withFrameNanos { it }
+    while (elapsed < duration) {
+        onProgress(easing.transform(elapsed / duration))
+        val frame = withFrameNanos { it }
+        elapsed += (frame - lastFrame).coerceAtMost(MaxFrameNanos)
+        lastFrame = frame
+    }
+    onProgress(1f)
 }
 
 /** The cover as the list shows it: one picture, or a mosaic of four. */
 @Composable
-private fun ListImages(images: List<Any>) {
+private fun ListImages(
+    images: List<Any>,
+    modifier: Modifier = Modifier,
+) {
     if (images.size < 4) {
-        ListImage(images.firstOrNull(), Modifier.fillMaxSize())
+        ListImage(images.firstOrNull(), modifier.fillMaxSize())
         return
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         images.take(4).chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 row.forEach { ListImage(it, Modifier.fillMaxHeight().weight(1f)) }
@@ -201,6 +231,14 @@ private fun ListImage(
     modifier: Modifier,
 ) = AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
 
+private fun headerHasPicture(
+    covers: FlyingCovers,
+    flight: CoverFlight,
+): Boolean {
+    val header = covers.headerOf(flight.toPage) ?: return false
+    return header.picture != null || flight.cover.picture != null
+}
+
 /** Where the header will be, for the first frames before the page is laid out. */
 private fun expectedHeader(
     covers: FlyingCovers,
@@ -210,7 +248,9 @@ private fun expectedHeader(
     return Rect(0f, 0f, width, minOf(width, maxHeight))
 }
 
-private val FlightEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val OpenEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val CloseEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+private const val MaxFrameNanos = 20_000_000L
 private val HeaderMaxHeight = 560.dp
 private const val OpenMillis = 420
 private const val CloseMillis = 360

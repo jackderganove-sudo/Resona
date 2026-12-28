@@ -15,7 +15,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -57,6 +60,7 @@ private sealed interface FetchState {
     ) : FetchState
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AlbumViewModel
     @Inject
@@ -101,6 +105,10 @@ class AlbumViewModel
                     fetch is FetchState.Failed && data != null -> AlbumUiState.Empty
                     else -> AlbumUiState.Loading
                 }
+            }.transformLatest { state ->
+                // Resona: a new album is saved a moment before its songs arrive from the database.
+                if (state == AlbumUiState.Empty) delay(EmptyStateDelayMillis)
+                emit(state)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, AlbumUiState.Loading)
 
         init {
@@ -140,5 +148,9 @@ class AlbumViewModel
                     )
                 }
             }
+        }
+
+        private companion object {
+            const val EmptyStateDelayMillis = 600L
         }
     }

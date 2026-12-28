@@ -2754,12 +2754,10 @@ class MainActivity : ComponentActivity() {
                                     flyingCovers.enabled = flyingCoversEnabled && !disableAnimations
 
                                     val backEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-                                        remember(disableAnimations, navigationItems, flyingCovers) {
+                                        remember(disableAnimations, navigationItems) {
                                             {
                                                 if (disableAnimations) {
                                                     fadeIn(tween(0))
-                                                } else if (flyingCovers.connects(initialState, targetState)) {
-                                                    fadeIn(tween(250))
                                                 } else if ((
                                                         navigationItems.fastAny { it.route == initialState.destination.route } ||
                                                             initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true
@@ -2773,12 +2771,10 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     val backExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-                                        remember(disableAnimations, navigationItems, flyingCovers) {
+                                        remember(disableAnimations, navigationItems) {
                                             {
                                                 if (disableAnimations) {
                                                     fadeOut(tween(0))
-                                                } else if (flyingCovers.connects(initialState, targetState)) {
-                                                    fadeOut(tween(200))
                                                 } else if ((
                                                         navigationItems.fastAny { it.route == initialState.destination.route } ||
                                                             initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true
@@ -2864,10 +2860,11 @@ class MainActivity : ComponentActivity() {
                                                     fadeOut(tween(200)) + slideOutHorizontally(animationSpec = tween(200)) { -it }
                                                 }
                                             },
-                                            popEnterTransition = backEnterTransition,
-                                            popExitTransition = backExitTransition,
+                                            popEnterTransition = { if (flyingCovers.connects(initialState, targetState)) fadeIn(tween(250)) else backEnterTransition() },
+                                            popExitTransition = { if (flyingCovers.connects(initialState, targetState)) fadeOut(tween(200)) else backExitTransition() },
+                                            // The back gesture always slides: the cover sets off from the moved page on release.
                                             predictivePopEnterTransition = { _ ->
-                                                if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true && !flyingCovers.connects(initialState, targetState)) {
+                                                if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
                                                     if (disableAnimations) {
                                                         fadeIn(tween(0))
                                                     } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {

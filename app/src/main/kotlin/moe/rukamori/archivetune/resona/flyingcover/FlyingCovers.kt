@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
+import coil3.Image
 
 /** Null outside the pages (player, menus, search bar): covers there never fly. */
 val LocalFlyingCovers = staticCompositionLocalOf<FlyingCovers?> { null }
@@ -32,6 +33,7 @@ internal class CoverFlight(
     val opening: Boolean,
     val cover: OpenedCover,
     val largeUrl: String,
+    val largePicture: Image?,
     private val startBounds: Rect,
     private val startOpenness: Float,
     listCover: ListCoverNode?,
@@ -65,7 +67,10 @@ internal class OpenedCover(
     val images: List<Any>,
     val bounds: Rect,
     val cornerRadius: Float,
-)
+) {
+    /** The loaded large picture, for headers that have to show it in their very first frame. */
+    var picture by mutableStateOf<Image?>(null)
+}
 
 /**
  * "Flying covers": the tapped cover glides from the list into the header of the page it opens,
@@ -110,17 +115,15 @@ class FlyingCovers {
     }
 
     /** The list cover that led to [page]; shown there until the page has its own picture. */
-    internal fun coverUrlFor(page: String?): String? = openedCovers[page]?.url
+    internal fun openedCover(page: String?): OpenedCover? = openedCovers[page]
 
     /** True while pages should cross-fade in place, because a cover connects the two. */
     fun connects(
         from: NavBackStackEntry,
         to: NavBackStackEntry,
     ): Boolean {
-        val current = flight
-        if (current != null && current.fromPage == from.id && current.toPage == to.id) return true
-        // The back gesture asks before the page is closed.
-        return enabled && openedCovers[from.id]?.fromPage == to.id && visibleHeaderBounds(from.id) != null
+        val current = flight ?: return false
+        return current.fromPage == from.id && current.toPage == to.id
     }
 
     internal val navigationListener =
@@ -165,6 +168,8 @@ class FlyingCovers {
         val node = tappedCover(oldPage) ?: return null
         val bounds = boundsOf(node.coordinates) ?: return null
         val cover = OpenedCover(oldPage, node.url, node.images, bounds, node.cornerRadius(bounds.size))
+        // Large pictures are only kept for the newest page.
+        openedCovers.values.forEach { it.picture = null }
         openedCovers[page] = cover
         while (openedCovers.size > MaxOpenedCovers) openedCovers.remove(openedCovers.keys.first())
         return CoverFlight(
@@ -173,6 +178,7 @@ class FlyingCovers {
             opening = true,
             cover = cover,
             largeUrl = cover.url,
+            largePicture = null,
             startBounds = bounds,
             startOpenness = 0f,
             listCover = node,
@@ -187,12 +193,14 @@ class FlyingCovers {
         // Going back while the cover is still on its way in: turn around where it is.
         val interrupted = flight?.takeIf { it.toPage == oldPage && !it.landed }
         val start = interrupted?.bounds ?: visibleHeaderBounds(oldPage) ?: return null
+        val header = headerOf(oldPage)
         return CoverFlight(
             fromPage = oldPage,
             toPage = page,
             opening = false,
             cover = cover,
-            largeUrl = headerOf(oldPage)?.url ?: cover.url,
+            largeUrl = header?.url ?: cover.url,
+            largePicture = header?.picture ?: cover.picture,
             startBounds = start,
             startOpenness = interrupted?.openness ?: 1f,
             listCover = null,
