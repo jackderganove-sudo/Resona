@@ -95,10 +95,15 @@ object ResonaGlass {
     val blurAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
 
+/** Colour that tints the glass here: the cover's, or the pastel one while the Kawaii theme is on. */
+@Composable
+internal fun resonaGlassCoverColor(): Color? =
+    if (LocalKawaiiTheme.current) MaterialTheme.colorScheme.primaryContainer else ResonaGlass.coverColor
+
 @Composable
 fun resonaGlassTint(): Color =
     // Opaque on purpose: inside a glass menu the theme's container colours are see-through.
-    ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 1f), ResonaGlass.coverColor)
+    ResonaGlass.tint(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 1f), resonaGlassCoverColor())
 
 /**
  * Fill for small glass controls inside content (chips, filter buttons, menus):
@@ -276,7 +281,7 @@ fun resonaReadableSheetColor(): Color {
     val tint = resonaGlassTint()
     val surface = MaterialTheme.colorScheme.surface
     val text = MaterialTheme.colorScheme.onSurfaceVariant
-    val cover = ResonaGlass.coverColor
+    val cover = resonaGlassCoverColor()
     return remember(tint, surface, text, cover) {
         // What the blur shows is only known roughly: the cover colour, well on the way to the
         // unfavourable extreme (a white cover can have a dark main colour).

@@ -232,6 +232,8 @@ fun AppearanceSettings(navController: NavController) {
         rememberPreference(moe.rukamori.archivetune.constants.ResonaMiniPlayerCoverColorsKey, defaultValue = true)
     val (viceTheme, onViceThemeChange) =
         rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
+    val (kawaiiTheme, onKawaiiThemeChange) =
+        rememberPreference(moe.rukamori.archivetune.constants.ResonaKawaiiThemeKey, defaultValue = false)
     val (navigationBarBackground, onNavigationBarBackgroundChange) =
         rememberEnumPreference(
             NavigationBarBackgroundStyleKey,
@@ -728,7 +730,24 @@ fun AppearanceSettings(navController: NavController) {
                         description = stringResource(R.string.resona_vice_theme_desc),
                         icon = { Icon(painterResource(R.drawable.palette), null) },
                         checked = viceTheme,
-                        onCheckedChange = onViceThemeChange,
+                        onCheckedChange = {
+                            onViceThemeChange(it)
+                            if (it) onKawaiiThemeChange(false)
+                        },
+                    )
+                }
+
+                // Resona: Kawaii theme, pastel colours and sleeping animals.
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.resona_kawaii_theme)) },
+                        description = stringResource(R.string.resona_kawaii_theme_desc),
+                        icon = { Icon(painterResource(R.drawable.resona_paw), null) },
+                        checked = kawaiiTheme && !viceTheme,
+                        onCheckedChange = {
+                            onKawaiiThemeChange(it)
+                            if (it) onViceThemeChange(false)
+                        },
                     )
                 }
 

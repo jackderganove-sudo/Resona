@@ -41,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalAnimationsDisabled
+import moe.rukamori.archivetune.resona.KawaiiEmptyHeight
+import moe.rukamori.archivetune.resona.KawaiiSleeper
+import moe.rukamori.archivetune.resona.LocalKawaiiTheme
 
 @Composable
 internal fun LibraryEmptyState(
@@ -75,29 +78,33 @@ internal fun LibraryEmptyState(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .size(112.dp)
-                    .graphicsLayer {
-                        scaleX = badgeScale.value
-                        scaleY = badgeScale.value
-                    },
-        ) {
+        if (LocalKawaiiTheme.current) {
+            KawaiiSleeper(seed = stringResource(titleRes), height = KawaiiEmptyHeight, breathing = true)
+        } else {
             Box(
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier
                         .size(112.dp)
-                        .graphicsLayer { rotationZ = badgeRotation.value }
-                        .background(MaterialTheme.colorScheme.primaryContainer, badgeShape),
-            )
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(44.dp),
-            )
+                        .graphicsLayer {
+                            scaleX = badgeScale.value
+                            scaleY = badgeScale.value
+                        },
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(112.dp)
+                            .graphicsLayer { rotationZ = badgeRotation.value }
+                            .background(MaterialTheme.colorScheme.primaryContainer, badgeShape),
+                )
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(44.dp),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

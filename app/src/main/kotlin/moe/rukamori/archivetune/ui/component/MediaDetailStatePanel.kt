@@ -32,6 +32,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.resona.KawaiiEmptyHeight
+import moe.rukamori.archivetune.resona.KawaiiSleeper
+import moe.rukamori.archivetune.resona.LocalKawaiiTheme
 
 @Composable
 internal fun MediaDetailStatePanel(
@@ -56,6 +59,8 @@ internal fun MediaDetailStatePanel(
                     .padding(horizontal = 24.dp),
         ) {
             when {
+                LocalKawaiiTheme.current -> KawaiiSleeper(seed = title, height = KawaiiEmptyHeight, breathing = true)
+
                 imageRes != null -> {
                     Image(
                         painter = painterResource(imageRes),

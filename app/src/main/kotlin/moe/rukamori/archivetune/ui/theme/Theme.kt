@@ -86,6 +86,8 @@ fun ArchiveTuneTheme(
     customFontUri: String = "",
     // Resona: Vice sunset theme (fixed palette, always dark).
     vice: Boolean = false,
+    // Resona: Kawaii theme (fixed pastel palette, light and dark). The player keeps the other colours.
+    kawaii: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -164,7 +166,7 @@ fun ArchiveTuneTheme(
             }
         }
 
-    val animatedColorScheme =
+    val playerColorScheme =
         if (disableAnimations) {
             colorScheme
         } else {
@@ -172,6 +174,14 @@ fun ArchiveTuneTheme(
                 targetColorScheme = colorScheme,
                 animationSpec = motionScheme.defaultEffectsSpec(),
             )
+        }
+    val animatedColorScheme =
+        if (kawaii) {
+            remember(darkTheme, pureBlack) {
+                moe.rukamori.archivetune.resona.KawaiiTheme.colorScheme(darkTheme).pureBlack(darkTheme && pureBlack)
+            }
+        } else {
+            playerColorScheme
         }
 
     val expressiveShapes =
@@ -199,7 +209,11 @@ fun ArchiveTuneTheme(
         LocalArchiveTuneFontPreference provides fontPreference,
         LocalArchiveTuneFontFamily provides resolvedFontFamily,
     ) {
-        CompositionLocalProvider(moe.rukamori.archivetune.resona.LocalViceTheme provides vice) {
+        CompositionLocalProvider(
+            moe.rukamori.archivetune.resona.LocalViceTheme provides vice,
+            moe.rukamori.archivetune.resona.LocalKawaiiTheme provides kawaii,
+            moe.rukamori.archivetune.resona.LocalPlayerColorScheme provides playerColorScheme,
+        ) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,
             motionScheme = motionScheme,

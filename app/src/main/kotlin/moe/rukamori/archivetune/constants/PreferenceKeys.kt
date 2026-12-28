@@ -70,6 +70,10 @@ val PureBlackKey = booleanKey("pureBlack")
 val ResonaViceThemeKey = booleanKey("resonaViceTheme")
 val ResonaViceThemeFromIconKey = booleanKey("resonaViceThemeFromIcon")
 
+// Resona: Kawaii theme (pastel colours, sleeping animals), also switched on by the puppy app icon.
+val ResonaKawaiiThemeKey = booleanKey("resonaKawaiiTheme")
+val ResonaKawaiiThemeFromIconKey = booleanKey("resonaKawaiiThemeFromIcon")
+
 // Resona: glass style of every blurred surface (frosted or Liquid Glass).
 val ResonaGlassStyleKey = stringKey("resonaGlassStyle")
 

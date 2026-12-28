@@ -135,6 +135,7 @@ import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
+import moe.rukamori.archivetune.resona.KawaiiHeadingSleeper
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
 import moe.rukamori.archivetune.ui.component.MenuState
@@ -278,6 +279,7 @@ fun HomeSectionHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        KawaiiHeadingSleeper(title = title, maxLength = 32)
         actionContent?.invoke()
         if (onClick != null) {
             FilledTonalIconButton(

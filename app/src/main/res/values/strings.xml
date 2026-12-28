@@ -1528,6 +1528,8 @@
     <string name="import_result_failed_items">Couldn\'t import</string>
     <string name="resona_vice_theme">Vice</string>
     <string name="resona_vice_theme_desc">Sunset colours in pink, orange and purple for the whole app, neon glow on the play button. Always dark. Also switched on by the Vice app icon.</string>
+    <string name="resona_kawaii_theme">Kawaii</string>
+    <string name="resona_kawaii_theme_desc">Pastel colours and sleeping animals all over the app. The player stays as it is. Also switched on by the puppy app icon.</string>
     <string name="resona_glass_style">Glass style</string>
     <string name="resona_glass_frosted">Frosted (matte blur)</string>
     <string name="resona_glass_liquid">Liquid Glass (refraction, light edge)</string>

@@ -30,6 +30,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.resona.KawaiiEmptyHeight
+import moe.rukamori.archivetune.resona.KawaiiSleeper
+import moe.rukamori.archivetune.resona.LocalKawaiiTheme
 
 @Composable
 fun EmptyPlaceholder(
@@ -48,20 +51,24 @@ fun EmptyPlaceholder(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(96.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)),
-            ) {
-                Image(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                    modifier = Modifier.size(48.dp),
-                )
+            if (LocalKawaiiTheme.current) {
+                KawaiiSleeper(seed = text, height = KawaiiEmptyHeight, breathing = true)
+            } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .size(96.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)),
+                ) {
+                    Image(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        modifier = Modifier.size(48.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.height(20.dp))

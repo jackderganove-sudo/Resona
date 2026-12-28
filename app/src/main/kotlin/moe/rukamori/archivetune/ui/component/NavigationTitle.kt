@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.KawaiiHeadingSleeper
 
 @Composable
 fun NavigationTitle(
@@ -85,6 +86,8 @@ fun NavigationTitle(
                 )
             }
         }
+
+        KawaiiHeadingSleeper(title = title, maxLength = 18)
 
         if (onClick != null) {
             Icon(

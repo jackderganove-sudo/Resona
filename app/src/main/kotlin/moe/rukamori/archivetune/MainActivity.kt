@@ -821,6 +821,12 @@ class MainActivity : ComponentActivity() {
             val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
             // Resona: the Vice theme is always dark.
             val viceTheme by rememberPreference(moe.rukamori.archivetune.constants.ResonaViceThemeKey, defaultValue = false)
+            val kawaiiThemeSetting by rememberPreference(
+                moe.rukamori.archivetune.constants.ResonaKawaiiThemeKey,
+                defaultValue = false,
+            )
+            // Only one of the two fixed themes at a time; Vice wins if both are stored.
+            val kawaiiTheme = kawaiiThemeSetting && !viceTheme
             val glassStyle by rememberEnumPreference(
                 moe.rukamori.archivetune.constants.ResonaGlassStyleKey,
                 defaultValue = moe.rukamori.archivetune.constants.ResonaGlassStyle.FROSTED,
@@ -1012,6 +1018,7 @@ class MainActivity : ComponentActivity() {
                 fontPreference = fontPreference,
                 customFontUri = customFontUri,
                 vice = viceTheme,
+                kawaii = kawaiiTheme,
             ) {
                 val navController = rememberNavController()
                 val onboardingViewModel: OnboardingViewModel = hiltViewModel()
@@ -2461,16 +2468,19 @@ class MainActivity : ComponentActivity() {
                                                 LocalNavigationEventDispatcherOwner provides playerBackDispatcherOwner,
                                                 LocalPlayingFromClick provides rememberPlayingFromClick(navController, playerBottomSheetState),
                                             ) {
-                                                BottomSheetPlayer(
-                                                    state = playerBottomSheetState,
-                                                    navController = navController,
-                                                    hazeState = floatingBarsHazeState,
-                                                    pureBlack = pureBlack,
-                                                    navigationProximityProvider = navigationProximityProvider,
-                                                    navigationBarMode = if (liquidBars) NavigationBarMode.STANDALONE else navigationBarMode,
-                                                    focusRequester = playerFocusRequester,
-                                                    exitLeftFocusRequester = if (isTvDevice && useRail) tvRailFocusRequester else null,
-                                                )
+                                                // Resona: the Kawaii theme leaves the player as it is.
+                                                moe.rukamori.archivetune.resona.PlayerColors {
+                                                    BottomSheetPlayer(
+                                                        state = playerBottomSheetState,
+                                                        navController = navController,
+                                                        hazeState = floatingBarsHazeState,
+                                                        pureBlack = pureBlack,
+                                                        navigationProximityProvider = navigationProximityProvider,
+                                                        navigationBarMode = if (liquidBars) NavigationBarMode.STANDALONE else navigationBarMode,
+                                                        focusRequester = playerFocusRequester,
+                                                        exitLeftFocusRequester = if (isTvDevice && useRail) tvRailFocusRequester else null,
+                                                    )
+                                                }
                                             }
 
                                             // Resona: the player was swiped away by mistake.
