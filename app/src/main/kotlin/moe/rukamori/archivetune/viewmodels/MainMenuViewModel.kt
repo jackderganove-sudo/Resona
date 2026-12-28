@@ -41,6 +41,7 @@ sealed interface MenuProfileState {
 
 enum class MainMenuDestination(val route: String) {
     Profile("settings/account"),
+    ReleaseRadar(moe.rukamori.archivetune.resona.radar.RELEASE_RADAR_ROUTE),
     NewRelease("new_release"),
     News("news"),
     History("history"),

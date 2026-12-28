@@ -505,6 +505,17 @@ private fun HomeContent(
                         }
                     }
 
+                    // Resona: new releases of the user's artists (hidden while there are none or it is off).
+                    item(key = "home_release_radar", contentType = "release_radar") {
+                        moe.rukamori.archivetune.resona.radar.ReleaseRadarShelf(
+                            navController = navController,
+                            header = { onClick ->
+                                HomeSectionHeader(title = stringResource(R.string.resona_radar_home), onClick = onClick)
+                            },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+
                     // Resona round 18: offline mixes from the listening history (hidden while too short).
                     item(key = "home_history_mixes", contentType = "history_mixes") {
                         moe.rukamori.archivetune.resona.history.HistoryMixesShelf(

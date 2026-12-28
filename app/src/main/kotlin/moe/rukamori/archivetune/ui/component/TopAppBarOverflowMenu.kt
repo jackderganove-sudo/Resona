@@ -44,6 +44,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.chrisbanes.haze.HazeState
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.extras.ReleaseRadarKey
+import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.MainMenuDestination
 import moe.rukamori.archivetune.viewmodels.MenuProfileState
 
@@ -73,6 +75,17 @@ fun TopAppBarOverflowMenu(
             onClick = remember(onSelect) { { onSelect(MainMenuDestination.Profile) } },
         )
         OverflowMenuDivider(modifier = Modifier.padding(vertical = 8.dp))
+        // Resona: release radar (Settings > Extras).
+        val (releaseRadar) = rememberPreference(ReleaseRadarKey, true)
+        if (releaseRadar) {
+            OverflowAction(
+                label = stringResource(R.string.resona_radar_title),
+                iconRes = R.drawable.resona_radar,
+                contentColor = contentColor,
+                onClick = remember(onSelect) { { onSelect(MainMenuDestination.ReleaseRadar) } },
+            )
+            OverflowMenuDivider()
+        }
         OverflowAction(
             label = stringResource(R.string.new_releases),
             iconRes = R.drawable.new_release,
