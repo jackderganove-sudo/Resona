@@ -84,6 +84,8 @@ import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.flyingCoverHeader
+import moe.rukamori.archivetune.resona.flyingcover.openedCoverUrl
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -215,20 +217,33 @@ fun ImmersiveArtwork(
     fadeStart: Float = ImmersiveArtworkFadeStart,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
+    // Resona: the cover that flew in from the list stays until this picture is there.
+    val openedCoverUrl = openedCoverUrl()
+    var isLoaded by remember(thumbnailUrl) { mutableStateOf(false) }
     Box(modifier = modifier) {
         if (thumbnailUrl != null) {
-            AsyncImage(
-                model =
-                    thumbnailUrl.resize(
-                        width = ImmersiveArtworkSizePx,
-                        height = ImmersiveArtworkSizePx,
-                        sizeBuckets = ImmersiveArtworkSizeBuckets,
-                        ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
-                    ),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-            )
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .flyingCoverHeader(thumbnailUrl, isLoaded, colors.backdrop, fadeStart),
+            ) {
+                if (!isLoaded && openedCoverUrl != null) {
+                    AsyncImage(
+                        model = immersiveArtworkUrl(openedCoverUrl),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+                AsyncImage(
+                    model = immersiveArtworkUrl(thumbnailUrl),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { isLoaded = true },
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         } else {
             Box(
                 modifier =
@@ -250,18 +265,51 @@ fun ImmersiveArtwork(
             modifier =
                 Modifier
                     .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.38f),
-                            0.22f to Color.Transparent,
-                            fadeStart to Color.Transparent,
-                            (fadeStart + 1f) / 2f to colors.backdrop.copy(alpha = 0.72f),
-                            1f to colors.backdrop,
-                        ),
-                    ),
+                    .background(immersiveArtworkScrim(colors.backdrop, fadeStart)),
         )
 
         content()
+    }
+}
+
+/** Darkens the top for the app bar and lets the picture run out into [backdrop]. */
+internal fun immersiveArtworkScrim(
+    backdrop: Color,
+    fadeStart: Float,
+): Brush =
+    Brush.verticalGradient(
+        0f to Color.Black.copy(alpha = 0.38f),
+        0.22f to Color.Transparent,
+        fadeStart to Color.Transparent,
+        (fadeStart + 1f) / 2f to backdrop.copy(alpha = 0.72f),
+        1f to backdrop,
+    )
+
+internal fun immersiveArtworkUrl(thumbnailUrl: String): String =
+    thumbnailUrl.resize(
+        width = ImmersiveArtworkSizePx,
+        height = ImmersiveArtworkSizePx,
+        sizeBuckets = ImmersiveArtworkSizeBuckets,
+        ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
+    )
+
+/** Resona: header of a page that is still loading, with the cover that flew in from the list. */
+@Composable
+fun ImmersiveArrivingArtwork(
+    coverUrl: String,
+    colors: ImmersiveDetailColors,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        ImmersiveArtwork(
+            thumbnailUrl = coverUrl,
+            fallbackIcon = R.drawable.album,
+            colors = colors,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(minOf(maxWidth, ImmersiveArtworkMaxHeight)),
+        )
     }
 }
 

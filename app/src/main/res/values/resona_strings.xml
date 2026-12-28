@@ -525,6 +525,8 @@
     <string name="resona_shake_failed">Could not load other songs</string>
     <string name="resona_shake_not_casting">Shuffling again does not work while casting</string>
     <string name="resona_shake_undo">Undo shaking</string>
+    <string name="resona_flying_covers_title">Flying covers</string>
+    <string name="resona_flying_covers_desc">The cover glides from the list into the album, playlist or artist you open, and back again</string>
     <string name="resona_nfc_title">NFC stickers</string>
     <string name="resona_nfc_desc">Hold the phone to a sticker and its playlist starts. You write stickers from a playlist’s menu</string>
     <string name="resona_nfc_write">Write to NFC sticker</string>
