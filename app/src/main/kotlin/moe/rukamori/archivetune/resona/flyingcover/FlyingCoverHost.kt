@@ -123,9 +123,6 @@ private fun FlyingCover(
                 move(1f)
             } while (!headerHasPicture(covers, flight) && now - landedAt < HeaderWaitNanos)
             alpha.animateTo(0f, tween(FadeMillis)) { move(1f) }
-        } else if (flight.hiddenListCover == null) {
-            // The list changed meanwhile: there is no cover to land on.
-            alpha.animateTo(0f, tween(FadeMillis))
         }
         if (covers.flight === flight) covers.flight = null
     }
@@ -157,7 +154,7 @@ private fun FlyingCover(
                         placeable.place(bounds.left.roundToInt(), bounds.top.roundToInt())
                     }
                 }.graphicsLayer {
-                    this.alpha = alpha.value
+                    this.alpha = alpha.value * flight.visibility
                     shape = RoundedCornerShape(lerp(flight.cover.cornerRadius, 0f, flight.openness))
                     clip = true
                 }.drawWithContent {

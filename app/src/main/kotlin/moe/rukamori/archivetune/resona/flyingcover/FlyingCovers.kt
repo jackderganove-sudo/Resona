@@ -51,6 +51,10 @@ internal class CoverFlight(
     /** The cover has arrived: the header below shows its own picture again. */
     var landed by mutableStateOf(false)
 
+    /** On the way back without a cover to land on, because the list has changed: fades out while flying. */
+    val visibility: Float
+        get() = if (opening || hiddenListCover != null || startOpenness <= 0f) 1f else (openness / startOpenness).coerceIn(0f, 1f)
+
     fun moveTo(
         progress: Float,
         target: Rect,

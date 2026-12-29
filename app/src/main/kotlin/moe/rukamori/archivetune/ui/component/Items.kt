@@ -1774,6 +1774,7 @@ fun ItemThumbnail(
     maxSizePx: Int? = null,
     sizeBuckets: List<Int>? = null,
     sourceAspectRatio: Float? = null,
+    flyingShape: Shape = shape,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1852,7 +1853,7 @@ fun ItemThumbnail(
                         Modifier
                             .fillMaxSize()
                             .let { if (shouldApplySquareCrop) it.aspectRatio(1f) else it }
-                            .flyingCover(thumbnailUrl, shape, listOf(request)),
+                            .flyingCover(thumbnailUrl, flyingShape, listOf(request)),
                     onState = { state ->
                         when (state) {
                             is coil3.compose.AsyncImagePainter.State.Success -> {

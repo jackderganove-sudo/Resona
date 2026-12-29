@@ -55,8 +55,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -76,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.navigation.NavController
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalDatabase
 import moe.rukamori.archivetune.R
@@ -219,8 +222,21 @@ fun LibraryScreen(
                     { filter -> selectPage(libraryFilters.indexOf(filter).takeIf { it >= 0 } ?: 0) }
                 }
 
+            // Resona: coming back from a page leads to the section it was opened from, not to the start section.
+            var openFilter by rememberSaveable { mutableStateOf<LibraryFilter?>(null) }
+            val currentFilters by rememberUpdatedState(libraryFilters)
+            val currentDefault by rememberUpdatedState(defaultFilter)
+            LaunchedEffect(pagerState) {
+                snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
+                    // Settings arrive a moment later: a section that is still missing is not a new choice.
+                    if (openFilter == null || openFilter in currentFilters) {
+                        openFilter = currentFilters.getOrNull(page).takeIf { it != currentDefault }
+                    }
+                }
+            }
+
             LaunchedEffect(defaultFilter, libraryFilters) {
-                val selectedFilter = defaultFilter.takeIf { it in libraryFilters } ?: LibraryFilter.LIBRARY
+                val selectedFilter = (openFilter ?: defaultFilter).takeIf { it in libraryFilters } ?: LibraryFilter.LIBRARY
                 val selectedPage = libraryFilters.indexOf(selectedFilter).takeIf { it >= 0 } ?: 0
                 if (pagerState.currentPage != selectedPage) {
                     pagerState.scrollToPage(selectedPage)
