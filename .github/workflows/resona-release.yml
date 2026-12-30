@@ -358,6 +358,8 @@ jobs:
             activity.txt
             instrument.txt
             onboarding-end.png
+            library.txt
+            library-end.png
             onboarding-logcat.txt
           if-no-files-found: ignore
 
@@ -411,6 +413,8 @@ jobs:
           path: |
             start.png
             onboarding-end.png
+            library.txt
+            library-end.png
             onboarding-logcat.txt
             home-api30.png
             sdk.txt
