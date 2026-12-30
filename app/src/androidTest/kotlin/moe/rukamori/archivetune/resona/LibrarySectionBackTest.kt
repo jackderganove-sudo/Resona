@@ -57,7 +57,15 @@ class LibrarySectionBackTest {
     }
 
     private fun openAndReturn(section: Int, item: String) {
-        tap("section ${context.getString(section)}") { sectionChip(section) ?: run { swipeChips(); null } }
+        // Two swipes reach the last chip. No more than that: while the row still springs back
+        // from its end, the chips are missing from the accessibility tree.
+        var chipSwipes = 0
+        tap("section ${context.getString(section)}") {
+            sectionChip(section) ?: run {
+                if (chipSwipes++ < 2) swipeChips()
+                null
+            }
+        }
         settle()
         expectSection(section, "tapping it")
         // Below the hero of the section and maybe behind the navigation bar: scroll it up,
@@ -110,11 +118,13 @@ class LibrarySectionBackTest {
     private fun swipeUp() {
         val x = device.displayWidth / 2
         device.swipe(x, device.displayHeight * 70 / 100, x, device.displayHeight * 30 / 100, 30)
+        settle()
     }
 
     private fun swipeChips() {
         val row = chips()?.visibleBounds ?: return
         device.swipe(row.right - row.width() / 5, row.centerY(), row.left + row.width() / 5, row.centerY(), 30)
+        settle()
     }
 
     private fun settle() {
