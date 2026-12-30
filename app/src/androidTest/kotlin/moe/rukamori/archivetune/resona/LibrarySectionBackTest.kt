@@ -60,8 +60,16 @@ class LibrarySectionBackTest {
         tap("section ${context.getString(section)}") { sectionChip(section) ?: run { swipeChips(); null } }
         settle()
         expectSection(section, "tapping it")
-        // Below the hero of the section, so it may need a scroll.
-        tap(item) { visibleItem(item) ?: run { swipeUp(); null } }
+        // Below the hero of the section and maybe behind the navigation bar: scroll it up,
+        // or take it where it is once the short list has reached its end.
+        var swipes = 0
+        tap(item) {
+            if (swipes < 3) {
+                visibleItem(item) ?: run { swipes++; swipeUp(); null }
+            } else {
+                device.findObject(By.pkg(context.packageName).text(item))
+            }
+        }
         settle()
         if (checkedChip(section) != null) fail("$item did not open; on screen: ${visibleTexts()}")
         device.pressBack()
@@ -101,7 +109,7 @@ class LibrarySectionBackTest {
 
     private fun swipeUp() {
         val x = device.displayWidth / 2
-        device.swipe(x, device.displayHeight * 65 / 100, x, device.displayHeight * 40 / 100, 30)
+        device.swipe(x, device.displayHeight * 70 / 100, x, device.displayHeight * 30 / 100, 30)
     }
 
     private fun swipeChips() {
@@ -129,6 +137,8 @@ class LibrarySectionBackTest {
             }
             Thread.sleep(500)
         }
+        // The app closes with the test, so keep what it showed.
+        device.executeShellCommand("screencap -p $FAILURE_PICTURE")
         fail("$message; on screen: ${visibleTexts()}")
     }
 
@@ -141,6 +151,7 @@ class LibrarySectionBackTest {
 
     private companion object {
         const val TIMEOUT = 30_000L
+        const val FAILURE_PICTURE = "/data/local/tmp/library-end.png"
         const val PLAYLIST = "Back test playlist"
         const val ARTIST = "Back test artist"
     }

@@ -13,7 +13,8 @@ adb shell am instrument -w -r -e class "$TEST" "$PKG.test/androidx.test.runner.A
 adb exec-out screencap -p > onboarding-end.png
 # Same app, now set up: the library keeps its section when a page is closed again.
 adb shell am instrument -w -r -e class moe.rukamori.archivetune.resona.LibrarySectionBackTest "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee library.txt
-adb exec-out screencap -p > library-end.png
+# Only there when the test failed.
+adb pull /data/local/tmp/library-end.png library-end.png 2>/dev/null || true
 adb logcat -d > onboarding-logcat.txt
 
 status=0
