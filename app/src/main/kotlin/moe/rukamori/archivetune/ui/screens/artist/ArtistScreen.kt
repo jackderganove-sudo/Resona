@@ -99,6 +99,8 @@ import moe.rukamori.archivetune.LocalDatabase
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
+import moe.rukamori.archivetune.resona.flyingcover.openedCoverUrl
 import moe.rukamori.archivetune.constants.CONTENT_TYPE_ALBUM
 import moe.rukamori.archivetune.constants.CONTENT_TYPE_ARTIST
 import moe.rukamori.archivetune.constants.CONTENT_TYPE_HEADER
@@ -125,6 +127,7 @@ import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.AlbumGridItem
 import moe.rukamori.archivetune.ui.component.HideOnScrollFAB
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.ImmersiveArrivingArtwork
 import moe.rukamori.archivetune.ui.component.ImmersiveArtwork
 import moe.rukamori.archivetune.ui.component.ImmersiveCircleAction
 import moe.rukamori.archivetune.ui.component.ImmersiveDescription
@@ -234,7 +237,8 @@ fun ArtistScreen(
     }
 
     val thumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
-    val immersiveColors = rememberImmersiveDetailColors(thumbnail)
+    val openedCoverUrl = openedCoverUrl()
+    val immersiveColors = rememberImmersiveDetailColors(thumbnail ?: openedCoverUrl)
 
     val transparentAppBar by remember {
         derivedStateOf {
@@ -322,9 +326,10 @@ fun ArtistScreen(
                 ),
         ) {
             if (artistPage == null && !showLocal) {
+                openedCoverUrl?.let { item(key = "arriving_cover") { ImmersiveArrivingArtwork(it, immersiveColors) } }
                 item(key = "shimmer") {
                     ShimmerHost {
-                        Box(
+                        if (openedCoverUrl == null) Box(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
@@ -1239,18 +1244,20 @@ private fun ArtistNewReleaseSection(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (release.thumbnailUrl != null) {
+                    val artworkUrl =
+                        release.thumbnailUrl.resize(
+                            width = ArtistReleaseArtworkSizePx,
+                            height = ArtistReleaseArtworkSizePx,
+                            ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
+                        )
                     AsyncImage(
-                        model =
-                            release.thumbnailUrl.resize(
-                                width = ArtistReleaseArtworkSizePx,
-                                height = ArtistReleaseArtworkSizePx,
-                                ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
-                            ),
+                        model = artworkUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier =
                             Modifier
                                 .size(ArtistReleaseArtworkSize)
+                                .flyingCover(release.thumbnailUrl, RoundedCornerShape(10.dp), listOf(artworkUrl))
                                 .clip(RoundedCornerShape(10.dp)),
                     )
                 } else {

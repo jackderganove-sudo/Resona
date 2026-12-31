@@ -90,6 +90,7 @@ import moe.rukamori.archivetune.LocalDownloadUtil
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.openedCoverUrl
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.db.entities.PlaylistEntity
@@ -104,6 +105,7 @@ import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.DraggableScrollbar
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.ImmersiveArrivingArtwork
 import moe.rukamori.archivetune.ui.component.ImmersiveMediaHeader
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.MediaDetailAction
@@ -256,7 +258,8 @@ fun OnlinePlaylistScreen(
 
     val showTopBarTitle by remember { derivedStateOf { lazyListState.firstVisibleItemIndex > 0 } }
 
-    val immersiveColors = rememberImmersiveDetailColors(playlist?.thumbnail)
+    val openedCoverUrl = openedCoverUrl()
+    val immersiveColors = rememberImmersiveDetailColors(playlist?.thumbnail ?: openedCoverUrl)
 
     val transparentAppBar by remember {
         derivedStateOf { !selection && !isSearching && !showTopBarTitle }
@@ -312,9 +315,10 @@ fun OnlinePlaylistScreen(
         ) {
             playlist.let { playlist ->
                 if (isLoading) {
+                    openedCoverUrl?.let { item(key = "arriving_cover") { ImmersiveArrivingArtwork(it, immersiveColors) } }
                     item(key = "shimmer") {
                         ShimmerHost {
-                            Box(
+                            if (openedCoverUrl == null) Box(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()

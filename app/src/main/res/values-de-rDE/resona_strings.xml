@@ -981,6 +981,8 @@
     <string name="resona_shake_failed">Andere Songs konnten nicht geladen werden</string>
     <string name="resona_shake_not_casting">Neu mischen geht beim Streamen auf ein Gerät nicht</string>
     <string name="resona_shake_undo">Schütteln rückgängig</string>
+    <string name="resona_flying_covers_title">Fliegende Cover</string>
+    <string name="resona_flying_covers_desc">Das Cover gleitet beim Öffnen von der Liste ins Album, in die Playlist oder zum Künstler und wieder zurück</string>
     <string name="resona_nfc_title">NFC-Aufkleber</string>
     <string name="resona_nfc_desc">Handy an den Aufkleber halten, und seine Playlist startet. Beschreiben kannst du Aufkleber im Menü einer Playlist</string>
     <string name="resona_nfc_write">Auf NFC-Aufkleber schreiben</string>

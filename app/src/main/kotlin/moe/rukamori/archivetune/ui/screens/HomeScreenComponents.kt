@@ -111,6 +111,7 @@ import coil3.size.Size
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filter
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
 import moe.rukamori.archivetune.constants.ListThumbnailSize
 import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
 import moe.rukamori.archivetune.db.entities.Album
@@ -1849,18 +1850,20 @@ private fun FeaturedPlaylistCard(
                         ),
             ) {
                 card.thumbnail?.let { thumbnail ->
+                    val artworkUrl =
+                        thumbnail.resize(
+                            width = FeaturedPlaylistArtworkSizePx,
+                            height = FeaturedPlaylistArtworkSizePx,
+                            ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
+                        )
                     AsyncImage(
-                        model =
-                            thumbnail.resize(
-                                width = FeaturedPlaylistArtworkSizePx,
-                                height = FeaturedPlaylistArtworkSizePx,
-                                ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
-                            ),
+                        model = artworkUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier =
                             Modifier
                                 .size(112.dp)
+                                .flyingCover(thumbnail, MaterialTheme.shapes.large, listOf(artworkUrl))
                                 .clip(MaterialTheme.shapes.large),
                     )
                 } ?: run {

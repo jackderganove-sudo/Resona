@@ -104,6 +104,14 @@ fun ExtrasSettings(navController: NavController) {
                     }
                     item {
                         ExtraSwitch(
+                            FlyingCoversKey,
+                            R.string.resona_flying_covers_title,
+                            R.string.resona_flying_covers_desc,
+                            R.drawable.album,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
                             NfcPlaylistsKey,
                             R.string.resona_nfc_title,
                             R.string.resona_nfc_desc,

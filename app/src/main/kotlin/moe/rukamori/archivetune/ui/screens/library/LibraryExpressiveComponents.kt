@@ -99,6 +99,7 @@ import androidx.graphics.shapes.Morph
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
 import moe.rukamori.archivetune.resona.KawaiiHeadingSleeper
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
@@ -687,6 +688,7 @@ internal fun LibraryArtworkMosaic(
     Box(
         modifier =
             modifier
+                .flyingCover(artworkUrls.firstOrNull(), shape, if (artworkUrls.size >= 4) artworkUrls.take(4) else artworkUrls.take(1))
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
