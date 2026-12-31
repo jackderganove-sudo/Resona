@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -229,6 +230,21 @@ internal fun Modifier.miniPlayerArtworkMorph(
     imageUrl: String?,
     enabled: Boolean = true,
 ): Modifier = artworkMorph(morph, PlayerArtworkMorphRole.MiniPlayer, cornerRadius, imageUrl, enabled)
+
+/**
+ * Resona: for cover layers that lie beside (not inside) the box with the morph modifier,
+ * such as the ink-blot overlay. They must disappear together with that cover while the
+ * flying cover is shown, otherwise the cover is on screen twice.
+ */
+internal fun Modifier.hiddenDuringArtworkFlight(
+    morph: PlayerArtworkMorphState?,
+    role: PlayerArtworkMorphRole,
+): Modifier =
+    if (morph == null) {
+        this
+    } else {
+        drawWithContent { if (!morph.isHidden(role)) drawContent() }
+    }
 
 private fun Modifier.artworkMorph(
     morph: PlayerArtworkMorphState?,

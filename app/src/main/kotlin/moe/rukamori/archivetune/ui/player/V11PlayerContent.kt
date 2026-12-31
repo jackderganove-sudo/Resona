@@ -693,6 +693,7 @@ private fun V11ArtworkStage(
             modifier =
                 Modifier
                     .size(artSize)
+                    .hiddenDuringArtworkFlight(artworkMorph, PlayerArtworkMorphRole.Player)
                     .then(Modifier.clip(RoundedCornerShape(cardCorner))),
         ) {
             moe.rukamori.archivetune.resona.liquid.ResonaCoverInkOverlay(key = frame.key.id, imageUrl = frame.artworkUrl)
