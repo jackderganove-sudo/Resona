@@ -560,6 +560,7 @@ fun Thumbnail(
                             Modifier
                                 .align(Alignment.Center)
                                 .size(artworkSize)
+                                .hiddenDuringArtworkFlight(artworkMorph, PlayerArtworkMorphRole.Player)
                                 .clip(RoundedCornerShape(thumbnailCornerRadius.dp)),
                     ) {
                         // Keyed on the player's own current item: the pager's page keys change
