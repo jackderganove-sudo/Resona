@@ -133,6 +133,9 @@ import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
 import moe.rukamori.archivetune.resona.boost.VolumeBoost
 import moe.rukamori.archivetune.resona.extras.NextSongsRepick
+import moe.rukamori.archivetune.resona.extras.ResumeLongKey
+import moe.rukamori.archivetune.resona.resume.ResumeLongTracks
+import moe.rukamori.archivetune.resona.resume.ResumeSettings
 import moe.rukamori.archivetune.resona.queue.GoneSong
 import moe.rukamori.archivetune.resona.queue.GoneSongs
 import moe.rukamori.archivetune.resona.queue.PreviousQueue
@@ -218,6 +221,7 @@ import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.resona.testmode.listenHistoryPaused
 import moe.rukamori.archivetune.constants.PauseOnDeviceMuteKey
 import moe.rukamori.archivetune.constants.PermanentShuffleKey
+import moe.rukamori.archivetune.constants.PauseListenHistoryKey
 import moe.rukamori.archivetune.constants.PersistentQueueKey
 import moe.rukamori.archivetune.constants.PlayVideoAsOfficialAudioKey
 import moe.rukamori.archivetune.constants.PlayerVolumeKey
@@ -726,6 +730,9 @@ class MusicService :
             }.flowOn(Dispatchers.IO)
 
     private val normalizeFactor = MutableStateFlow(1f)
+
+    /** Resona sound path: what "normalize loudness" multiplies the playing song with. */
+    val normalizationFactor: Float get() = normalizeFactor.value
     private val audioNormalizationFactorCache = ConcurrentHashMap<String, Float>()
     private var audioNormalizationEnabled = true
     var playerVolume = MutableStateFlow(1f)
@@ -959,6 +966,10 @@ class MusicService :
     /** Songs shaken away in this queue; they do not come back with the next shake. */
     private val repickedAway = HashSet<String>()
     private var goneSongWatchJob: Job? = null
+
+    // Resona: long mixes and podcasts go on where they were stopped.
+    lateinit var resumeLongTracks: ResumeLongTracks
+        private set
     private lateinit var castPlaybackRepository: CastPlaybackRepository
     private lateinit var mediaSession: MediaLibrarySession
 
@@ -1440,6 +1451,20 @@ class MusicService :
                     sleepTimer = SleepTimer(scope, this, this@MusicService)
                     addListener(sleepTimer)
                 }
+        resumeLongTracks =
+            ResumeLongTracks(
+                player = player,
+                scope = scope,
+                directory = filesDir,
+                settings =
+                    dataStore.data
+                        .map { ResumeSettings(enabled = it[ResumeLongKey] ?: true, remember = it[PauseListenHistoryKey] != true) }
+                        .distinctUntilChanged(),
+                mayResume = {
+                    !recapQueueActive.value &&
+                        togetherSessionState.value !is moe.rukamori.archivetune.together.TogetherSessionState.Joined
+                },
+            ).also(player::addListener)
         setUpResonaLiveLyrics()
         crossfadeHandler =
             CrossfadeHandler(
@@ -10137,6 +10162,7 @@ class MusicService :
             localPlaybackPlayer.removeListener(audioEffectPlayerListener)
             player.removeListener(this)
             player.removeListener(sleepTimer)
+            player.removeListener(resumeLongTracks)
             player.release()
         } catch (_: Exception) {
         }

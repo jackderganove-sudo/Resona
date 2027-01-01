@@ -112,6 +112,30 @@ fun ExtrasSettings(navController: NavController) {
                     }
                     item {
                         ExtraSwitch(
+                            LyricsSearchKey,
+                            R.string.resona_lyrics_search_title,
+                            R.string.resona_lyrics_search_desc,
+                            R.drawable.lyrics,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            ResumeLongKey,
+                            R.string.resona_resume_title,
+                            R.string.resona_resume_desc,
+                            R.drawable.history,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            SoundPathKey,
+                            R.string.resona_sound_path_title,
+                            R.string.resona_sound_path_desc,
+                            R.drawable.graphic_eq,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
                             ReleaseRadarKey,
                             R.string.resona_radar_title,
                             R.string.resona_radar_desc,
