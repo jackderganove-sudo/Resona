@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
 import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -126,7 +127,7 @@ fun SpeedDialGridItem(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().flyingCover(item.thumbnail, shape, listOf(request)),
             )
 
             Box(

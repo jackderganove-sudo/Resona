@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -97,6 +98,7 @@ fun NavGraphBuilder.navigationBuilder(
     homeViewModel: HomeViewModel,
     latestVersionName: () -> String?,
     disableAnimations: Boolean = false,
+    coverConnects: (NavBackStackEntry, NavBackStackEntry) -> Boolean = { _, _ -> false },
     onUpdateReleaseChecked: (AppUpdateRelease?) -> Unit = {},
     homeScrollConnection: NestedScrollConnection? = null,
     searchScrollConnection: NestedScrollConnection? = null,
@@ -323,7 +325,7 @@ fun NavGraphBuilder.navigationBuilder(
         exitTransition = {
             if (disableAnimations) {
                 fadeOut(tween(0))
-            } else if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+            } else if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true || coverConnects(initialState, targetState)) {
                 fadeOut(tween(200))
             } else {
                 fadeOut(tween(200)) + slideOutHorizontally { -it / 2 }
@@ -332,7 +334,7 @@ fun NavGraphBuilder.navigationBuilder(
         popEnterTransition = {
             if (disableAnimations) {
                 fadeIn(tween(0))
-            } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+            } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true || coverConnects(initialState, targetState)) {
                 fadeIn(tween(250))
             } else {
                 fadeIn(tween(250)) + slideInHorizontally { -it / 2 }

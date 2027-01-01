@@ -18,6 +18,9 @@ val ArtistStoryKey = booleanPreferencesKey("resona_artist_story")
 /** Shaking the phone picks other next songs. */
 val ShakeForNewSongsKey = booleanPreferencesKey("resona_shake_new_songs")
 
+/** The tapped cover glides from the list into the page it opens, and back. */
+val FlyingCoversKey = booleanPreferencesKey("resona_flying_covers")
+
 /** NFC stickers that start a playlist: writing them and reacting to them. */
 val NfcPlaylistsKey = booleanPreferencesKey("resona_nfc_playlists")
 
