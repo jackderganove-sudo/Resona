@@ -41,6 +41,7 @@ ArchiveTune does not silently forward your data to unrelated services. It only c
 | Service or feature | Data that may be sent | When it happens |
 | --- | --- | --- |
 | YouTube or YouTube Music | Search terms, media playback requests, library or playlist requests, and signed-in session values such as visitor data, sync identifiers, cookies, or token values | When you browse, stream, sync, or sign in |
+| MusicBrainz and ListenBrainz | Title and artist of a song, or the identifiers of a song or person there. No account data | When you open the family tree of a song (can be switched off under Extras) |
 | Lyrics providers | Song title, artist name, album identifiers, or similar lookup data needed to fetch lyrics | When lyrics features are enabled or lyrics are requested |
 | ArchiveTune canvas service | Song and artist names, album ID, or album URL, plus a bearer token if configured in the app build | When canvas or artwork lookup features are used |
 | Last.fm | Now playing and scrobble metadata, plus your Last.fm session information | When Last.fm scrobbling is enabled |

@@ -29,6 +29,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.updates.AppUpdateRelease
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
+import moe.rukamori.archivetune.resona.songtree.songTreeScreens
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionDetailsRoute
 import moe.rukamori.archivetune.ui.screens.BrowseScreen
 import moe.rukamori.archivetune.ui.screens.artist.ArtistAlbumsScreen
@@ -294,6 +295,8 @@ fun NavGraphBuilder.navigationBuilder(
     ) {
         moe.rukamori.archivetune.resona.artistmap.ArtistMapScreen(navController)
     }
+    // Resona: who wrote, produced, sampled and covered a song.
+    songTreeScreens(navController)
     composable("charts_screen") {
         ChartsScreen(navController)
     }

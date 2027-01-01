@@ -50,3 +50,6 @@ val SingModeKey = booleanPreferencesKey("resona_sing_mode")
 
 /** The map of similar artists: entry in the main menu and on the artist page. */
 val ArtistMapKey = booleanPreferencesKey("resona_artist_map")
+
+/** Family tree of a song: who wrote, produced, sampled and covered it. */
+val SongTreeKey = booleanPreferencesKey("resona_song_tree")
