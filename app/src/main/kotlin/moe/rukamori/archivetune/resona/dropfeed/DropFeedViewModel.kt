@@ -42,6 +42,7 @@ import moe.rukamori.archivetune.playback.PlayerQueueSnapshot
 import moe.rukamori.archivetune.playback.queueEntryId
 import moe.rukamori.archivetune.resona.MostReplayed
 import moe.rukamori.archivetune.resona.livelyrics.ResonaLiveLyrics
+import moe.rukamori.archivetune.resona.party.isPartyWish
 import moe.rukamori.archivetune.resona.quickpicks.QuickPickDislikeRepository
 import moe.rukamori.archivetune.resona.quickpicks.artistKey
 import moe.rukamori.archivetune.together.TogetherRole
@@ -312,6 +313,7 @@ class DropFeedViewModel
             val unwanted =
                 queue.windows
                     .drop(queue.currentIndex + 1 + keep)
+                    .filterNot { it.mediaItem.isPartyWish }
                     .filter { window -> window.mediaItem.metadata?.let { matches(it.toSongItem().toQuickPickSeed()) } == true }
             if (unwanted.isEmpty()) return
             connection.removeQueueItems(unwanted)?.let(connection::discardQueueRemoval)

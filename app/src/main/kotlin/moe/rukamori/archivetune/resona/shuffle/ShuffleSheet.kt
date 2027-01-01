@@ -48,6 +48,7 @@ import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.resona.liquid.ResonaMenuCard
+import moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE
 import moe.rukamori.archivetune.resona.queue.GuestDjFeatureKey
 import moe.rukamori.archivetune.resona.queue.GuestDjOnKey
 import moe.rukamori.archivetune.resona.queue.suitsGuestDj
@@ -196,7 +197,8 @@ fun rememberGuestDjOffered(connection: PlayerConnection, enabled: Boolean): Bool
     val feature by rememberPreference(GuestDjFeatureKey, true)
     val queue by connection.queue.collectAsStateWithLifecycle()
     val suits = remember(queue.windows) { queue.windows.suitsGuestDj() }
-    return feature && enabled && suits
+    val source by connection.queueSourceRoute.collectAsStateWithLifecycle()
+    return feature && enabled && suits && source != DROP_FEED_ROUTE
 }
 
 /** Lets the guest DJ join in and sends it away again. */

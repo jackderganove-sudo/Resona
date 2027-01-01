@@ -135,6 +135,8 @@ import moe.rukamori.archivetune.resona.queue.GuestDj
 import moe.rukamori.archivetune.resona.queue.GuestDjFeatureKey
 import moe.rukamori.archivetune.resona.queue.GuestDjOnKey
 import moe.rukamori.archivetune.resona.queue.GuestDjRules
+import moe.rukamori.archivetune.resona.party.isPartyWish
+import moe.rukamori.archivetune.resona.party.withPartyWish
 import moe.rukamori.archivetune.resona.queue.isGuestDjSong
 import moe.rukamori.archivetune.resona.shuffle.ShuffleChoiceKey
 import moe.rukamori.archivetune.resona.shuffle.ShuffleFacts
@@ -4979,12 +4981,19 @@ class MusicService :
         val currentIndex = queuePlayer.currentMediaItemIndex
         if (currentIndex !in 0 until timeline.windowCount) return false
         val windows = (0 until timeline.windowCount).map { timeline.getWindow(it, Timeline.Window()) }
-        val (guests, others) = (windows - windows[currentIndex]).partition { it.mediaItem.isGuestDjSong }
-        if (shuffleMode == ShuffleMode.RANDOM && guests.isEmpty()) return false
+        // Party wishes that are still to come stay next, in their order.
+        val wishes =
+            moe.rukamori.archivetune.resona.party.PartyRequests.upcomingEntryIds().mapNotNull { id ->
+                windows.firstOrNull { it.mediaItem.queueEntryId == id && it !== windows[currentIndex] }
+            }
+        val wishUids = wishes.mapTo(HashSet()) { it.uid }
+        val (guests, others) =
+            (windows - windows[currentIndex]).filterNot { it.uid in wishUids }.partition { it.mediaItem.isGuestDjSong }
+        if (shuffleMode == ShuffleMode.RANDOM && guests.isEmpty() && wishes.isEmpty()) return false
         val (suggested, own) = others.partition { it.mediaItem.isQueueRecommendation }
         val upcoming =
             GuestDjRules.spread(inShuffleOrder(own, windows[currentIndex].mediaItem) { it.mediaItem }, guests) + suggested
-        val order = (listOf(windows[currentIndex]) + upcoming).map { it.uid }
+        val order = (listOf(windows[currentIndex]) + wishes + upcoming).map { it.uid }
         applyQueueTraversal(queuePlayer, order)
         guestDj.restart()
         guestDj.refresh()
@@ -5077,6 +5086,8 @@ class MusicService :
             override fun editablePlayer(): ExoPlayer? {
                 if (isTogetherGuestSession() || recapQueueActive.value || isRestoringPersistentState || isHydratingRestoredQueue) return null
                 if (initialQueueJob?.isActive == true || previousQueueRestoreJob?.isActive == true) return null
+                // The cards of the drop feed are picked by taste already.
+                if (queueSourceRoute == moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE) return null
                 return queueEditPlayer() as? ExoPlayer
             }
 
@@ -5430,7 +5441,7 @@ class MusicService :
         if (metadata.isPodcast) return false
         val queuePlayer = queueEditPlayer()
         val suggested = upcomingSuggestions(queuePlayer).mapTo(HashSet()) { it.uid }
-        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested || it.mediaItem.isGuestDjSong }
+        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested || it.mediaItem.isGuestDjSong || it.mediaItem.isPartyWish }
         if (own.size >= 2) {
             offerRepick(reshuffleUpcoming(queuePlayer, own))
         } else {
@@ -5860,7 +5871,7 @@ class MusicService :
         cancelPendingPersistedQueueRestore()
         suppressAutoPlayback = false
         val entryId = java.util.UUID.randomUUID().toString()
-        val wish = allowed.withQueueEntry(recommended = false, id = entryId)
+        val wish = allowed.withQueueEntry(recommended = false, id = entryId).withPartyWish()
         val queuePlayer = queueEditPlayer()
         val silent = player.mediaItemCount == 0 || player.playbackState == Player.STATE_ENDED
         val order = queuePlayer.getQueueWindows()

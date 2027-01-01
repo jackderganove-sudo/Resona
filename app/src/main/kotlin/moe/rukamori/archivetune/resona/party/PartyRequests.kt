@@ -88,6 +88,12 @@ object PartyRequests {
         mutable.value = State()
     }
 
+    /**
+     * Queue entries of the wishes that are still to come, in playing order. Known from before the queue
+     * was mixed, so that mixing it can leave them where they belong.
+     */
+    fun upcomingEntryIds(): List<String> = PartyRoom.upcomingEntryIds(mutable.value.wishes)
+
     /** False when the song cannot be played here. */
     fun accept(id: Long): Boolean = party?.accept(id) ?: false
 

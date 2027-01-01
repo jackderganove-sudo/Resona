@@ -51,6 +51,7 @@ class PartyRoomTest {
         assertEquals(2, room.find(a.id)!!.songsBefore)
         assertEquals(listOf(b.id, a.id), PartyRoom.sorted(room.all()).map { it.id })
         assertEquals(setOf("entry-a", "entry-b"), room.queuedEntryIds())
+        assertEquals(listOf("entry-b", "entry-a"), PartyRoom.upcomingEntryIds(room.all()))
         room.onQueue(emptyList(), spot("b"), listOf(spot("a")))
         assertEquals(WishState.PLAYING, room.find(b.id)!!.state)
         assertNull(room.find(b.id)!!.songsBefore)

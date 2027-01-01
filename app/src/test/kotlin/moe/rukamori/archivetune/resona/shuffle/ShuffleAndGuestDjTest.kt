@@ -105,11 +105,20 @@ class ShuffleAndGuestDjTest {
             when (it) {
                 'G' -> Entry(Kind.GUEST)
                 's' -> Entry(Kind.SUGGESTED)
+                'w' -> Entry(Kind.WISH)
                 'x' -> Entry(Kind.OWN, served = true)
                 'u' -> Entry(Kind.OWN, unfit = true)
                 else -> Entry(Kind.OWN)
             }
         }
+
+    @Test
+    fun partyWishesComeBeforeTheNextGuest() {
+        // Not between the playing song and the wishes, nor between two wishes or right behind them.
+        assertEquals(4, GuestDjRules.nextPlace(queue("oowwoooo"), 1))
+        assertEquals(5, GuestDjRules.nextPlace(queue("ooowwooo"), 2))
+        assertEquals(null, GuestDjRules.nextPlace(queue("oooww"), 2))
+    }
 
     @Test
     fun guestsComeAfterEveryThirdSong() {

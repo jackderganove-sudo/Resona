@@ -13,6 +13,7 @@ import androidx.media3.datasource.DataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import moe.rukamori.archivetune.resona.devices.DeviceProfiles
 import moe.rukamori.archivetune.resona.sing.SingMode
 import timber.log.Timber
 import java.io.File
@@ -114,7 +115,7 @@ object ResonaKaraoke {
 
     internal fun update(state: KaraokePlayback?) {
         playback = state
-        SingMode.onPlayback(state)
+        SingMode.onPlayback(state, DeviceProfiles.lyricsDelayMs.value)
     }
 
     private class Song(val id: String, val decoder: SongDecoder, val store: KaraokeStore, val startUs: Long) {

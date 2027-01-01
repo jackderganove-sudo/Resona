@@ -2509,29 +2509,23 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
 
-                                            // Resona: shake for other next songs; the bar is at the top, free in every state of the player.
+                                            // Resona: two messages at the top, free in every state of the player: shaking for other
+                                            // next songs, and long mixes and podcasts that go on where they were stopped.
                                             playerConnection?.let { connection ->
-                                                moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(
-                                                    connection = connection,
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                                     modifier =
                                                         Modifier
                                                             .align(Alignment.TopCenter)
                                                             .windowInsetsPadding(WindowInsets.statusBars)
                                                             .padding(horizontal = 16.dp, vertical = 8.dp),
-                                                )
+                                                ) {
+                                                    moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(connection)
+                                                    moe.rukamori.archivetune.resona.resume.ResumeBar(connection)
+                                                }
                                             }
 
-                                            // Resona: long mixes and podcasts go on where they were stopped.
-                                            playerConnection?.let { connection ->
-                                                moe.rukamori.archivetune.resona.resume.ResumeBar(
-                                                    connection = connection,
-                                                    modifier =
-                                                        Modifier
-                                                            .align(Alignment.TopCenter)
-                                                            .windowInsetsPadding(WindowInsets.statusBars)
-                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                                )
-                                            }
 
                                             if (useRail) return@Box
 

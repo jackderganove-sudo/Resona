@@ -21,6 +21,7 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.playback.isQueueRecommendation
 import moe.rukamori.archivetune.playback.queueEntryId
 import moe.rukamori.archivetune.playback.withQueueEntry
+import moe.rukamori.archivetune.resona.party.isPartyWish
 import moe.rukamori.archivetune.resona.similar.SimilarSongs
 import moe.rukamori.archivetune.resona.sources.isOtherSourceMediaId
 import moe.rukamori.archivetune.utils.isLocalMediaId
@@ -61,7 +62,14 @@ object GuestDjRules {
     private const val MIN_SECONDS = 60
     private const val MAX_SECONDS = 600
 
-    enum class Kind { OWN, GUEST, SUGGESTED }
+    enum class Kind {
+        OWN,
+        GUEST,
+        SUGGESTED,
+
+        /** Wished by a party guest: nothing is slipped in before or between the wishes. */
+        WISH,
+    }
 
     data class Entry(
         val kind: Kind,
@@ -84,9 +92,10 @@ object GuestDjRules {
                 Kind.GUEST -> own = 0
                 Kind.SUGGESTED -> if (index >= from) return null
                 Kind.OWN -> own++
+                Kind.WISH -> Unit
             }
             if (entry.served) own = 0
-            if (own >= EVERY && index >= from && !entry.unfit && queue[index + 1].kind == Kind.OWN) return index
+            if (own >= EVERY && index >= from && entry.kind == Kind.OWN && !entry.unfit && queue[index + 1].kind == Kind.OWN) return index
         }
         return null
     }
@@ -142,7 +151,7 @@ object GuestDjRules {
 
 /** Songs of a queue that the guest DJ may mix with. */
 internal fun List<Timeline.Window>.suitsGuestDj(): Boolean {
-    val own = filterNot { it.mediaItem.isQueueRecommendation || it.mediaItem.isGuestDjSong }.mapNotNull { it.mediaItem.metadata }
+    val own = filterNot { it.mediaItem.isQueueRecommendation || it.mediaItem.isGuestDjSong || it.mediaItem.isPartyWish }.mapNotNull { it.mediaItem.metadata }
     return own.none { it.isPodcast } && own.any { it.id.canSeedGuests() } && GuestDjRules.fits(own.map { it.album?.id })
 }
 
@@ -282,6 +291,7 @@ internal class GuestDj(
                     kind =
                         when {
                             item.isGuestDjSong -> GuestDjRules.Kind.GUEST
+                            item.isPartyWish -> GuestDjRules.Kind.WISH
                             item.isQueueRecommendation -> GuestDjRules.Kind.SUGGESTED
                             else -> GuestDjRules.Kind.OWN
                         },

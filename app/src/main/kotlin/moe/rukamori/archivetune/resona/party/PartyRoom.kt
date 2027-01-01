@@ -5,6 +5,24 @@
 
 package moe.rukamori.archivetune.resona.party
 
+import android.os.Bundle
+import androidx.media3.common.MediaItem
+
+private const val WISH = "resona.queue.party_wish"
+
+/** Wished by a party guest: comes in the order of the wishes, whatever else changes the queue. */
+internal val MediaItem.isPartyWish: Boolean
+    get() = mediaMetadata.extras?.getBoolean(WISH, false) == true
+
+internal fun MediaItem.withPartyWish(): MediaItem =
+    buildUpon()
+        .setMediaMetadata(
+            mediaMetadata
+                .buildUpon()
+                .setExtras(Bundle(mediaMetadata.extras ?: Bundle()).apply { putBoolean(WISH, true) })
+                .build(),
+        ).build()
+
 /** A song as the guests see it. */
 data class PartySong(
     val id: String,
@@ -188,6 +206,9 @@ class PartyRoom(
                 .replace(Regex("\\s+"), " ")
                 .trim()
                 .let { if (it.codePointCount(0, it.length) > MAX_NAME) it.substring(0, it.offsetByCodePoints(0, MAX_NAME)).trim() else it }
+
+        fun upcomingEntryIds(wishes: List<PartyWish>): List<String> =
+            wishes.filter { it.state == WishState.QUEUED }.sortedBy { it.songsBefore ?: 0 }.mapNotNull { it.entryId }
 
         /** What guests see: now playing, then the queue in its order, then what waits for the host. */
         fun sorted(wishes: List<PartyWish>): List<PartyWish> =

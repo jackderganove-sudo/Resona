@@ -126,13 +126,16 @@ object SingMode {
         _result.value = null
     }
 
-    /** Called together with the karaoke position, on the main thread. */
-    internal fun onPlayback(now: KaraokePlayback?) {
+    /**
+     * Called together with the karaoke position, on the main thread. [delayMs] = how much later the
+     * headphones in use play the song ("My devices"): the voice follows what is heard.
+     */
+    internal fun onPlayback(now: KaraokePlayback?, delayMs: Int = 0) {
         if (!_active.value) return
         var run = _run.value
         val before = clock
         val restarted = run != null && before != null && now != null && now.song.id == run.id &&
-            now.positionMs < 3_000 && before.positionMs > run.score.frames * FRAME_MS - 3_000
+            now.positionMs < 3_000 && before.positionMs + delayMs > run.score.frames * FRAME_MS - 3_000
         if (run != null && (now == null || now.song.id != run.id || now.ended || restarted)) {
             finish(run)
             run = null
@@ -145,7 +148,7 @@ object SingMode {
             _run.value = run
         }
         val shift = (12 * ln(now.pitch.coerceAtLeast(0.01f).toDouble()) / ln(2.0)).toFloat()
-        val sample = SingClock(run.score, now.positionMs.toDouble(), now.nanos, now.playing, now.speed, shift)
+        val sample = SingClock(run.score, (now.positionMs - delayMs).toDouble(), now.nanos, now.playing, now.speed, shift)
         clock = sample
         timeline.clock(sample)
     }
