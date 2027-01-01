@@ -28,6 +28,8 @@ data class PersistQueue(
 data class PersistQueueEntry(
     val id: String,
     val recommended: Boolean,
+    // Resona: slipped in by the guest DJ. Absent (false) in files of older versions.
+    val guestDj: Boolean = false,
 ) : Serializable {
     companion object {
         private const val serialVersionUID = 1L

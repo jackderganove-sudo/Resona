@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ways to shuffle and guest DJ -->
+    <string name="resona_shuffle_choice_title">How to shuffle</string>
+    <string name="resona_shuffle_choice_setting">Choose how to shuffle</string>
+    <string name="resona_shuffle_choice_desc">A long press on shuffle offers true random, fewer repeats, rarely played and whole albums</string>
+    <string name="resona_shuffle_random">True random</string>
+    <string name="resona_shuffle_random_desc">Any song can come next</string>
+    <string name="resona_shuffle_fewer">Fewer repeats</string>
+    <string name="resona_shuffle_fewer_desc">What you just heard comes last, and the same artist rarely twice in a row</string>
+    <string name="resona_shuffle_rare">Rarely played</string>
+    <string name="resona_shuffle_rare_desc">Songs you have hardly heard come first</string>
+    <string name="resona_shuffle_albums">Whole albums</string>
+    <string name="resona_shuffle_albums_desc">The albums are mixed, their songs stay together</string>
+    <string name="resona_shuffle_not_casting">While casting, only true random works</string>
+    <string name="resona_guest_dj">Guest DJ</string>
+    <string name="resona_guest_dj_desc">Your playlist keeps playing, with a fitting new song after every three. Turn it on in the queue</string>
+    <string name="resona_guest_dj_row_desc">Slips a fitting new song in after every three songs of a playlist</string>
+</resources>
