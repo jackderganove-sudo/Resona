@@ -9,12 +9,15 @@ package moe.rukamori.archivetune.playback
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.view.KeyEvent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -71,6 +74,8 @@ import moe.rukamori.archivetune.innertube.models.filterVideo
 import moe.rukamori.archivetune.models.PersistQueue
 import moe.rukamori.archivetune.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
 import moe.rukamori.archivetune.playback.queues.Queue
+import moe.rukamori.archivetune.resona.devices.DeviceButtonAction
+import moe.rukamori.archivetune.resona.devices.DeviceProfiles
 import moe.rukamori.archivetune.spotify.SpotifyLibraryRepository
 import moe.rukamori.archivetune.spotify.SpotifyMapper
 import moe.rukamori.archivetune.spotify.SpotifyPlaylistQueue
@@ -248,6 +253,38 @@ class MediaLibrarySessionCallback
             } catch (e: Exception) {
                 null
             }
+        }
+
+        /**
+         * Resona "My devices": the next/previous buttons of the headphone or speaker in use can do
+         * something else. Buttons of Resona's own notification (not a legacy caller) and of the car
+         * keep their meaning.
+         */
+        override fun onMediaButtonEvent(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            intent: Intent,
+        ): Boolean {
+            val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+            val external = controllerInfo.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION
+            if (event == null || !external || isCarController(session, controllerInfo)) {
+                return super.onMediaButtonEvent(session, controllerInfo, intent)
+            }
+            val action = DeviceProfiles.buttonAction(event.keyCode)
+            if (action == DeviceButtonAction.DEFAULT) return super.onMediaButtonEvent(session, controllerInfo, intent)
+            // Holding the button repeats the event: one press, one action.
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                when (action) {
+                    DeviceButtonAction.NEXT -> session.player.seekToNext()
+                    DeviceButtonAction.PREVIOUS -> session.player.seekToPrevious()
+                    DeviceButtonAction.SEEK_FORWARD -> seekByIncrement(true)
+                    DeviceButtonAction.SEEK_BACK -> seekByIncrement(false)
+                    DeviceButtonAction.LIKE -> toggleLike()
+                    DeviceButtonAction.SHUFFLE -> session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
+                    DeviceButtonAction.NOTHING, DeviceButtonAction.DEFAULT -> Unit
+                }
+            }
+            return true
         }
 
         override fun onCustomCommand(

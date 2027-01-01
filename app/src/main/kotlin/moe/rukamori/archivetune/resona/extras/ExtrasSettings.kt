@@ -37,8 +37,10 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.devices.DEVICES_SETTINGS_ROUTE
 import moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.screens.settings.SettingsDimensions
@@ -52,6 +54,7 @@ const val EXTRAS_SETTINGS_ROUTE = "settings/extras"
 @Composable
 fun ExtrasSettings(navController: NavController) {
     val context = LocalContext.current
+    val (devicesEnabled) = rememberPreference(DeviceProfilesKey, true)
     val (radarEnabled) = rememberPreference(ReleaseRadarKey, true)
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     Scaffold(
@@ -108,6 +111,24 @@ fun ExtrasSettings(navController: NavController) {
                             R.string.resona_nfc_title,
                             R.string.resona_nfc_desc,
                             R.drawable.resona_nfc,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            DeviceProfilesKey,
+                            R.string.resona_devices,
+                            R.string.resona_devices_desc,
+                            R.drawable.resona_headphones,
+                        )
+                    }
+                    item {
+                        PreferenceEntry(
+                            title = { Text(stringResource(R.string.resona_devices_set_up)) },
+                            description = stringResource(R.string.resona_devices_set_up_desc),
+                            icon = { Icon(painterResource(R.drawable.bluetooth), null) },
+                            trailingContent = { Icon(painterResource(R.drawable.navigate_next), null) },
+                            onClick = { navController.navigate(DEVICES_SETTINGS_ROUTE) },
+                            isEnabled = devicesEnabled,
                         )
                     }
                     item {

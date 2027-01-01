@@ -581,6 +581,9 @@ fun NavGraphBuilder.navigationBuilder(
     composable(moe.rukamori.archivetune.resona.extras.EXTRAS_SETTINGS_ROUTE) {
         moe.rukamori.archivetune.resona.extras.ExtrasSettings(navController)
     }
+    composable(moe.rukamori.archivetune.resona.devices.DEVICES_SETTINGS_ROUTE) {
+        moe.rukamori.archivetune.resona.devices.DevicesSettings(navController)
+    }
     composable("settings/player") {
         PlayerSettings(navController)
     }

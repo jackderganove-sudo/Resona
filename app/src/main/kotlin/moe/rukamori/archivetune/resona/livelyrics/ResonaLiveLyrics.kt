@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.lyrics.LyricsUtils
+import moe.rukamori.archivetune.resona.devices.DeviceProfiles
 import moe.rukamori.archivetune.resona.sources.MixcloudPlayback
 import moe.rukamori.archivetune.resona.sources.isMixcloudMediaId
 
@@ -107,7 +108,7 @@ object ResonaLiveLyrics {
                             return@collectLatest
                         }
                         while (true) {
-                            val position = player.currentPosition
+                            val position = player.currentPosition - DeviceProfiles.lyricsDelayMs.value
                             val playing = player.isPlaying
                             val next = LiveLyricsTimeline.state(id, lines, position, playing)
                             if (next != _state.value) _state.value = next

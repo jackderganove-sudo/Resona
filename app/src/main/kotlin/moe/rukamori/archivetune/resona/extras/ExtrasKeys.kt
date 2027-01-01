@@ -21,6 +21,9 @@ val ShakeForNewSongsKey = booleanPreferencesKey("resona_shake_new_songs")
 /** NFC stickers that start a playlist: writing them and reacting to them. */
 val NfcPlaylistsKey = booleanPreferencesKey("resona_nfc_playlists")
 
+/** "My devices": lyrics delay, buttons and autostart per headphone or speaker. */
+val DeviceProfilesKey = booleanPreferencesKey("resona_devices_enabled")
+
 /** New releases of the user's artists: page, home section and the check in the background. */
 val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
 
