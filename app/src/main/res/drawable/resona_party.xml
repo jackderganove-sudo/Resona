@@ -1,0 +1,17 @@
+<!-- Resona: a note in the corners of a QR code (own drawing) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:pathData="M3,8V5A2,2 0,0 1,5 3H8M16,3H19A2,2 0,0 1,21 5V8M21,16V19A2,2 0,0 1,19 21H16M8,21H5A2,2 0,0 1,3 19V16M12.5,15V7.5L16,9"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M10.5,15m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+</vector>

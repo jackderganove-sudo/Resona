@@ -82,7 +82,7 @@ private fun problemText(problem: HomeSync.Problem): String =
         },
     )
 
-private fun qr(text: String): ImageBitmap {
+internal fun qr(text: String): ImageBitmap {
     val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 480, 480, mapOf(EncodeHintType.MARGIN to 1))
     val bmp = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.RGB_565)
     for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m[x, y]) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())

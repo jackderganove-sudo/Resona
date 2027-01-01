@@ -5645,6 +5645,55 @@ class MusicService :
         player.prepare()
     }
 
+    /**
+     * Resona party: puts a guest's song behind the earlier wishes that are still to come, or next.
+     * Returns the id of the new queue entry, null when the song may not be played here.
+     */
+    internal fun addPartyWish(
+        item: MediaItem,
+        earlierWishes: Set<String>,
+    ): String? {
+        if (isTogetherGuestSession() || recapQueueActive.value) return null
+        val allowed = listOf(item).filterBlockedArtists(blockedArtistIds).filterVideo(hideMusicVideos).firstOrNull() ?: return null
+        cancelPendingPersistedQueueRestore()
+        suppressAutoPlayback = false
+        val entryId = java.util.UUID.randomUUID().toString()
+        val wish = allowed.withQueueEntry(recommended = false, id = entryId)
+        val queuePlayer = queueEditPlayer()
+        val silent = player.mediaItemCount == 0 || player.playbackState == Player.STATE_ENDED
+        val order = queuePlayer.getQueueWindows()
+        val current = order.firstOrNull { it.firstPeriodIndex == queuePlayer.currentMediaItemIndex }
+        val previous = upcomingWindows(queuePlayer).lastOrNull { it.mediaItem.queueEntryId in earlierWishes } ?: current
+        val index = previous?.let { it.firstPeriodIndex + 1 } ?: player.mediaItemCount
+        player.addMediaItem(index, wish)
+        if (previous != null) {
+            val uids = order.map { it.uid }
+            val split = uids.indexOf(previous.uid) + 1
+            applyQueueTraversal(queuePlayer, uids.take(split) + insertedQueueUids(queuePlayer, listOf(wish)) + uids.drop(split))
+        }
+        player.prepare()
+        // Nothing left to play: the wish starts the music again. A pause by the host stays one.
+        if (silent) {
+            player.seekTo(index, 0)
+            player.play()
+        }
+        return entryId
+    }
+
+    internal fun removePartyWish(entryId: String) {
+        val queuePlayer = queueEditPlayer()
+        removeQueueWindows(queuePlayer, upcomingWindows(queuePlayer).filter { it.mediaItem.queueEntryId == entryId })
+    }
+
+    /** What the party needs to know about the queue: before, now, next. */
+    internal fun partyQueue(): Triple<List<MediaItem>, MediaItem?, List<MediaItem>> {
+        val queuePlayer = queueEditPlayer()
+        val order = queuePlayer.getQueueWindows()
+        val position = order.indexOfFirst { it.firstPeriodIndex == queuePlayer.currentMediaItemIndex }
+        if (position < 0) return Triple(emptyList(), null, emptyList())
+        return Triple(order.take(position).map { it.mediaItem }, order[position].mediaItem, order.drop(position + 1).map { it.mediaItem })
+    }
+
     internal fun removeQueueItems(windows: List<Timeline.Window>): QueueRemoval? {
         if (isTogetherGuestSession()) return null
         return QueueRemoval.remove(queueEditPlayer(), windows).also { pendingQueueRemoval = it }
@@ -10074,6 +10123,7 @@ class MusicService :
 
     override fun onDestroy() {
         isServiceDestroyed = true
+        moe.rukamori.archivetune.resona.party.PartyRequests.stop()
         ResonaKaraoke.stop()
         resonaScreenOffReceiver?.let { runCatching { unregisterReceiver(it) } }
         resonaScreenOffReceiver = null
