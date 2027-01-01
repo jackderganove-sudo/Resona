@@ -158,6 +158,11 @@ import moe.rukamori.archivetune.recap.RecapMonthState
 import moe.rukamori.archivetune.recap.RecapPlayback
 import moe.rukamori.archivetune.recap.RecapSelection
 import moe.rukamori.archivetune.recap.RecapText
+import moe.rukamori.archivetune.resona.recap.RecapCardShelf
+import moe.rukamori.archivetune.resona.recap.RecapComparisonCard
+import moe.rukamori.archivetune.resona.recap.RecapExtras
+import moe.rukamori.archivetune.resona.recap.RecapReceiptView
+import moe.rukamori.archivetune.resona.recap.rememberRecapExtras
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.menu.AlbumMenu
 import moe.rukamori.archivetune.ui.menu.ArtistMenu
@@ -324,6 +329,7 @@ private fun RecapContent(
     val success = state as? YearInMusicUiState.Success
     val selection = state.selection
     val periodData = if (selection.month == null) success?.data else (success?.monthState as? RecapMonthState.Success)?.data
+    val extras = rememberRecapExtras(selection.year, selection.month, active = periodData != null)
     val disableAnimations by rememberPreference(DisableAnimationsKey, false)
     val animate = !disableAnimations
     val haze = rememberHazeState()
@@ -371,14 +377,14 @@ private fun RecapContent(
                     }
                     is YearInMusicUiState.Error -> item("status", "status") { RecapStatus(state.messageRes, retry = callbacks.retry) }
                     is YearInMusicUiState.Success -> if (selection.month == null) {
-                        recapSections(state.data, selection.playback, text, callbacks, atmosphere, animate)
+                        recapSections(state.data, extras, selection.playback, text, callbacks, atmosphere, animate)
                     } else when (val month = state.monthState) {
                         RecapMonthState.Loading -> item("status", "status") { RecapStatus(R.string.recap_loading, loading = true) }
                         RecapMonthState.Empty -> item("status", "status") {
                             RecapStatus(R.string.recap_month_empty, detail = text.period(selection.year, selection.month))
                         }
                         is RecapMonthState.Error -> item("status", "status") { RecapStatus(month.messageRes, retry = callbacks.retryMonth) }
-                        is RecapMonthState.Success -> recapSections(month.data, selection.playback, text, callbacks, atmosphere, animate)
+                        is RecapMonthState.Success -> recapSections(month.data, extras, selection.playback, text, callbacks, atmosphere, animate)
                     }
                 }
             }
@@ -392,6 +398,7 @@ private fun RecapContent(
 
 private fun LazyListScope.recapSections(
     data: RecapData,
+    extras: RecapExtras?,
     playback: RecapPlayback,
     text: RecapText,
     callbacks: RecapCallbacks,
@@ -402,6 +409,14 @@ private fun LazyListScope.recapSections(
         HighlightCard(atmosphere, animate, Modifier.then(revealModifier(animate)), onPlay = { callbacks.story(true) })
     }
     item("statement_${data.month ?: 0}", "statement") { ListeningStatement(data, text, revealModifier(animate)) }
+    extras?.comparison?.let { comparison ->
+        item("comparison_heading", "heading") {
+            SectionTitle(stringResource(R.string.resona_recap_compare_heading, text.period(comparison.previousYear, data.month)))
+        }
+        item("comparison_${data.month ?: 0}", "comparison") {
+            RecapComparisonCard(comparison, data.year, data.month, text, callbacks.entry, revealModifier(animate))
+        }
+    }
     if (data.artists.isNotEmpty()) {
         item("artists_heading", "heading") {
             SectionTitle(stringResource(R.string.recap_top_artists_period, text.period(data.year, data.month)))
@@ -445,8 +460,18 @@ private fun LazyListScope.recapSections(
         item("months_heading", "heading") { SectionTitle(stringResource(R.string.recap_months)) }
         item("months", "months") { MonthShelf(data, text, callbacks.month, revealModifier(animate)) }
     }
+    extras?.cards?.takeIf { it.isNotEmpty() }?.let { cards ->
+        item("cards_heading", "heading") { SectionTitle(stringResource(R.string.resona_recap_cards_heading, data.year.toString())) }
+        item("cards", "cards") { RecapCardShelf(cards, data.year, text, revealModifier(animate)) }
+    }
     item("habits_heading", "heading") { SectionTitle(stringResource(R.string.recap_habits)) }
     item("habits", "habits") { ListeningHabits(data, text, revealModifier(animate)) }
+    extras?.receipt?.let { receipt ->
+        item("receipt_heading", "heading") { SectionTitle(stringResource(R.string.resona_recap_receipt_section)) }
+        item("receipt_${data.month ?: 0}", "receipt") {
+            RecapReceiptView(receipt, data.year, data.month, text, revealModifier(animate))
+        }
+    }
     item("attribution", "attribution") {
         Text(stringResource(R.string.recap_ranked_by_time), Modifier.padding(top = 24.dp, start = 20.dp, end = 20.dp),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
