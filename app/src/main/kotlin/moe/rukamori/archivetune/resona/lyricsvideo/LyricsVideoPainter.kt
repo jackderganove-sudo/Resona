@@ -60,7 +60,7 @@ class LyricsVideoArt(val cover: Bitmap?, val background: Bitmap) {
                 }
                 canvas.drawBitmap(cover, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
             }
-            val blurred = ComposeToImage.blurBitmap(small, 28f).copy(Bitmap.Config.ARGB_8888, true)
+            val blurred = ComposeToImage.blurBitmap(small, 46f).copy(Bitmap.Config.ARGB_8888, true)
             // White text has to stay readable on a bright cover.
             val shade = Paint().apply {
                 shader = LinearGradient(0f, 0f, 0f, HEIGHT.toFloat(), Color.argb(110, 0, 0, 0), Color.argb(165, 0, 0, 0), Shader.TileMode.CLAMP)
@@ -181,56 +181,58 @@ class LyricsVideoPainter(private val clip: LyricsVideoClip, private val art: Lyr
         val scroll = tops[from] + (tops[to] - tops[from]) * (position - from)
         for (i in lines.indices) {
             val top = ACTIVE_TOP + tops[i] - scroll
-            val bottom = top + lines[i].height
-            // Lines fade out towards the header and the bottom, where apps lay their buttons.
-            val visible = minOf(
-                (bottom - LYRICS_TOP) / EDGE,
-                (LYRICS_BOTTOM - top) / EDGE,
-            ).coerceIn(0f, 1f)
-            if (visible > 0f) drawLine(canvas, i, top, visible, songMs)
+            if (top < LYRICS_BOTTOM && top + lines[i].height > LYRICS_TOP) drawLine(canvas, i, top, songMs)
         }
     }
 
-    private fun drawLine(canvas: Canvas, index: Int, top: Float, visible: Float, songMs: Long) {
+    /** Row by row, so that a long line fades out towards the header and never runs into it. */
+    private fun drawLine(canvas: Canvas, index: Int, top: Float, songMs: Long) {
         val layout = lines[index]
         val line = clip.lines[index]
-        canvas.withSave {
-            translate(MARGIN, top)
-            textPaint.alpha = (255 * visible * DIM).toInt()
-            layout.draw(this)
-            val light = clip.brightness(index, songMs)
-            if (light <= 0f) return@withSave
-            // On top of the dim text, so that both together are as bright as `light` says.
-            val shown = DIM + (1 - DIM) * light
-            textPaint.alpha = (255 * ((shown - DIM) * visible / (1 - DIM * visible)).coerceIn(0f, 1f)).toInt()
-            val sung = line.sungCharacters(songMs)
-            if (sung >= line.text.length) {
+        val light = clip.brightness(index, songMs)
+        val sung = if (light > 0f) line.sungCharacters(songMs) else 0f
+        for (row in 0 until layout.lineCount) {
+            val rowTop = layout.getLineTop(row).toFloat()
+            val rowBottom = layout.getLineBottom(row).toFloat()
+            // The bottom is where apps lay their buttons.
+            val visible = minOf((top + rowTop - LYRICS_TOP) / EDGE, (LYRICS_BOTTOM - top - rowBottom) / EDGE).coerceIn(0f, 1f)
+            if (visible <= 0f) continue
+            canvas.withSave {
+                translate(MARGIN, top)
+                clipRect(-MARGIN, rowTop, WIDTH - MARGIN, rowBottom)
+                textPaint.alpha = (255 * visible * DIM).toInt()
                 layout.draw(this)
-                return@withSave
-            }
-            for (row in 0 until layout.lineCount) {
+
                 val start = layout.getLineStart(row)
-                val end = layout.getLineEnd(row)
-                if (sung <= start) break
-                val rtl = layout.getParagraphDirection(row) == Layout.DIR_RIGHT_TO_LEFT
-                val edge =
-                    if (sung >= end) {
-                        if (rtl) layout.getLineLeft(row) else layout.getLineRight(row)
+                if (light <= 0f || sung <= start) return@withSave
+                if (sung < layout.getLineEnd(row)) {
+                    val edge = sungEdge(layout, row, sung)
+                    if (layout.getParagraphDirection(row) == Layout.DIR_RIGHT_TO_LEFT) {
+                        clipRect(edge, rowTop, WIDTH, rowBottom)
                     } else {
-                        val whole = sung.toInt()
-                        val here = layout.getPrimaryHorizontal(whole)
-                        // The next letter may already be on the next row.
-                        val next = if (whole + 1 < end) layout.getPrimaryHorizontal(whole + 1) else if (rtl) layout.getLineLeft(row) else layout.getLineRight(row)
-                        here + (next - here) * (sung - whole)
+                        clipRect(-MARGIN, rowTop, edge, rowBottom)
                     }
-                withSave {
-                    val rowTop = layout.getLineTop(row).toFloat()
-                    val rowBottom = layout.getLineBottom(row).toFloat()
-                    if (rtl) clipRect(edge, rowTop, WIDTH, rowBottom) else clipRect(-MARGIN, rowTop, edge, rowBottom)
-                    layout.draw(this)
                 }
+                // On top of the dim text, so that both together are as bright as `light` says.
+                val shown = DIM + (1 - DIM) * light
+                textPaint.alpha = (255 * ((shown - DIM) * visible / (1 - DIM * visible)).coerceIn(0f, 1f)).toInt()
+                layout.draw(this)
             }
         }
+    }
+
+    /** Where in this row the singing has got to. */
+    private fun sungEdge(layout: StaticLayout, row: Int, sung: Float): Float {
+        val whole = sung.toInt()
+        val here = layout.getPrimaryHorizontal(whole)
+        val next =
+            when {
+                whole + 1 < layout.getLineEnd(row) -> layout.getPrimaryHorizontal(whole + 1)
+                // The next letter is already on the next row.
+                layout.getParagraphDirection(row) == Layout.DIR_RIGHT_TO_LEFT -> layout.getLineLeft(row)
+                else -> layout.getLineRight(row)
+            }
+        return here + (next - here) * (sung - whole)
     }
 
     companion object {

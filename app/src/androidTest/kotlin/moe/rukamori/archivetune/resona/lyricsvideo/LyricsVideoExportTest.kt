@@ -51,7 +51,7 @@ class LyricsVideoExportTest {
 
     @Test
     fun rendersVideoWithSound() = runBlocking {
-        val folder = File(context.getExternalFilesDir(null), "lyrics-video-test").apply { mkdirs() }
+        val folder = File(context.filesDir, "lyrics-video-test").apply { mkdirs() }
         val wav = File(context.cacheDir, "lyrics-video-test.wav").also(::song)
         // Red at the top and blue at the bottom show whether the picture is upright.
         val cover = File(context.cacheDir, "lyrics-video-test.png")
