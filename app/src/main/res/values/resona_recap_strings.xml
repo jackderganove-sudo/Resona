@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recap extras: year comparison, trading cards, receipt (resona/recap) -->
+<resources>
+    <string name="resona_recap_compare_title">Recap: year against year</string>
+    <string name="resona_recap_compare_desc">Your year in music next to the year before, also month by month</string>
+    <string name="resona_recap_cards_title">Recap: trading cards</string>
+    <string name="resona_recap_cards_desc">Twelve cards a year to collect, from bronze to holo</string>
+    <string name="resona_recap_receipt_title">Recap: receipt</string>
+    <string name="resona_recap_receipt_desc">Your top songs as a till receipt to share</string>
+    <string name="resona_recap_compare_heading">Compared with %1$s</string>
+    <string name="resona_recap_compare_more">%1$s%% more music than in %2$s</string>
+    <string name="resona_recap_compare_less">%1$s%% less music than in %2$s</string>
+    <string name="resona_recap_compare_times">%1$s times as much music as in %2$s</string>
+    <string name="resona_recap_compare_same">As much music as in %1$s</string>
+    <string name="resona_recap_compare_through">Both years up to %1$s</string>
+    <string name="resona_recap_compare_before">%1$s: %2$s</string>
+    <string name="resona_recap_compare_month">%1$s: %2$s, %3$s: %4$s</string>
+    <string name="resona_recap_compare_nothing">Nothing was recorded in %1$s, so there is no comparison.</string>
+    <string name="resona_recap_compare_gap">Your history only begins on %1$s.</string>
+    <string name="resona_recap_compare_artists">Your top artists against %1$s</string>
+    <string name="resona_recap_estimated">Listening time of imported plays is estimated.</string>
+    <string name="resona_recap_measure_time">Listening time</string>
+    <string name="resona_recap_measure_plays">Plays</string>
+    <string name="resona_recap_measure_tracks">Different tracks</string>
+    <string name="resona_recap_measure_artists">Different artists</string>
+    <string name="resona_recap_measure_days">Days with music</string>
+    <string name="resona_recap_delta_more">+%1$s%%</string>
+    <string name="resona_recap_delta_less">−%1$s%%</string>
+    <string name="resona_recap_delta_times">%1$s times as much</string>
+    <string name="resona_recap_delta_same">unchanged</string>
+    <string name="resona_recap_move_new">New</string>
+    <string name="resona_recap_move_same">Same</string>
+    <string name="resona_recap_move_new_description">Not heard in %1$s</string>
+    <string name="resona_recap_move_description">Place %1$s in %2$s</string>
+    <string name="resona_recap_cards_heading">Your trading cards of %1$s</string>
+    <string name="resona_recap_cards_count">%1$d of %2$d collected</string>
+    <string name="resona_recap_card_locked">Not collected yet</string>
+    <string name="resona_recap_card_goal">%1$s from: %2$s</string>
+    <string name="resona_recap_card_first_year">Counts from your second year on</string>
+    <string name="resona_recap_card_time">Listening time</string>
+    <string name="resona_recap_card_marathon">Marathon</string>
+    <string name="resona_recap_card_streak">On a roll</string>
+    <string name="resona_recap_card_night">Night owl</string>
+    <string name="resona_recap_card_morning">Early bird</string>
+    <string name="resona_recap_card_loop">On repeat</string>
+    <string name="resona_recap_card_loyal">Loyal fan</string>
+    <string name="resona_recap_card_discovery">Explorer</string>
+    <string name="resona_recap_card_variety">Wide mix</string>
+    <string name="resona_recap_card_artist_desc">The artist you heard the longest</string>
+    <string name="resona_recap_card_song_desc">The song you heard the longest</string>
+    <string name="resona_recap_card_album_desc">The album you heard the longest</string>
+    <string name="resona_recap_card_time_desc">All the music of this year</string>
+    <string name="resona_recap_card_marathon_desc">Your longest day of music</string>
+    <string name="resona_recap_card_streak_desc">Days with music in a row</string>
+    <string name="resona_recap_card_night_desc">Music between midnight and 5</string>
+    <string name="resona_recap_card_morning_desc">Music between 5 and 9 in the morning</string>
+    <string name="resona_recap_card_loop_desc">One song, most often on a single day</string>
+    <string name="resona_recap_card_loyal_desc">The artist you heard in the most months</string>
+    <string name="resona_recap_card_discovery_desc">Artists heard for the first time</string>
+    <string name="resona_recap_card_variety_desc">Different tracks this year</string>
+    <string name="resona_recap_tier_bronze">Bronze</string>
+    <string name="resona_recap_tier_silver">Silver</string>
+    <string name="resona_recap_tier_gold">Gold</string>
+    <string name="resona_recap_tier_holo">Holo</string>
+    <string name="resona_recap_receipt_section">Your receipt</string>
+    <string name="resona_recap_receipt_heading">Your music in %1$s</string>
+    <string name="resona_recap_receipt_quantity">QTY</string>
+    <string name="resona_recap_receipt_item">TRACK</string>
+    <string name="resona_recap_receipt_price">H:MIN</string>
+    <string name="resona_recap_receipt_others">%1$s more tracks</string>
+    <string name="resona_recap_receipt_total">TOTAL</string>
+    <string name="resona_recap_receipt_night">Incl. night surcharge (0–5)</string>
+    <string name="resona_recap_receipt_served">You were served by</string>
+    <string name="resona_recap_receipt_thanks">Thank you for listening!\nNo exchange of catchy tunes.</string>
+    <plurals name="resona_recap_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="resona_recap_artists">
+        <item quantity="one">%1$s artist</item>
+        <item quantity="other">%1$s artists</item>
+    </plurals>
+    <plurals name="resona_recap_tracks">
+        <item quantity="one">%1$s track</item>
+        <item quantity="other">%1$s tracks</item>
+    </plurals>
+</resources>

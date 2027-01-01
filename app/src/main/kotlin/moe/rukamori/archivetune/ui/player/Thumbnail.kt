@@ -102,7 +102,6 @@ import moe.rukamori.archivetune.constants.HidePlayerThumbnailKey
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.PlayerHorizontalPadding
 import moe.rukamori.archivetune.constants.SeekExtraSeconds
 import moe.rukamori.archivetune.constants.SwipeThumbnailKey
@@ -131,6 +130,7 @@ fun Thumbnail(
     modifier: Modifier = Modifier,
     isPlayerExpanded: Boolean = true,
     applyStatusBarPadding: Boolean = true,
+    retroPlayback: moe.rukamori.archivetune.resona.retro.RetroPlayback? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
@@ -147,10 +147,8 @@ fun Thumbnail(
 
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
     val lowDataModeActive = rememberLowDataModeActive()
-    val playerDesignStyle by rememberEnumPreference(
-        key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V4,
-    )
+    val playerDesignStyle by moe.rukamori.archivetune.resona.retro.rememberShownPlayerDesign()
+    val retroStyle by moe.rukamori.archivetune.resona.retro.rememberRetroPlayerStyle()
     val (thumbnailCornerRadius, _) =
         rememberPreference(
             key = ThumbnailCornerRadiusKey,
@@ -357,6 +355,21 @@ fun Thumbnail(
             ) {
                 val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
                 val artworkSize = minOf(maxWidth - PlayerHorizontalPadding * 2, maxHeight).coerceAtLeast(0.dp)
+
+                // Resona: record player or cassette instead of the cover (Einstellungen > Extras).
+                if (retroPlayback != null && retroStyle != moe.rukamori.archivetune.resona.retro.RetroPlayerStyle.NONE) {
+                    moe.rukamori.archivetune.resona.retro.RetroPlayerStage(
+                        style = retroStyle,
+                        playback = retroPlayback,
+                        stageSize = artworkSize,
+                        onJumped = { text ->
+                            seekDirection = text
+                            showSeekEffect = true
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    return@BoxWithConstraints
+                }
 
                 LazyHorizontalGrid(
                     state = thumbnailLazyGridState,

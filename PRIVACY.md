@@ -41,6 +41,7 @@ ArchiveTune does not silently forward your data to unrelated services. It only c
 | Service or feature | Data that may be sent | When it happens |
 | --- | --- | --- |
 | YouTube or YouTube Music | Search terms, media playback requests, library or playlist requests, and signed-in session values such as visitor data, sync identifiers, cookies, or token values | When you browse, stream, sync, or sign in |
+| MusicBrainz and ListenBrainz | Title and artist of a song, or the identifiers of a song or person there. No account data | When you open the family tree of a song (can be switched off under Extras) |
 | Lyrics providers | Song title, artist name, album identifiers, or similar lookup data needed to fetch lyrics | When lyrics features are enabled or lyrics are requested |
 | ArchiveTune canvas service | Song and artist names, album ID, or album URL, plus a bearer token if configured in the app build | When canvas or artwork lookup features are used |
 | Last.fm | Now playing and scrobble metadata, plus your Last.fm session information | When Last.fm scrobbling is enabled |
@@ -91,6 +92,7 @@ You can control a significant amount of privacy-related behavior from the app an
 - You can choose whether to sign in to YouTube or YouTube Music.
 - You can enable or disable Last.fm scrobbling, ListenBrainz sync, Discord Rich Presence, lyrics providers, and Together features.
 - You can grant or deny Android runtime permissions such as media access, notifications, and microphone access.
+- Sing mode uses the microphone only while you switched it on and the lyrics are on screen. The app measures the pitch on the device; it neither stores nor sends the recording. The best score per song stays on the device (or in an Android backup).
 - You can configure or disable proxy-related settings.
 - The codebase includes settings to pause search history and listening history.
 - You can create a local backup export.

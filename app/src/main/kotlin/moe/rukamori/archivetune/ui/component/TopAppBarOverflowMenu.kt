@@ -44,6 +44,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.chrisbanes.haze.HazeState
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.extras.PartyRequestsKey
+import moe.rukamori.archivetune.resona.extras.ArtistMapKey
 import moe.rukamori.archivetune.resona.extras.ReleaseRadarKey
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.MainMenuDestination
@@ -75,6 +77,17 @@ fun TopAppBarOverflowMenu(
             onClick = remember(onSelect) { { onSelect(MainMenuDestination.Profile) } },
         )
         OverflowMenuDivider(modifier = Modifier.padding(vertical = 8.dp))
+        // Resona: drop feed (Settings > Extras).
+        val (dropFeed) = rememberPreference(moe.rukamori.archivetune.resona.dropfeed.DropFeedKey, true)
+        if (dropFeed) {
+            OverflowAction(
+                label = stringResource(R.string.resona_drop_feed_title),
+                iconRes = R.drawable.resona_drop_feed,
+                contentColor = contentColor,
+                onClick = remember(onSelect) { { onSelect(MainMenuDestination.DropFeed) } },
+            )
+            OverflowMenuDivider()
+        }
         // Resona: release radar (Settings > Extras).
         val (releaseRadar) = rememberPreference(ReleaseRadarKey, true)
         if (releaseRadar) {
@@ -83,6 +96,28 @@ fun TopAppBarOverflowMenu(
                 iconRes = R.drawable.resona_radar,
                 contentColor = contentColor,
                 onClick = remember(onSelect) { { onSelect(MainMenuDestination.ReleaseRadar) } },
+            )
+            OverflowMenuDivider()
+        }
+        // Resona: song requests by party guests (Settings > Extras).
+        val (party) = rememberPreference(PartyRequestsKey, true)
+        if (party) {
+            OverflowAction(
+                label = stringResource(R.string.resona_party_title),
+                iconRes = R.drawable.resona_party,
+                contentColor = contentColor,
+                onClick = remember(onSelect) { { onSelect(MainMenuDestination.Party) } },
+            )
+            OverflowMenuDivider()
+        }
+        // Resona: map of similar artists (Settings > Extras).
+        val (artistMap) = rememberPreference(ArtistMapKey, true)
+        if (artistMap) {
+            OverflowAction(
+                label = stringResource(R.string.resona_artist_map_title),
+                iconRes = R.drawable.resona_artist_map,
+                contentColor = contentColor,
+                onClick = remember(onSelect) { { onSelect(MainMenuDestination.ArtistMap) } },
             )
             OverflowMenuDivider()
         }

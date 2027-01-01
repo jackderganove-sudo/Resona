@@ -37,6 +37,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Resona extras: NFC stickers that start a playlist. -->
     <uses-permission android:name="android.permission.NFC" />
+    <!-- Resona party: guests in the same Wi-Fi open a page this phone serves (asked for from Android 17 on). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <uses-feature
         android:name="android.hardware.nfc"

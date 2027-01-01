@@ -114,6 +114,16 @@ data class RecapMonthlyArtistRow(
     val plays: Long,
 )
 
+/** A song and how often it was played on one day. */
+data class RecapRepeatedSongRow(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val artwork: String?,
+    val day: String,
+    val plays: Long,
+)
+
 internal data class RecapSnapshot(
     val firstTimestamp: Long?,
     val totals: RecapTotalsRow,

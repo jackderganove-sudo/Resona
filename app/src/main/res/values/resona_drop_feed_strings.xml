@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resona: drop feed -->
+<resources>
+    <string name="resona_drop_feed_title">Drop feed</string>
+    <string name="resona_drop_feed_desc">Full-screen cards with new songs that start at their best part. Opens from the home page and the menu</string>
+    <string name="resona_drop_feed_hint">Swipe right: like. Left: less like this. Up: next song.</string>
+    <string name="resona_drop_feed_loading">Looking for new songs for you</string>
+    <string name="resona_drop_feed_empty">No new songs found yet. Listen to or like a few songs, then the feed knows what you enjoy.</string>
+    <string name="resona_drop_feed_failed">The feed could not be loaded. Are you online?</string>
+    <string name="resona_drop_feed_guest">The drop feed does not work while you listen along in someone else’s session.</string>
+    <string name="resona_drop_feed_ended">Something else is playing now.</string>
+    <string name="resona_drop_feed_start">Start a new feed</string>
+    <string name="resona_drop_feed_song_failed">This song cannot be played. Swipe up for the next one.</string>
+    <string name="resona_drop_feed_take_back">Take back “Less like this”</string>
+    <string name="resona_drop_feed_from_start">Play from the start</string>
+    <string name="resona_drop_feed_pause">Pause</string>
+</resources>

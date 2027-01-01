@@ -120,6 +120,14 @@ class QuickPickDislikeRepository
             if (related.isNotEmpty()) save(dislike.copy(relatedIds = related.take(MAX_RELATED).map { it.id }))
         }
 
+        /** Takes back [add]; an [add] that still runs has to be cancelled first. */
+        suspend fun remove(songId: String) {
+            context.dataStore.edit { preferences ->
+                val others = decodeDislikes(preferences[QuickPickDislikesKey]).filter { it.songId != songId }
+                preferences[QuickPickDislikesKey] = Json.encodeToString(others)
+            }
+        }
+
         private suspend fun save(dislike: QuickPickDislike) {
             context.dataStore.edit { preferences ->
                 val others = decodeDislikes(preferences[QuickPickDislikesKey]).filter { it.songId != dislike.songId }

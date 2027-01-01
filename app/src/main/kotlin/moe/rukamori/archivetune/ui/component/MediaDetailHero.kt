@@ -59,7 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.shuffle.resonaShuffleChoice
+import moe.rukamori.archivetune.resona.shuffle.startShuffled
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
 import moe.rukamori.archivetune.ui.utils.fadingEdge
@@ -339,14 +342,16 @@ public fun MediaDetailPrimaryActions(
                 modifier = Modifier.widthIn(min = actionViewportWidth),
             ) {
                 onShuffle?.let { shuffle ->
+                    val connection = LocalPlayerConnection.current
                     FilledTonalIconButton(
-                        onClick = shuffle,
+                        onClick = { connection?.startShuffled(shuffle) ?: shuffle() },
                         shape = CircleShape,
                         colors = secondaryButtonColors,
                         modifier =
                             Modifier
                                 .layoutId(MediaDetailActionLayoutId.Shuffle)
-                                .size(MediaDetailSecondaryActionSize),
+                                .size(MediaDetailSecondaryActionSize)
+                                .resonaShuffleChoice(startList = shuffle),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.shuffle),

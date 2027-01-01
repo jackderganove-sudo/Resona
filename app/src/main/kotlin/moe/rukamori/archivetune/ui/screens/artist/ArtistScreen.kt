@@ -63,6 +63,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.artistmap.ArtistMapEntry
+import moe.rukamori.archivetune.resona.artistmap.artistMapRoute
+import moe.rukamori.archivetune.resona.extras.ArtistMapKey
 import moe.rukamori.archivetune.resona.extras.ArtistStoryCard
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -99,6 +102,8 @@ import moe.rukamori.archivetune.LocalDatabase
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
+import moe.rukamori.archivetune.resona.flyingcover.openedCoverUrl
 import moe.rukamori.archivetune.constants.CONTENT_TYPE_ALBUM
 import moe.rukamori.archivetune.constants.CONTENT_TYPE_ARTIST
 import moe.rukamori.archivetune.constants.CONTENT_TYPE_HEADER
@@ -125,6 +130,7 @@ import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.AlbumGridItem
 import moe.rukamori.archivetune.ui.component.HideOnScrollFAB
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.ImmersiveArrivingArtwork
 import moe.rukamori.archivetune.ui.component.ImmersiveArtwork
 import moe.rukamori.archivetune.ui.component.ImmersiveCircleAction
 import moe.rukamori.archivetune.ui.component.ImmersiveDescription
@@ -184,6 +190,7 @@ fun ArtistScreen(
     val loadedLibraryAlbums by viewModel.libraryAlbums.collectAsStateWithLifecycle()
     val blockState by viewModel.blockState.collectAsStateWithLifecycle()
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
+    val artistMapEnabled by rememberPreference(key = ArtistMapKey, defaultValue = true)
     val isArtistBlocked = (blockState as? ArtistBlockState.Success)?.isBlocked == true
     val artistPage =
         remember(loadedArtistPage, isArtistBlocked) {
@@ -234,7 +241,8 @@ fun ArtistScreen(
     }
 
     val thumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
-    val immersiveColors = rememberImmersiveDetailColors(thumbnail)
+    val openedCoverUrl = openedCoverUrl()
+    val immersiveColors = rememberImmersiveDetailColors(thumbnail ?: openedCoverUrl)
 
     val transparentAppBar by remember {
         derivedStateOf {
@@ -322,9 +330,10 @@ fun ArtistScreen(
                 ),
         ) {
             if (artistPage == null && !showLocal) {
+                openedCoverUrl?.let { item(key = "arriving_cover") { ImmersiveArrivingArtwork(it, immersiveColors) } }
                 item(key = "shimmer") {
                     ShimmerHost {
-                        Box(
+                        if (openedCoverUrl == null) Box(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
@@ -529,6 +538,25 @@ fun ArtistScreen(
                                 artistPage?.artist?.title ?: libraryArtist?.artist?.name ?: stringResource(R.string.unknown_artist),
                             colors = immersiveColors,
                             onPlay = playerConnection::playQueue,
+                        )
+                    }
+                }
+
+                // Resona: map of similar artists; only YouTube Music knows them.
+                val isOnYouTube =
+                    libraryArtist?.artist?.let { !it.isLocal && it.isYouTubeArtist && !it.isPrivatelyOwnedArtist } ?: (artistPage != null)
+                if (artistMapEnabled && isOnYouTube && !isArtistBlocked) {
+                    item(key = "resona_artist_map", contentType = "artist_map") {
+                        ArtistMapEntry(
+                            colors = immersiveColors,
+                            onClick = {
+                                navController.navigate(
+                                    artistMapRoute(
+                                        artistId = libraryArtist?.artist?.id ?: viewModel.artistId,
+                                        name = artistPage?.artist?.title ?: libraryArtist?.artist?.name.orEmpty(),
+                                    ),
+                                )
+                            },
                         )
                     }
                 }
@@ -1239,18 +1267,20 @@ private fun ArtistNewReleaseSection(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (release.thumbnailUrl != null) {
+                    val artworkUrl =
+                        release.thumbnailUrl.resize(
+                            width = ArtistReleaseArtworkSizePx,
+                            height = ArtistReleaseArtworkSizePx,
+                            ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
+                        )
                     AsyncImage(
-                        model =
-                            release.thumbnailUrl.resize(
-                                width = ArtistReleaseArtworkSizePx,
-                                height = ArtistReleaseArtworkSizePx,
-                                ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
-                            ),
+                        model = artworkUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier =
                             Modifier
                                 .size(ArtistReleaseArtworkSize)
+                                .flyingCover(release.thumbnailUrl, RoundedCornerShape(10.dp), listOf(artworkUrl))
                                 .clip(RoundedCornerShape(10.dp)),
                     )
                 } else {

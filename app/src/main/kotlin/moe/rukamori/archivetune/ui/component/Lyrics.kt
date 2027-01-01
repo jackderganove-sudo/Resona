@@ -583,6 +583,9 @@ fun Lyrics(
     var showShareDialog by remember { mutableStateOf(false) }
     var shareDialogData by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var showShareImageDialog by remember { mutableStateOf(false) }
+    // Resona: the selected lines as video; null without timed lines.
+    var lyricsVideoClip by remember { mutableStateOf<moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoClip?>(null) }
+    var showLyricsVideo by remember { mutableStateOf(false) }
 
     var isSelectionModeActive by rememberSaveable { mutableStateOf(false) }
     val selectedIndices = remember { mutableStateListOf<Int>() }
@@ -2520,6 +2523,18 @@ fun Lyrics(
                                                         .joinToString("\n")
 
                                                 if (selectedLyricsText.isNotBlank()) {
+                                                    lyricsVideoClip =
+                                                        if (isSynced) {
+                                                            moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoClip.of(
+                                                                metadata.id,
+                                                                lines,
+                                                                sortedIndices.mapNotNull { lines.getOrNull(it)?.time },
+                                                                // The video has its own sound, so without the delay of the headphones in use.
+                                                                lyricsSyncOffset + moe.rukamori.archivetune.resona.devices.DeviceProfiles.lyricsDelayMs.value,
+                                                            )
+                                                        } else {
+                                                            null
+                                                        }
                                                     shareDialogData =
                                                         Triple(
                                                             selectedLyricsText,
@@ -2623,6 +2638,10 @@ fun Lyrics(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
+                        moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoShareRow(lyricsVideoClip) {
+                            showLyricsVideo = true
+                            showShareDialog = false
+                        }
 
                         Row(
                             modifier =
@@ -2645,6 +2664,10 @@ fun Lyrics(
                     }
                 }
             }
+        }
+
+        lyricsVideoClip?.takeIf { showLyricsVideo }?.let { clip ->
+            moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoDialog(clip, mediaMetadata) { showLyricsVideo = false }
         }
 
         if (showShareImageDialog && shareDialogData != null) {

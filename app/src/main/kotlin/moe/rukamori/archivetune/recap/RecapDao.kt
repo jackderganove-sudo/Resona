@@ -40,8 +40,8 @@ interface RecapDao {
                          WHERE names.songId = s.id), '') AS subtitle,
                SUM(e.playTime) AS milliseconds, COUNT(*) AS plays
         FROM event e JOIN song s ON s.id = e.songId WHERE
-    """ + RecapPeriod + " GROUP BY s.id ORDER BY milliseconds DESC, plays DESC, s.id ASC LIMIT 5")
-    suspend fun songs(start: Long, end: Long): List<RecapRankedRow>
+    """ + RecapPeriod + " GROUP BY s.id ORDER BY milliseconds DESC, plays DESC, s.id ASC LIMIT :limit")
+    suspend fun songs(start: Long, end: Long, limit: Int): List<RecapRankedRow>
 
     @Query("""
         SELECT a.id, a.name AS title, '' AS subtitle, a.thumbnailUrl AS artwork,
@@ -49,8 +49,8 @@ interface RecapDao {
         FROM event e JOIN song s ON s.id = e.songId
         JOIN song_artist_map map ON map.songId = s.id JOIN artist a ON a.id = map.artistId
         WHERE
-    """ + RecapPeriod + " GROUP BY a.id ORDER BY milliseconds DESC, plays DESC, a.id ASC LIMIT 5")
-    suspend fun artists(start: Long, end: Long): List<RecapRankedRow>
+    """ + RecapPeriod + " GROUP BY a.id ORDER BY milliseconds DESC, plays DESC, a.id ASC LIMIT :limit")
+    suspend fun artists(start: Long, end: Long, limit: Int): List<RecapRankedRow>
 
     @Query("""
         SELECT CAST(strftime('%m', e.timestamp / 1000, 'unixepoch') AS INTEGER) AS month,
@@ -87,4 +87,24 @@ interface RecapDao {
         FROM event e JOIN song s ON s.id = e.songId WHERE
     """ + RecapPeriod + " GROUP BY day, hour ORDER BY day, hour")
     suspend fun dayHours(start: Long, end: Long): List<RecapDayHourRow>
+
+    @Query("SELECT COUNT(*) FROM event e JOIN song s ON s.id = e.songId WHERE e.importId IS NOT NULL AND " + RecapPeriod)
+    suspend fun importedPlays(start: Long, end: Long): Long
+
+    /** Artists whose very first play lies in the period. */
+    @Query("""
+        SELECT COUNT(*) FROM (
+            SELECT MIN(e.timestamp) AS firstPlay
+            FROM event e JOIN song s ON s.id = e.songId
+            JOIN song_artist_map map ON map.songId = s.id
+            WHERE
+    """ + EligibleMusic + " GROUP BY map.artistId) WHERE firstPlay >= :start AND firstPlay < :end")
+    suspend fun newArtists(start: Long, end: Long): Long
+
+    @Query("""
+        SELECT s.id, s.title, s.thumbnailUrl AS artwork, '' AS subtitle,
+               strftime('%Y-%m-%d', e.timestamp / 1000, 'unixepoch') AS day, COUNT(*) AS plays
+        FROM event e JOIN song s ON s.id = e.songId WHERE
+    """ + RecapPeriod + " GROUP BY s.id, day ORDER BY plays DESC, day DESC, s.id ASC LIMIT 1")
+    suspend fun mostRepeatedSong(start: Long, end: Long): RecapRepeatedSongRow?
 }

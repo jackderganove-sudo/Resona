@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
@@ -43,9 +44,18 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.ui.component.*
+import moe.rukamori.archivetune.resona.extras.LyricsSearchKey
+import moe.rukamori.archivetune.resona.lyricsearch.LyricsReadingLine
+import moe.rukamori.archivetune.resona.lyricsearch.LyricsSearchHeader
+import moe.rukamori.archivetune.resona.lyricsearch.LyricsSearchIndex
+import moe.rukamori.archivetune.resona.lyricsearch.LyricsSearchViewModel
+import moe.rukamori.archivetune.resona.lyricsearch.MissingLyricsCard
+import moe.rukamori.archivetune.resona.lyricsearch.lyricsSearchItems
+import moe.rukamori.archivetune.resona.lyricsearch.playFoundLyrics
 import moe.rukamori.archivetune.ui.menu.SongMenu
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
+import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LocalFilter
 import moe.rukamori.archivetune.viewmodels.LocalSearchViewModel
 
@@ -58,6 +68,7 @@ fun LocalSearchScreen(
     isFromCache: Boolean = false,
     pureBlack: Boolean,
     viewModel: LocalSearchViewModel = hiltViewModel(),
+    lyricsViewModel: LyricsSearchViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -84,6 +95,20 @@ fun LocalSearchScreen(
         viewModel.query.value = query
     }
 
+    // Resona: songs found by a scrap of their lyrics. Next to titles and artists only from two words on.
+    val lyricsSearchEnabled by rememberPreference(LyricsSearchKey, true)
+    val foundLyrics by lyricsViewModel.state.collectAsStateWithLifecycle()
+    val searchesLyrics =
+        remember(query, searchFilter, lyricsSearchEnabled) {
+            lyricsSearchEnabled && query.isNotBlank() &&
+                (searchFilter == LocalFilter.LYRICS || (searchFilter == LocalFilter.ALL && LyricsSearchIndex.isScrap(query)))
+        }
+    val readingLyrics = searchesLyrics && (foundLyrics.reading || foundLyrics.query != query.trim())
+    LaunchedEffect(query, searchesLyrics, lyricsSearchEnabled) {
+        if (!lyricsSearchEnabled && searchFilter == LocalFilter.LYRICS) viewModel.filter.value = LocalFilter.ALL
+        lyricsViewModel.query.value = if (searchesLyrics) query else ""
+    }
+
     Column(
         modifier =
             Modifier
@@ -97,12 +122,13 @@ fun LocalSearchScreen(
         ) {
             ChipsRow(
                 chips =
-                    listOf(
+                    listOfNotNull(
                         LocalFilter.ALL to stringResource(R.string.filter_all),
                         LocalFilter.SONG to stringResource(R.string.filter_songs),
                         LocalFilter.ALBUM to stringResource(R.string.filter_albums),
                         LocalFilter.ARTIST to stringResource(R.string.filter_artists),
                         LocalFilter.PLAYLIST to stringResource(R.string.filter_playlists),
+                        (LocalFilter.LYRICS to stringResource(R.string.resona_lyrics_search_filter)).takeIf { lyricsSearchEnabled },
                     ),
                 currentValue = searchFilter,
                 onValueUpdate = { viewModel.filter.value = it },
@@ -113,6 +139,7 @@ fun LocalSearchScreen(
                         LocalFilter.ALBUM to R.drawable.album,
                         LocalFilter.ARTIST to R.drawable.person,
                         LocalFilter.PLAYLIST to R.drawable.queue_music,
+                        LocalFilter.LYRICS to R.drawable.lyrics,
                     ),
             )
         }
@@ -120,6 +147,12 @@ fun LocalSearchScreen(
         // Resona: "Downloads only" shows only downloaded songs (round 12).
         val (downloadsOnly, _) = moe.rukamori.archivetune.resona.files.rememberDownloadsOnly()
         val completedDownloads = moe.rukamori.archivetune.resona.files.rememberCompletedDownloads()
+        val lyricsItems =
+            when {
+                !searchesLyrics -> emptyList()
+                downloadsOnly -> foundLyrics.items.filter { it.song.id in completedDownloads }
+                else -> foundLyrics.items
+            }
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(top = 8.dp),
@@ -140,7 +173,7 @@ fun LocalSearchScreen(
                                 LocalFilter.ALBUM -> R.drawable.album
                                 LocalFilter.ARTIST -> R.drawable.person
                                 LocalFilter.PLAYLIST -> R.drawable.queue_music
-                                LocalFilter.ALL -> R.drawable.search
+                                LocalFilter.ALL, LocalFilter.LYRICS -> R.drawable.search
                             }
 
                         Row(
@@ -187,7 +220,7 @@ fun LocalSearchScreen(
                                             LocalFilter.ALBUM -> R.string.filter_albums
                                             LocalFilter.ARTIST -> R.string.filter_artists
                                             LocalFilter.PLAYLIST -> R.string.filter_playlists
-                                            LocalFilter.ALL -> error("")
+                                            LocalFilter.ALL, LocalFilter.LYRICS -> error("")
                                         },
                                     ),
                                 style = MaterialTheme.typography.titleSmall,
@@ -325,7 +358,48 @@ fun LocalSearchScreen(
                 }
             }
 
-            if (result.query.isNotEmpty() && result.map.isEmpty()) {
+            if (lyricsSearchEnabled && searchFilter == LocalFilter.LYRICS) {
+                item(key = "resona_missing_lyrics") { MissingLyricsCard(lyricsViewModel) }
+            }
+            if (lyricsItems.isNotEmpty()) {
+                if (searchFilter == LocalFilter.ALL) {
+                    item(key = "resona_lyrics_header") {
+                        LyricsSearchHeader(onClick = { viewModel.filter.value = LocalFilter.LYRICS })
+                    }
+                }
+                lyricsSearchItems(
+                    found = if (searchFilter == LocalFilter.ALL) lyricsItems.take(LocalSearchViewModel.PREVIEW_SIZE) else lyricsItems,
+                    activeId = mediaMetadata?.id,
+                    isPlaying = isPlaying,
+                    onPlay = { item, position ->
+                        playerConnection.playFoundLyrics(
+                            title = context.getString(R.string.queue_searched_songs),
+                            found = lyricsItems,
+                            start = item,
+                            positionMs = position,
+                        )
+                    },
+                    onMenu = { song ->
+                        menuState.show {
+                            SongMenu(
+                                originalSong = song,
+                                navController = navController,
+                                onDismiss = {
+                                    onDismiss()
+                                    menuState.dismiss()
+                                },
+                                isFromCache = isFromCache,
+                            )
+                        }
+                    },
+                )
+            }
+
+            if (readingLyrics) {
+                item(key = "resona_lyrics_reading") { LyricsReadingLine() }
+            }
+
+            if (result.query.isNotEmpty() && result.map.isEmpty() && lyricsItems.isEmpty() && !readingLyrics) {
                 item(key = "no_result") {
                     EmptyPlaceholder(
                         icon = R.drawable.search,

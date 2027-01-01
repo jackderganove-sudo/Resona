@@ -888,6 +888,8 @@ private fun MultiplierControl(
 ) {
     val valueDescription = "${formatMultiplier(value)}${stringResource(R.string.pitch_mode_multiplier_short)}"
 
+    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth(),
@@ -903,24 +905,46 @@ private fun MultiplierControl(
                 enabled = value > min + MatchTolerance,
                 onClick = { onStep((value - MultiplierStep).coerceIn(min, max).quantize(MultiplierStep)) },
             )
-            Slider(
-                value = multiplierToSlider(value),
-                onValueChange = { slider ->
-                    onAdjustingChange(true)
-                    val updated = sliderToMultiplier(slider).coerceIn(min, max).quantize(MultiplierStep)
-                    if (abs(updated - value) >= MatchTolerance) onValueChange(updated)
-                },
-                onValueChangeFinished = { onAdjustingChange(false) },
-                valueRange = 0f..1f,
-                colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .semantics {
-                            contentDescription = label
-                            stateDescription = valueDescription
-                        },
-            )
+            if (metalWheel) {
+                moe.rukamori.archivetune.resona.retro.MetalWheel(
+                    value = multiplierToSlider(value),
+                    valueRange = 0f..1f,
+                    unitsPerWidth = 0.5f,
+                    onValueChange = { slider ->
+                        onAdjustingChange(true)
+                        val updated = sliderToMultiplier(slider).coerceIn(min, max).quantize(MultiplierStep)
+                        if (abs(updated - value) >= MatchTolerance) onValueChange(updated)
+                    },
+                    onValueChangeFinished = { onAdjustingChange(false) },
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = label
+                                stateDescription = valueDescription
+                            },
+                )
+            } else {
+                Slider(
+                    value = multiplierToSlider(value),
+                    onValueChange = { slider ->
+                        onAdjustingChange(true)
+                        val updated = sliderToMultiplier(slider).coerceIn(min, max).quantize(MultiplierStep)
+                        if (abs(updated - value) >= MatchTolerance) onValueChange(updated)
+                    },
+                    onValueChangeFinished = { onAdjustingChange(false) },
+                    valueRange = 0f..1f,
+                    colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = label
+                                stateDescription = valueDescription
+                            },
+                )
+            }
             StepButton(
                 icon = R.drawable.add,
                 contentDescription = increaseLabel,
@@ -950,6 +974,8 @@ private fun SemitoneControl(
     val label = stringResource(R.string.pitch)
     val valueDescription = "${formatSemitones(pitch)} ${stringResource(R.string.tempo_pitch_mode_semitones)}"
 
+    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth(),
@@ -965,28 +991,50 @@ private fun SemitoneControl(
                 enabled = semitones > -SemitoneLimit,
                 onClick = { onStep((semitones - 1).coerceIn(-SemitoneLimit, SemitoneLimit)) },
             )
-            Slider(
-                value = semitones.toFloat(),
-                onValueChange = { slider ->
-                    onAdjustingChange(true)
-                    val updated = slider.roundToInt().coerceIn(-SemitoneLimit, SemitoneLimit)
-                    if (updated != semitones || !isPitchSemitoneAligned(pitch)) onSemitonesChange(updated)
-                },
-                onValueChangeFinished = { onAdjustingChange(false) },
-                valueRange = -SemitoneLimit.toFloat()..SemitoneLimit.toFloat(),
-                steps = SemitoneLimit * 2 - 1,
-                colors =
-                    SliderDefaults.colors(
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .semantics {
-                            contentDescription = label
-                            stateDescription = valueDescription
-                        },
-            )
+            if (metalWheel) {
+                moe.rukamori.archivetune.resona.retro.MetalWheel(
+                    value = semitones.toFloat(),
+                    valueRange = -SemitoneLimit.toFloat()..SemitoneLimit.toFloat(),
+                    unitsPerWidth = SemitoneLimit.toFloat(),
+                    onValueChange = { slider ->
+                        onAdjustingChange(true)
+                        val updated = slider.roundToInt().coerceIn(-SemitoneLimit, SemitoneLimit)
+                        if (updated != semitones || !isPitchSemitoneAligned(pitch)) onSemitonesChange(updated)
+                    },
+                    onValueChangeFinished = { onAdjustingChange(false) },
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = label
+                                stateDescription = valueDescription
+                            },
+                )
+            } else {
+                Slider(
+                    value = semitones.toFloat(),
+                    onValueChange = { slider ->
+                        onAdjustingChange(true)
+                        val updated = slider.roundToInt().coerceIn(-SemitoneLimit, SemitoneLimit)
+                        if (updated != semitones || !isPitchSemitoneAligned(pitch)) onSemitonesChange(updated)
+                    },
+                    onValueChangeFinished = { onAdjustingChange(false) },
+                    valueRange = -SemitoneLimit.toFloat()..SemitoneLimit.toFloat(),
+                    steps = SemitoneLimit * 2 - 1,
+                    colors =
+                        SliderDefaults.colors(
+                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        ),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = label
+                                stateDescription = valueDescription
+                            },
+                )
+            }
             StepButton(
                 icon = R.drawable.add,
                 contentDescription = stringResource(R.string.tempo_pitch_increase_pitch),

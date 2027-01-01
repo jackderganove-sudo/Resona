@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Record player, cassette and metal wheel (Settings > Extras), all off by default -->
+    <string name="resona_retro_group">Player looks</string>
+    <string name="resona_record_player_title">Record player</string>
+    <string name="resona_record_player_desc">The cover lies on a record. The tonearm shows the position, drag it to seek</string>
+    <string name="resona_cassette_player_title">Cassette</string>
+    <string name="resona_cassette_player_desc">The tape moves from one reel to the other as the song plays</string>
+    <string name="resona_metal_wheel_title">Metal wheel</string>
+    <string name="resona_metal_wheel_desc">A wheel to turn instead of the sliders for position, tempo and pitch</string>
+</resources>

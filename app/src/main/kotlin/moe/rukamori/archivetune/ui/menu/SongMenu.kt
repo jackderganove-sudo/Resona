@@ -9,7 +9,10 @@
 
 package moe.rukamori.archivetune.ui.menu
 
+import moe.rukamori.archivetune.resona.extras.SongTreeKey
 import moe.rukamori.archivetune.resona.similar.navigateToSimilarSongs
+import moe.rukamori.archivetune.resona.songtree.SongTreeRoutes
+import moe.rukamori.archivetune.resona.songtree.navigateToSongTree
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
@@ -146,6 +149,7 @@ fun SongMenu(
     // Artist separators for splitting artist names
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
+    val (songTreeEnabled) = rememberPreference(SongTreeKey, defaultValue = true)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
     val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
     val speedDialPins = remember(speedDialSongIds) { parseSpeedDialPins(speedDialSongIds) }
@@ -646,6 +650,17 @@ fun SongMenu(
                     onClick = {
                         onDismiss()
                         navController.navigateToSimilarSongs(song.id, song.title)
+                    },
+                )
+            }
+            if (songTreeEnabled && SongTreeRoutes.supports(song.id, orderedArtists.firstOrNull()?.name)) {
+                action(
+                    title = stringResource(R.string.resona_tree_title),
+                    icon = R.drawable.resona_family_tree,
+                    navigates = true,
+                    onClick = {
+                        onDismiss()
+                        navController.navigateToSongTree(song.song.title, orderedArtists.firstOrNull()?.name, song.song.duration)
                     },
                 )
             }

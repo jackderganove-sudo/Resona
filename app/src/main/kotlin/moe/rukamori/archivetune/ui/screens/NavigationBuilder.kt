@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,6 +29,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.updates.AppUpdateRelease
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
+import moe.rukamori.archivetune.resona.songtree.songTreeScreens
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionDetailsRoute
 import moe.rukamori.archivetune.ui.screens.BrowseScreen
 import moe.rukamori.archivetune.ui.screens.artist.ArtistAlbumsScreen
@@ -97,6 +99,7 @@ fun NavGraphBuilder.navigationBuilder(
     homeViewModel: HomeViewModel,
     latestVersionName: () -> String?,
     disableAnimations: Boolean = false,
+    coverConnects: (NavBackStackEntry, NavBackStackEntry) -> Boolean = { _, _ -> false },
     onUpdateReleaseChecked: (AppUpdateRelease?) -> Unit = {},
     homeScrollConnection: NestedScrollConnection? = null,
     searchScrollConnection: NestedScrollConnection? = null,
@@ -266,10 +269,34 @@ fun NavGraphBuilder.navigationBuilder(
     composable("new_release") {
         NewReleaseScreen(navController, scrollBehavior)
     }
+    // Resona: cards to swipe, each starting at the best part of a new song.
+    composable(moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE) {
+        moe.rukamori.archivetune.resona.dropfeed.DropFeedScreen(navController)
+    }
     // Resona: new releases of the user's own artists.
     composable(moe.rukamori.archivetune.resona.radar.RELEASE_RADAR_ROUTE) {
         moe.rukamori.archivetune.resona.radar.ReleaseRadarScreen(navController)
     }
+    // Resona: party guests request songs in their browser.
+    composable(moe.rukamori.archivetune.resona.party.PARTY_ROUTE) {
+        moe.rukamori.archivetune.resona.party.PartyScreen(navController)
+    }
+    // Resona: map of similar artists, around one artist or the user's own.
+    composable(
+        route = moe.rukamori.archivetune.resona.artistmap.ARTIST_MAP_ROUTE,
+        arguments =
+            listOf(moe.rukamori.archivetune.resona.artistmap.ARTIST_MAP_ID, moe.rukamori.archivetune.resona.artistmap.ARTIST_MAP_NAME)
+                .map { name ->
+                    navArgument(name) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                },
+    ) {
+        moe.rukamori.archivetune.resona.artistmap.ArtistMapScreen(navController)
+    }
+    // Resona: who wrote, produced, sampled and covered a song.
+    songTreeScreens(navController)
     composable("charts_screen") {
         ChartsScreen(navController)
     }
@@ -323,7 +350,7 @@ fun NavGraphBuilder.navigationBuilder(
         exitTransition = {
             if (disableAnimations) {
                 fadeOut(tween(0))
-            } else if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+            } else if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true || coverConnects(initialState, targetState)) {
                 fadeOut(tween(200))
             } else {
                 fadeOut(tween(200)) + slideOutHorizontally { -it / 2 }
@@ -332,7 +359,7 @@ fun NavGraphBuilder.navigationBuilder(
         popEnterTransition = {
             if (disableAnimations) {
                 fadeIn(tween(0))
-            } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+            } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true || coverConnects(initialState, targetState)) {
                 fadeIn(tween(250))
             } else {
                 fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
@@ -580,6 +607,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable(moe.rukamori.archivetune.resona.extras.EXTRAS_SETTINGS_ROUTE) {
         moe.rukamori.archivetune.resona.extras.ExtrasSettings(navController)
+    }
+    composable(moe.rukamori.archivetune.resona.devices.DEVICES_SETTINGS_ROUTE) {
+        moe.rukamori.archivetune.resona.devices.DevicesSettings(navController)
     }
     composable("settings/player") {
         PlayerSettings(navController)

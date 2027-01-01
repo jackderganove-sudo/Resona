@@ -131,8 +131,27 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
+import moe.rukamori.archivetune.resona.queue.GuestDj
+import moe.rukamori.archivetune.resona.queue.GuestDjFeatureKey
+import moe.rukamori.archivetune.resona.queue.GuestDjOnKey
+import moe.rukamori.archivetune.resona.queue.GuestDjRules
+import moe.rukamori.archivetune.resona.party.isPartyWish
+import moe.rukamori.archivetune.resona.party.withPartyWish
+import moe.rukamori.archivetune.resona.queue.isGuestDjSong
+import moe.rukamori.archivetune.resona.shuffle.ShuffleChoiceKey
+import moe.rukamori.archivetune.resona.shuffle.ShuffleFacts
+import moe.rukamori.archivetune.resona.shuffle.ShuffleMode
+import moe.rukamori.archivetune.resona.shuffle.ShuffleModeKey
+import moe.rukamori.archivetune.resona.shuffle.ShuffleOrders
+import moe.rukamori.archivetune.resona.shuffle.ShuffleSong
 import moe.rukamori.archivetune.resona.boost.VolumeBoost
+import moe.rukamori.archivetune.resona.devices.DeviceAutostart
+import moe.rukamori.archivetune.resona.devices.DeviceProfileRules
+import moe.rukamori.archivetune.resona.devices.DeviceProfiles
 import moe.rukamori.archivetune.resona.extras.NextSongsRepick
+import moe.rukamori.archivetune.resona.extras.ResumeLongKey
+import moe.rukamori.archivetune.resona.resume.ResumeLongTracks
+import moe.rukamori.archivetune.resona.resume.ResumeSettings
 import moe.rukamori.archivetune.resona.queue.GoneSong
 import moe.rukamori.archivetune.resona.queue.GoneSongs
 import moe.rukamori.archivetune.resona.queue.PreviousQueue
@@ -218,6 +237,7 @@ import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.resona.testmode.listenHistoryPaused
 import moe.rukamori.archivetune.constants.PauseOnDeviceMuteKey
 import moe.rukamori.archivetune.constants.PermanentShuffleKey
+import moe.rukamori.archivetune.constants.PauseListenHistoryKey
 import moe.rukamori.archivetune.constants.PersistentQueueKey
 import moe.rukamori.archivetune.constants.PlayVideoAsOfficialAudioKey
 import moe.rukamori.archivetune.constants.PlayerVolumeKey
@@ -726,6 +746,9 @@ class MusicService :
             }.flowOn(Dispatchers.IO)
 
     private val normalizeFactor = MutableStateFlow(1f)
+
+    /** Resona sound path: what "normalize loudness" multiplies the playing song with. */
+    val normalizationFactor: Float get() = normalizeFactor.value
     private val audioNormalizationFactorCache = ConcurrentHashMap<String, Float>()
     private var audioNormalizationEnabled = true
     var playerVolume = MutableStateFlow(1f)
@@ -959,6 +982,16 @@ class MusicService :
     /** Songs shaken away in this queue; they do not come back with the next shake. */
     private val repickedAway = HashSet<String>()
     private var goneSongWatchJob: Job? = null
+
+    // Resona: the picked way to shuffle, and the guest DJ.
+    private var shuffleMode = ShuffleMode.RANDOM
+    private var shuffleFacts = ShuffleFacts()
+    private var startingShuffled = false
+    private val guestDj by lazy { GuestDj(guestDjHost) }
+
+    // Resona: long mixes and podcasts go on where they were stopped.
+    lateinit var resumeLongTracks: ResumeLongTracks
+        private set
     private lateinit var castPlaybackRepository: CastPlaybackRepository
     private lateinit var mediaSession: MediaLibrarySession
 
@@ -1440,6 +1473,20 @@ class MusicService :
                     sleepTimer = SleepTimer(scope, this, this@MusicService)
                     addListener(sleepTimer)
                 }
+        resumeLongTracks =
+            ResumeLongTracks(
+                player = player,
+                scope = scope,
+                directory = filesDir,
+                settings =
+                    dataStore.data
+                        .map { ResumeSettings(enabled = it[ResumeLongKey] ?: true, remember = it[PauseListenHistoryKey] != true) }
+                        .distinctUntilChanged(),
+                mayResume = {
+                    !recapQueueActive.value &&
+                        togetherSessionState.value !is moe.rukamori.archivetune.together.TogetherSessionState.Joined
+                },
+            ).also(player::addListener)
         setUpResonaLiveLyrics()
         crossfadeHandler =
             CrossfadeHandler(
@@ -1495,6 +1542,14 @@ class MusicService :
                     ?: moe.rukamori.archivetune.resona.DEFAULT_PLAY_PAUSE_FADE_MS
             }.distinctUntilChanged()
             .collect(scope) { ms -> playPauseFadeMs = ms.coerceIn(0, 2_000).toLong() }
+        dataStore.data
+            .map { if (it[ShuffleChoiceKey] ?: true) ShuffleMode.of(it[ShuffleModeKey]) else ShuffleMode.RANDOM }
+            .distinctUntilChanged()
+            .collect(scope) { shuffleMode = it }
+        dataStore.data
+            .map { (it[GuestDjFeatureKey] ?: true) && (it[GuestDjOnKey] ?: false) }
+            .distinctUntilChanged()
+            .collect(scope) { guestDj.setOn(it) }
         widgetUpdater =
             MusicServiceWidgetUpdater(
                 service = this,
@@ -1737,12 +1792,14 @@ class MusicService :
                 deviceMutePlaybackRecoveryVolumePercent = percent
             }
 
-        dataStore.data
-            .map { it[AutoStartOnBluetoothKey] ?: false }
-            .distinctUntilChanged()
-            .collectLatest(scope) { enabled ->
+        // Resona: single devices can have their own autostart ("My devices").
+        combine(
+            dataStore.data.map { it[AutoStartOnBluetoothKey] ?: false }.distinctUntilChanged(),
+            DeviceProfiles.effective,
+        ) { enabled, profiles -> enabled to profiles }
+            .collectLatest(scope) { (enabled, profiles) ->
                 autoStartOnBluetoothEnabled = enabled
-                if (enabled) {
+                if (DeviceProfileRules.listensForDevices(profiles, enabled)) {
                     registerBluetoothReceiver()
                 } else {
                     unregisterBluetoothReceiver()
@@ -1868,7 +1925,7 @@ class MusicService :
                 ResonaKaraoke.start(this@MusicService, createDataSourceFactory())
                 while (true) {
                     ResonaKaraoke.update(karaokePlayback())
-                    delay(500)
+                    delay(moe.rukamori.archivetune.resona.sing.SingMode.reportEveryMs)
                 }
             }
 
@@ -3780,9 +3837,11 @@ class MusicService :
                 intent: Intent,
             ) {
                 if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
-                if (!autoStartOnBluetoothEnabled) return
 
                 val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
+                val ownAutostart = DeviceProfileRules.autostart(DeviceProfiles.effective.value, bluetoothNames(device))
+                if (ownAutostart == DeviceAutostart.OFF) return
+                if (ownAutostart == DeviceAutostart.DEFAULT && !autoStartOnBluetoothEnabled) return
 
                 val isAudioDevice =
                     try {
@@ -3797,9 +3856,19 @@ class MusicService :
 
                 scope.launch {
                     delay(1500)
+                    // A device switched on by name starts only once the sound goes there, never on the phone's speaker.
+                    if (ownAutostart == DeviceAutostart.ON && !DeviceProfiles.awaitBluetoothOutput()) return@launch
                     handleBluetoothAutoStart()
                 }
             }
+        }
+
+    /** The device's own name and the one the user gave it in Android's settings. */
+    private fun bluetoothNames(device: BluetoothDevice): List<String> =
+        try {
+            listOfNotNull(device.name, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) device.alias else null)
+        } catch (_: SecurityException) {
+            emptyList()
         }
 
     private fun handleBluetoothAutoStart() {
@@ -4724,6 +4793,8 @@ class MusicService :
         currentQueue = queue
         queueTitle = null
         queueSourceRoute = null
+        guestDj.restart()
+        val arrangeStart = startingShuffled && shuffleMode != ShuffleMode.RANDOM
         val permanentShuffle = dataStore.get(PermanentShuffleKey, false) && queue !== recapAudioQueue
         if (!permanentShuffle) {
             player.shuffleModeEnabled = false
@@ -4799,6 +4870,13 @@ class MusicService :
                 recommendationQueue = queue
                 queueRecommendations.value = QueueRecommendations(chips = queue.chips)
                 currentQueue = EmptyQueue
+            }
+            // Resona: the shuffle button of a page already mixed the songs, now in the picked way.
+            if (arrangeStart && preloadItem == null && !queue.isRadio && initialStatus.mediaItemIndex == 0) {
+                if (shuffleMode.needsDatabase) shuffleFacts = loadShuffleFacts()
+                if (currentQueue !== queue) return@launch
+                val (suggested, own) = initialStatus.items.partition { it.isQueueRecommendation }
+                initialStatus = initialStatus.copy(items = inShuffleOrder(own, current = null) { it } + suggested)
             }
             initialStatus = initialStatus.copy(items = initialStatus.items.map {
                 it.withQueueEntry(recommended = queue.isRadio, id = java.util.UUID.randomUUID().toString())
@@ -4881,6 +4959,7 @@ class MusicService :
     private fun applyCurrentFirstShuffleOrder() {
         val count = player.mediaItemCount
         if (count <= 1) return
+        if (applyPickedShuffleOrder()) return
         val currentIndex = player.currentMediaItemIndex.coerceIn(0, count - 1)
         val shuffledIndices = IntArray(count) { it }
         shuffledIndices.shuffle()
@@ -4891,6 +4970,140 @@ class MusicService :
         shuffledIndices[0] = currentIndex
         localPlayer.setShuffleOrder(DefaultShuffleOrder(shuffledIndices, System.currentTimeMillis()))
     }
+
+    /**
+     * Resona: the order of the picked way to shuffle, suggested songs stay behind the own ones and
+     * the guest DJ's songs are spread again. False when the usual random order is enough.
+     */
+    private fun applyPickedShuffleOrder(mayLoad: Boolean = true): Boolean {
+        val queuePlayer = queueEditPlayer() as? ExoPlayer ?: return false
+        val timeline = queuePlayer.currentTimeline
+        val currentIndex = queuePlayer.currentMediaItemIndex
+        if (currentIndex !in 0 until timeline.windowCount) return false
+        val windows = (0 until timeline.windowCount).map { timeline.getWindow(it, Timeline.Window()) }
+        // Party wishes that are still to come stay next, in their order.
+        val wishes =
+            moe.rukamori.archivetune.resona.party.PartyRequests.upcomingEntryIds().mapNotNull { id ->
+                windows.firstOrNull { it.mediaItem.queueEntryId == id && it !== windows[currentIndex] }
+            }
+        val wishUids = wishes.mapTo(HashSet()) { it.uid }
+        val (guests, others) =
+            (windows - windows[currentIndex]).filterNot { it.uid in wishUids }.partition { it.mediaItem.isGuestDjSong }
+        if (shuffleMode == ShuffleMode.RANDOM && guests.isEmpty() && wishes.isEmpty()) return false
+        val (suggested, own) = others.partition { it.mediaItem.isQueueRecommendation }
+        val upcoming =
+            GuestDjRules.spread(inShuffleOrder(own, windows[currentIndex].mediaItem) { it.mediaItem }, guests) + suggested
+        val order = (listOf(windows[currentIndex]) + wishes + upcoming).map { it.uid }
+        applyQueueTraversal(queuePlayer, order)
+        guestDj.restart()
+        guestDj.refresh()
+        val mode = shuffleMode
+        if (mayLoad && mode.needsDatabase && System.currentTimeMillis() - shuffleFacts.loadedAtMs > SHUFFLE_FACTS_MAX_AGE_MS) {
+            scope.launch(SilentHandler) {
+                shuffleFacts = loadShuffleFacts()
+                // Only if nobody changed the order in the meantime (a restored queue, a dragged song).
+                val untouched =
+                    shuffleMode == mode && queueEditPlayer() === queuePlayer && queuePlayer.shuffleModeEnabled &&
+                        queuePlayer.getCurrentQueueIndex() == 0 &&
+                        queuePlayer.getQueueWindows().map { it.uid }.take(order.size) == order
+                if (untouched) applyPickedShuffleOrder(mayLoad = false)
+            }
+        }
+        return true
+    }
+
+    private fun <T> inShuffleOrder(songs: List<T>, current: MediaItem?, item: (T) -> MediaItem): List<T> =
+        ShuffleOrders.order(
+            songs = songs,
+            mode = shuffleMode,
+            describe = { item(it).toShuffleSong() },
+            facts = shuffleFacts,
+            lastPlayedMs =
+                if (shuffleMode == ShuffleMode.FEWER_REPEATS) {
+                    moe.rukamori.archivetune.resona.radio.RadioNoRepeat.history().associate { it.id to it.atMs }
+                } else {
+                    emptyMap()
+                },
+            nowMs = System.currentTimeMillis(),
+            current = current?.toShuffleSong(),
+        )
+
+    private fun MediaItem.toShuffleSong(): ShuffleSong {
+        val metadata = metadata ?: return ShuffleSong(mediaId)
+        return ShuffleSong(
+            id = mediaId,
+            artist = metadata.artists.firstOrNull()?.let { it.id ?: it.name },
+            album = metadata.album?.id,
+            disc = metadata.discNumber,
+            track = metadata.trackNumber,
+        )
+    }
+
+    private suspend fun loadShuffleFacts(): ShuffleFacts =
+        withContext(Dispatchers.IO) {
+            ShuffleFacts(
+                plays = database.playsPerSong().associate { it.songId to it.plays },
+                // Track numbers start at 1, positions at 0.
+                albumPositions = database.albumPositions().associate { it.songId to it.index + 1 },
+                loadedAtMs = System.currentTimeMillis(),
+            )
+        }
+
+    /** Resona: [start] plays a page's list shuffled; it is put in the picked way to shuffle. */
+    fun startShuffled(start: () -> Unit) {
+        startingShuffled = true
+        try {
+            start()
+        } finally {
+            startingShuffled = false
+        }
+    }
+
+    /** Resona: picks a way to shuffle and uses it at once, for a page's list or the running queue. */
+    fun shuffleWith(mode: ShuffleMode, startList: (() -> Unit)? = null) {
+        ensureScopesActive()
+        shuffleMode = mode
+        scope.launch { dataStore.edit { it[ShuffleModeKey] = mode.name } }
+        if (startList != null) {
+            startShuffled(startList)
+            return
+        }
+        if (mode != ShuffleMode.RANDOM && queueEditPlayer() !is ExoPlayer) {
+            Toast.makeText(this, R.string.resona_shuffle_not_casting, Toast.LENGTH_SHORT).show()
+        }
+        if (!player.shuffleModeEnabled) {
+            player.shuffleModeEnabled = true
+        } else if (!isTogetherGuestSession()) {
+            applyCurrentFirstShuffleOrder()
+            scope.launch { saveQueueToDisk() }
+        }
+    }
+
+    private val guestDjHost =
+        object : GuestDj.Host {
+            override val scope get() = this@MusicService.scope
+
+            override fun editablePlayer(): ExoPlayer? {
+                if (isTogetherGuestSession() || recapQueueActive.value || isRestoringPersistentState || isHydratingRestoredQueue) return null
+                if (initialQueueJob?.isActive == true || previousQueueRestoreJob?.isActive == true) return null
+                // The cards of the drop feed are picked by taste already.
+                if (queueSourceRoute == moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE) return null
+                return queueEditPlayer() as? ExoPlayer
+            }
+
+            override fun blockedIds() = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.blockedNow(resonaNoRepeatConfig())
+
+            override suspend fun allowed(items: List<MediaItem>) =
+                items.filterPlaybackContent(dataStore.get(HideExplicitKey, false), dataStore.get(HideVideoKey, false))
+
+            override fun applyOrder(player: ExoPlayer, uids: List<Any>) = applyQueueTraversal(player, uids)
+
+            override fun remove(player: ExoPlayer, windows: List<Timeline.Window>) = removeQueueWindows(player, windows)
+
+            override fun changed() {
+                this@MusicService.scope.launch { saveQueueToDisk() }
+            }
+        }
 
     private fun buildPlayNextShuffleOrder(
         currentIndex: Int,
@@ -5228,7 +5441,7 @@ class MusicService :
         if (metadata.isPodcast) return false
         val queuePlayer = queueEditPlayer()
         val suggested = upcomingSuggestions(queuePlayer).mapTo(HashSet()) { it.uid }
-        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested }
+        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested || it.mediaItem.isGuestDjSong || it.mediaItem.isPartyWish }
         if (own.size >= 2) {
             offerRepick(reshuffleUpcoming(queuePlayer, own))
         } else {
@@ -5261,7 +5474,7 @@ class MusicService :
         if (queuePlayer !is ExoPlayer) return NextSongsRepick(R.string.resona_shake_not_casting)
         val before = queuePlayer.getQueueWindows().map { it.uid }
         val wasShuffled = queuePlayer.shuffleModeEnabled
-        val mixed = own.map { it.uid }.shuffled().iterator()
+        val mixed = inShuffleOrder(own, queuePlayer.currentMediaItem) { it.mediaItem }.map { it.uid }.iterator()
         val ownUids = own.mapTo(HashSet()) { it.uid }
         val after = before.map { if (it in ownUids) mixed.next() else it }
         // Mixes everything on its own, so the order is set afterwards.
@@ -5643,6 +5856,55 @@ class MusicService :
         val index = moe.rukamori.archivetune.resona.queue.QueueExtras.insertIndex(position, player.mediaItemCount)
         player.addMediaItems(index, allowedItems.map { it.withQueueEntry(recommended = false, id = java.util.UUID.randomUUID().toString()) })
         player.prepare()
+    }
+
+    /**
+     * Resona party: puts a guest's song behind the earlier wishes that are still to come, or next.
+     * Returns the id of the new queue entry, null when the song may not be played here.
+     */
+    internal fun addPartyWish(
+        item: MediaItem,
+        earlierWishes: Set<String>,
+    ): String? {
+        if (isTogetherGuestSession() || recapQueueActive.value) return null
+        val allowed = listOf(item).filterBlockedArtists(blockedArtistIds).filterVideo(hideMusicVideos).firstOrNull() ?: return null
+        cancelPendingPersistedQueueRestore()
+        suppressAutoPlayback = false
+        val entryId = java.util.UUID.randomUUID().toString()
+        val wish = allowed.withQueueEntry(recommended = false, id = entryId).withPartyWish()
+        val queuePlayer = queueEditPlayer()
+        val silent = player.mediaItemCount == 0 || player.playbackState == Player.STATE_ENDED
+        val order = queuePlayer.getQueueWindows()
+        val current = order.firstOrNull { it.firstPeriodIndex == queuePlayer.currentMediaItemIndex }
+        val previous = upcomingWindows(queuePlayer).lastOrNull { it.mediaItem.queueEntryId in earlierWishes } ?: current
+        val index = previous?.let { it.firstPeriodIndex + 1 } ?: player.mediaItemCount
+        player.addMediaItem(index, wish)
+        if (previous != null) {
+            val uids = order.map { it.uid }
+            val split = uids.indexOf(previous.uid) + 1
+            applyQueueTraversal(queuePlayer, uids.take(split) + insertedQueueUids(queuePlayer, listOf(wish)) + uids.drop(split))
+        }
+        player.prepare()
+        // Nothing left to play: the wish starts the music again. A pause by the host stays one.
+        if (silent) {
+            player.seekTo(index, 0)
+            player.play()
+        }
+        return entryId
+    }
+
+    internal fun removePartyWish(entryId: String) {
+        val queuePlayer = queueEditPlayer()
+        removeQueueWindows(queuePlayer, upcomingWindows(queuePlayer).filter { it.mediaItem.queueEntryId == entryId })
+    }
+
+    /** What the party needs to know about the queue: before, now, next. */
+    internal fun partyQueue(): Triple<List<MediaItem>, MediaItem?, List<MediaItem>> {
+        val queuePlayer = queueEditPlayer()
+        val order = queuePlayer.getQueueWindows()
+        val position = order.indexOfFirst { it.firstPeriodIndex == queuePlayer.currentMediaItemIndex }
+        if (position < 0) return Triple(emptyList(), null, emptyList())
+        return Triple(order.take(position).map { it.mediaItem }, order[position].mediaItem, order.drop(position + 1).map { it.mediaItem })
     }
 
     internal fun removeQueueItems(windows: List<Timeline.Window>): QueueRemoval? {
@@ -8293,6 +8555,7 @@ class MusicService :
             )
         ) {
             requestOfficialAudioSubstitution()
+            guestDj.refresh()
         }
         val currentMediaId = player.currentMediaItem?.mediaId
         if (currentMediaId == null && currentHistoryMediaId != null) {
@@ -9561,8 +9824,26 @@ class MusicService :
         val player = localPlayer
         val current = player.currentMediaItem?.toKaraokeSong() ?: return null
         val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).toKaraokeSong() }
-        return KaraokePlayback(current, player.currentPosition, next, bitPerfectOutput.dacClaimed.value)
+        return KaraokePlayback(
+            song = current,
+            positionMs = player.currentPosition,
+            next = next,
+            bitPerfect = bitPerfectOutput.dacClaimed.value,
+            title = player.mediaMetadata.title?.toString().orEmpty(),
+            durationMs = player.duration.coerceAtLeast(0),
+            playing = player.isPlaying,
+            ended = player.playbackState == Player.STATE_ENDED,
+            speed = player.playbackParameters.speed,
+            pitch = player.playbackParameters.pitch,
+        )
     }
+
+    /** Resona lyrics video: how to read the playing song's sound; null if another song plays by now. */
+    internal fun lyricsVideoSound(songId: String): moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoSound? =
+        localPlayer.currentMediaItem
+            ?.takeIf { it.mediaId == songId }
+            ?.toKaraokeSong()
+            ?.let { moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoSound(createDataSourceFactory(), it) }
 
     private fun MediaItem.toKaraokeSong(): KaraokeSong? =
         localConfiguration?.let { KaraokeSong(mediaId, it.uri.toString(), it.customCacheKey ?: mediaId) }
@@ -9975,7 +10256,7 @@ class MusicService :
         ).copy(
             sourceRoute = queueSourceRoute,
             entryMetadata = entrySnapshot.map { (_, item) ->
-                moe.rukamori.archivetune.models.PersistQueueEntry(item.queueEntryId ?: java.util.UUID.randomUUID().toString(), item.isQueueRecommendation)
+                moe.rukamori.archivetune.models.PersistQueueEntry(item.queueEntryId ?: java.util.UUID.randomUUID().toString(), item.isQueueRecommendation, item.isGuestDjSong)
             },
             recommendationData = recommendationQueue?.let { queue ->
                 moe.rukamori.archivetune.models.QueueData.YouTubeData(
@@ -10074,6 +10355,7 @@ class MusicService :
 
     override fun onDestroy() {
         isServiceDestroyed = true
+        moe.rukamori.archivetune.resona.party.PartyRequests.stop()
         ResonaKaraoke.stop()
         resonaScreenOffReceiver?.let { runCatching { unregisterReceiver(it) } }
         resonaScreenOffReceiver = null
@@ -10137,6 +10419,7 @@ class MusicService :
             localPlaybackPlayer.removeListener(audioEffectPlayerListener)
             player.removeListener(this)
             player.removeListener(sleepTimer)
+            player.removeListener(resumeLongTracks)
             player.release()
         } catch (_: Exception) {
         }
@@ -10484,6 +10767,7 @@ class MusicService :
         const val PRIMARY_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_500
         const val MIN_AUDIBLE_EFFECTIVE_VOLUME = 0.01f
         const val STUCK_MUTED_VOLUME_EPSILON = 0.001f
+        const val SHUFFLE_FACTS_MAX_AGE_MS = 5 * 60_000L
         const val AUDIBLE_PLAYBACK_VOLUME_CHECK_MS = 2_000L
     }
 }

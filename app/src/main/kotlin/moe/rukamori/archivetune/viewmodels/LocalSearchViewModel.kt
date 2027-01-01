@@ -79,6 +79,11 @@ class LocalSearchViewModel
                         LocalFilter.PLAYLIST -> {
                             database.searchPlaylists(query)
                         }
+
+                        // Resona: found by LyricsSearchViewModel.
+                        LocalFilter.LYRICS -> {
+                            flowOf(emptyList<LocalItem>())
+                        }
                     }.map { list ->
                         LocalSearchResult(
                             query = query,
@@ -112,6 +117,7 @@ enum class LocalFilter {
     ALBUM,
     ARTIST,
     PLAYLIST,
+    LYRICS,
 }
 
 data class LocalSearchResult(

@@ -78,6 +78,7 @@ import moe.rukamori.archivetune.LocalDownloadUtil
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.flyingcover.openedCoverUrl
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.db.entities.Album
@@ -85,6 +86,7 @@ import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.playback.queues.LocalAlbumRadio
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.ImmersiveDetailFooter
+import moe.rukamori.archivetune.ui.component.ImmersiveArrivingArtwork
 import moe.rukamori.archivetune.ui.component.ImmersiveMediaHeader
 import moe.rukamori.archivetune.ui.component.ImmersiveSectionHeader
 import moe.rukamori.archivetune.ui.component.LocalMenuState
@@ -142,7 +144,8 @@ fun AlbumScreen(
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
 
     val systemBarsTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
-    val immersiveColors = rememberImmersiveDetailColors(albumWithSongs?.album?.thumbnailUrl)
+    val openedCoverUrl = openedCoverUrl()
+    val immersiveColors = rememberImmersiveDetailColors(albumWithSongs?.album?.thumbnailUrl ?: openedCoverUrl)
 
     val wrappedSongs =
         remember(albumWithSongs, hideExplicit) {
@@ -501,9 +504,10 @@ fun AlbumScreen(
                     AlbumUiState.Loading,
                     AlbumUiState.Success,
                     -> {
+                        openedCoverUrl?.let { item(key = "arriving_cover") { ImmersiveArrivingArtwork(it, immersiveColors) } }
                         item(key = "shimmer") {
                             ShimmerHost {
-                                Box(
+                                if (openedCoverUrl == null) Box(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()

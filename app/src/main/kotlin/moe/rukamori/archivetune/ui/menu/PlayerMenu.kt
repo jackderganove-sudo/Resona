@@ -11,7 +11,10 @@ package moe.rukamori.archivetune.ui.menu
 
 import moe.rukamori.archivetune.constants.SliderStyleKey
 import moe.rukamori.archivetune.constants.SliderStyle
+import moe.rukamori.archivetune.resona.extras.SongTreeKey
 import moe.rukamori.archivetune.resona.similar.navigateToSimilarSongs
+import moe.rukamori.archivetune.resona.songtree.SongTreeRoutes
+import moe.rukamori.archivetune.resona.songtree.navigateToSongTree
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -78,7 +81,6 @@ import moe.rukamori.archivetune.constants.ArtistSeparatorsKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderEnabledKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderPackageKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.CanvasArtworkRefetchResult
@@ -97,7 +99,9 @@ import moe.rukamori.archivetune.ui.component.downloadAction
 import moe.rukamori.archivetune.ui.component.menuEntrance
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
 import moe.rukamori.archivetune.resona.boost.VolumeBoostCard
+import moe.rukamori.archivetune.resona.extras.SoundPathKey
 import moe.rukamori.archivetune.resona.karaoke.KaraokeCard
+import moe.rukamori.archivetune.resona.soundpath.SoundPathSheet
 import moe.rukamori.archivetune.ui.component.toMenuAction
 import moe.rukamori.archivetune.ui.player.rememberDeviceMusicVolumeController
 import moe.rukamori.archivetune.ui.player.rememberSmoothVolumeFraction
@@ -174,9 +178,10 @@ fun PlayerMenu(
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (aodFeatureEnabled, onAodFeatureEnabledChange) = rememberPreference(AodModeEnabledKey, defaultValue = false)
+    val (songTreeEnabled) = rememberPreference(SongTreeKey, defaultValue = true)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
     val (archiveTuneCanvasEnabled) = rememberPreference(ArchiveTuneCanvasKey, defaultValue = false)
-    val playerDesignStyle by rememberEnumPreference(PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V4)
+    val playerDesignStyle by moe.rukamori.archivetune.resona.retro.rememberShownPlayerDesign()
     val lowDataModeActive = rememberLowDataModeActive()
     val canvasNetworkAllowed by playerConnection.canvasNetworkAllowed.collectAsStateWithLifecycle()
     val isCanvasArtworkRefetching by playerConnection.isCanvasArtworkRefetching.collectAsStateWithLifecycle()
@@ -321,6 +326,10 @@ fun PlayerMenu(
             onDismiss = { showPitchTempoDialog = false },
         )
     }
+
+    val soundPathEnabled by rememberPreference(SoundPathKey, true)
+    var showSoundPath by rememberSaveable { mutableStateOf(false) }
+    if (showSoundPath) SoundPathSheet(onDismiss = { showSoundPath = false })
 
     var showEqualizerDialog by rememberSaveable {
         mutableStateOf(false)
@@ -606,6 +615,18 @@ fun PlayerMenu(
                     },
                 )
             }
+            if (songTreeEnabled && SongTreeRoutes.supports(mediaMetadata.id, mediaMetadata.artists.firstOrNull()?.name)) {
+                action(
+                    title = stringResource(R.string.resona_tree_title),
+                    icon = R.drawable.resona_family_tree,
+                    navigates = true,
+                    onClick = {
+                        onDismiss()
+                        playerBottomSheetState.collapseSoft()
+                        navController.navigateToSongTree(mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.duration)
+                    },
+                )
+            }
             if (splitArtists.isNotEmpty()) {
                 action(
                     title = stringResource(R.string.view_artist),
@@ -725,6 +746,14 @@ fun PlayerMenu(
                         "x${formatMultiplier(playbackParameters.speed)} • x${formatMultiplier(playbackParameters.pitch)}",
                     onClick = { showPitchTempoDialog = true },
                 )
+                if (soundPathEnabled) {
+                    action(
+                        title = stringResource(R.string.resona_sound_path_title),
+                        supporting = stringResource(R.string.resona_sound_path_menu),
+                        icon = R.drawable.graphic_eq,
+                        onClick = { showSoundPath = true },
+                    )
+                }
             }
         }
     }

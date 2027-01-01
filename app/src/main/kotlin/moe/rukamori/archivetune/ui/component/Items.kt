@@ -144,6 +144,7 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.queues.LocalAlbumRadio
+import moe.rukamori.archivetune.resona.flyingcover.flyingCover
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -1773,6 +1774,7 @@ fun ItemThumbnail(
     maxSizePx: Int? = null,
     sizeBuckets: List<Int>? = null,
     sourceAspectRatio: Float? = null,
+    flyingShape: Shape = shape,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1850,7 +1852,8 @@ fun ItemThumbnail(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .let { if (shouldApplySquareCrop) it.aspectRatio(1f) else it },
+                            .let { if (shouldApplySquareCrop) it.aspectRatio(1f) else it }
+                            .flyingCover(thumbnailUrl, flyingShape, listOf(request)),
                     onState = { state ->
                         when (state) {
                             is coil3.compose.AsyncImagePainter.State.Success -> {
@@ -1972,7 +1975,11 @@ fun LocalThumbnail(
             model = request,
             contentDescription = null,
             contentScale = if (shouldApplySquareCrop) ContentScale.Crop else ContentScale.Fit,
-            modifier = Modifier.fillMaxSize().let { if (shouldApplySquareCrop) it.aspectRatio(1f) else it },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .let { if (shouldApplySquareCrop) it.aspectRatio(1f) else it }
+                    .flyingCover(thumbnailUrl, shape, listOf(request)),
         )
 
         AnimatedVisibility(
@@ -2059,15 +2066,34 @@ fun PlaylistThumbnail(
                 modifier =
                     Modifier
                         .size(size)
+                        .flyingCover(thumbnails[0], shape, listOf(request))
                         .clip(shape),
             )
         }
 
         else -> {
+            val halfPx = (sizePx / 2).coerceAtLeast(1)
+            val mosaicRequests =
+                remember(thumbnails, halfPx) {
+                    List(4) { index ->
+                        ImageRequest
+                            .Builder(context)
+                            .data(
+                                thumbnails.getOrNull(index)?.resize(
+                                    width = (halfPx * 1.5).toInt(),
+                                    height = (halfPx * 1.5).toInt(),
+                                    ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
+                                ),
+                            ).size(halfPx, halfPx)
+                            .allowHardware(true)
+                            .build()
+                    }
+                }
             Box(
                 modifier =
                     Modifier
                         .size(size)
+                        .flyingCover(thumbnails[0], shape, mosaicRequests)
                         .clip(shape),
             ) {
                 listOf(
@@ -2076,24 +2102,8 @@ fun PlaylistThumbnail(
                     Alignment.BottomStart,
                     Alignment.BottomEnd,
                 ).fastForEachIndexed { index, alignment ->
-                    val halfPx = (sizePx / 2).coerceAtLeast(1)
-                    val url = thumbnails.getOrNull(index)
-                    val request =
-                        remember(url, halfPx) {
-                            ImageRequest
-                                .Builder(context)
-                                .data(
-                                    url?.resize(
-                                        width = (halfPx * 1.5).toInt(),
-                                        height = (halfPx * 1.5).toInt(),
-                                        ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
-                                    ),
-                                ).size(halfPx, halfPx)
-                                .allowHardware(true)
-                                .build()
-                        }
                     AsyncImage(
-                        model = request,
+                        model = mosaicRequests[index],
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier =

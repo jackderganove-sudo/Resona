@@ -244,13 +244,15 @@ import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.constants.NavigationBarModeKey
 import moe.rukamori.archivetune.constants.PauseSearchHistoryKey
 import moe.rukamori.archivetune.constants.DevTestModeUntilKey
+import moe.rukamori.archivetune.resona.extras.FlyingCoversKey
+import moe.rukamori.archivetune.resona.flyingcover.FlyingCoverHost
+import moe.rukamori.archivetune.resona.flyingcover.FlyingCovers
 import moe.rukamori.archivetune.resona.playingfrom.LocalPlayingFromClick
 import moe.rukamori.archivetune.resona.playingfrom.rememberPlayingFromClick
 import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.PureBlackKey
 import moe.rukamori.archivetune.constants.RemindAfterKey
 import moe.rukamori.archivetune.constants.SYSTEM_DEFAULT
@@ -1163,7 +1165,10 @@ class MainActivity : ComponentActivity() {
                     val isYearInMusicStory = if (isYearInMusicScreen) {
                         navBackStackEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
                             ?.collectAsStateWithLifecycle()?.value == true
-                    } else false
+                    } else {
+                        // Resona: the cards of the drop feed fill the screen, so no mini player there either.
+                        currentRoute == moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE
+                    }
 
                     val navigationItems =
                         remember(isTvDevice) {
@@ -1320,10 +1325,7 @@ class MainActivity : ComponentActivity() {
                         key = PlayerBackgroundStyleKey,
                         defaultValue = PlayerBackgroundStyle.DEFAULT,
                     )
-                    val playerDesignStyle by rememberEnumPreference(
-                        key = PlayerDesignStyleKey,
-                        defaultValue = PlayerDesignStyle.V4,
-                    )
+                    val playerDesignStyle by moe.rukamori.archivetune.resona.retro.rememberShownPlayerDesign()
 
                     val aodModeEnabled by remember(playerConnection) {
                         playerConnection?.aodModeEnabled ?: MutableStateFlow(false)
@@ -2507,17 +2509,24 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
 
-                                            // Resona: shake for other next songs; the bar is at the top, free in every state of the player.
+                                            // Resona: two messages at the top, free in every state of the player: shaking for other
+                                            // next songs, and long mixes and podcasts that go on where they were stopped.
                                             playerConnection?.let { connection ->
-                                                moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(
-                                                    connection = connection,
+                                                moe.rukamori.archivetune.resona.extras.BassVibration(connection)
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                                     modifier =
                                                         Modifier
                                                             .align(Alignment.TopCenter)
                                                             .windowInsetsPadding(WindowInsets.statusBars)
                                                             .padding(horizontal = 16.dp, vertical = 8.dp),
-                                                )
+                                                ) {
+                                                    moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(connection)
+                                                    moe.rukamori.archivetune.resona.resume.ResumeBar(connection)
+                                                }
                                             }
+
 
                                             if (useRail) return@Box
 
@@ -2746,6 +2755,10 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
 
+                                    val (flyingCoversEnabled) = rememberPreference(FlyingCoversKey, true)
+                                    val flyingCovers = remember { FlyingCovers() }
+                                    flyingCovers.enabled = flyingCoversEnabled && !disableAnimations
+
                                     val backEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
                                         remember(disableAnimations, navigationItems) {
                                             {
@@ -2781,62 +2794,10 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
 
-                                    NavHost(
+                                    // Resona: tapped covers glide into the page they open (Einstellungen > Extras).
+                                    FlyingCoverHost(
+                                        covers = flyingCovers,
                                         navController = navController,
-                                        startDestination =
-                                            if (launchMusicRecognitionFromShortcut) {
-                                                MusicRecognitionRoute
-                                            } else {
-                                                when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                                    NavigationTab.HOME -> Screens.Home.route
-                                                    NavigationTab.LIBRARY -> Screens.Library.route
-                                                    else -> Screens.Home.route
-                                                }
-                                            },
-                                        enterTransition = {
-                                            if (disableAnimations) {
-                                                fadeIn(tween(0))
-                                            } else if (initialState.destination.route in topLevelScreens &&
-                                                targetState.destination.route in topLevelScreens
-                                            ) {
-                                                fadeIn(tween(250))
-                                            } else {
-                                                fadeIn(tween(250)) + slideInHorizontally(animationSpec = tween(250)) { it }
-                                            }
-                                        },
-                                        exitTransition = {
-                                            if (disableAnimations) {
-                                                fadeOut(tween(0))
-                                            } else if (initialState.destination.route in topLevelScreens &&
-                                                targetState.destination.route in topLevelScreens
-                                            ) {
-                                                fadeOut(tween(200))
-                                            } else {
-                                                fadeOut(tween(200)) + slideOutHorizontally(animationSpec = tween(200)) { -it }
-                                            }
-                                        },
-                                        popEnterTransition = backEnterTransition,
-                                        popExitTransition = backExitTransition,
-                                        predictivePopEnterTransition = { _ ->
-                                            if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                if (disableAnimations) {
-                                                    fadeIn(tween(0))
-                                                } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                    fadeIn(tween(250))
-                                                } else {
-                                                    fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
-                                                }
-                                            } else {
-                                                backEnterTransition()
-                                            }
-                                        },
-                                        predictivePopExitTransition = { _ ->
-                                            if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                fadeOut(tween(if (disableAnimations) 0 else 200))
-                                            } else {
-                                                backExitTransition()
-                                            }
-                                        },
                                         modifier =
                                             Modifier
                                                 .graphicsLayer {
@@ -2867,20 +2828,84 @@ class MainActivity : ComponentActivity() {
                                                     topAppBarScrollBehavior.nestedScrollConnection,
                                                 ),
                                     ) {
-                                        navigationBuilder(
-                                            navController,
-                                            topAppBarScrollBehavior,
-                                            homeViewModel,
-                                            { latestVersionName },
-                                            disableAnimations,
-                                            onUpdateReleaseChecked = { release ->
-                                                startupUpdateViewModel?.acceptCheckedRelease(release)
-                                                presentedUpdateVersion = release?.version
+                                        NavHost(
+                                            navController = navController,
+                                            startDestination =
+                                                if (launchMusicRecognitionFromShortcut) {
+                                                    MusicRecognitionRoute
+                                                } else {
+                                                    when (tabOpenedFromShortcut ?: defaultOpenTab) {
+                                                        NavigationTab.HOME -> Screens.Home.route
+                                                        NavigationTab.LIBRARY -> Screens.Library.route
+                                                        else -> Screens.Home.route
+                                                    }
+                                                },
+                                            enterTransition = {
+                                                if (disableAnimations) {
+                                                    fadeIn(tween(0))
+                                                } else if (flyingCovers.connects(initialState, targetState)) {
+                                                    fadeIn(tween(250))
+                                                } else if (initialState.destination.route in topLevelScreens &&
+                                                    targetState.destination.route in topLevelScreens
+                                                ) {
+                                                    fadeIn(tween(250))
+                                                } else {
+                                                    fadeIn(tween(250)) + slideInHorizontally(animationSpec = tween(250)) { it }
+                                                }
                                             },
-                                            homeScrollConnection = homeScrollBehavior.nestedScrollConnection,
-                                            searchScrollConnection = searchScrollBehavior.nestedScrollConnection,
-                                            libraryScrollBehavior = libraryScrollBehavior,
-                                        )
+                                            exitTransition = {
+                                                if (disableAnimations) {
+                                                    fadeOut(tween(0))
+                                                } else if (flyingCovers.connects(initialState, targetState)) {
+                                                    fadeOut(tween(200))
+                                                } else if (initialState.destination.route in topLevelScreens &&
+                                                    targetState.destination.route in topLevelScreens
+                                                ) {
+                                                    fadeOut(tween(200))
+                                                } else {
+                                                    fadeOut(tween(200)) + slideOutHorizontally(animationSpec = tween(200)) { -it }
+                                                }
+                                            },
+                                            popEnterTransition = { if (flyingCovers.connects(initialState, targetState)) fadeIn(tween(250)) else backEnterTransition() },
+                                            popExitTransition = { if (flyingCovers.connects(initialState, targetState)) fadeOut(tween(200)) else backExitTransition() },
+                                            // The back gesture always slides: the cover sets off from the moved page on release.
+                                            predictivePopEnterTransition = { _ ->
+                                                if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+                                                    if (disableAnimations) {
+                                                        fadeIn(tween(0))
+                                                    } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+                                                        fadeIn(tween(250))
+                                                    } else {
+                                                        fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
+                                                    }
+                                                } else {
+                                                    backEnterTransition()
+                                                }
+                                            },
+                                            predictivePopExitTransition = { _ ->
+                                                if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
+                                                    fadeOut(tween(if (disableAnimations) 0 else 200))
+                                                } else {
+                                                    backExitTransition()
+                                                }
+                                            },
+                                        ) {
+                                            navigationBuilder(
+                                                navController,
+                                                topAppBarScrollBehavior,
+                                                homeViewModel,
+                                                { latestVersionName },
+                                                disableAnimations,
+                                                coverConnects = flyingCovers::connects,
+                                                onUpdateReleaseChecked = { release ->
+                                                    startupUpdateViewModel?.acceptCheckedRelease(release)
+                                                    presentedUpdateVersion = release?.version
+                                                },
+                                                homeScrollConnection = homeScrollBehavior.nestedScrollConnection,
+                                                searchScrollConnection = searchScrollBehavior.nestedScrollConnection,
+                                                libraryScrollBehavior = libraryScrollBehavior,
+                                            )
+                                        }
                                     }
                                 }
                             }

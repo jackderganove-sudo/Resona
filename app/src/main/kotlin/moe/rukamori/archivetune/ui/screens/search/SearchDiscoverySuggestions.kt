@@ -391,6 +391,7 @@ internal fun SearchArtistTile(
                 isActive = false,
                 isPlaying = false,
                 shape = RectangleShape,
+                flyingShape = CircleShape,
                 contentScale = ContentScale.Crop,
                 placeholderIconRes = R.drawable.artist,
                 modifier = Modifier.fillMaxSize(),

@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.shuffle.resonaShuffleChoice
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.db.entities.autoRateDisplay
@@ -214,7 +215,7 @@ fun QueuePlaybackControls(
                 onCheckedChange = { onAction(QueueAction.ToggleShuffle) },
                 enabled = model.canControlPlayback,
                 shapes = shuffleShapes,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().resonaShuffleChoice(enabled = model.canControlPlayback && !model.guest),
                 colors = buttonColors,
             ) { Icon(painterResource(R.drawable.shuffle), shuffleDescription) }
         }
@@ -1478,7 +1479,8 @@ fun QueueCollapsedContentV9(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .height(56.dp),
+                            .height(56.dp)
+                            .resonaShuffleChoice(),
                     shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
                     colors = if (shuffleModeEnabled) checkedColors else uncheckedColors,
                 ) {
@@ -1640,6 +1642,7 @@ fun QueueCollapsedContentV10(
                 checked = shuffleModeEnabled,
                 isToggle = true,
                 enabled = canControlPlayback,
+                modifier = Modifier.resonaShuffleChoice(enabled = canControlPlayback),
                 iconResId = R.drawable.shuffle,
                 contentDescription = stringResource(if (shuffleModeEnabled) R.string.action_shuffle_on else R.string.action_shuffle_off),
             )
