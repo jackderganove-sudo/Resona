@@ -26,3 +26,6 @@ val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
 
 /** The notification of the release radar. */
 val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")
+
+/** The map of similar artists: entry in the main menu and on the artist page. */
+val ArtistMapKey = booleanPreferencesKey("resona_artist_map")

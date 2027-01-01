@@ -270,6 +270,20 @@ fun NavGraphBuilder.navigationBuilder(
     composable(moe.rukamori.archivetune.resona.radar.RELEASE_RADAR_ROUTE) {
         moe.rukamori.archivetune.resona.radar.ReleaseRadarScreen(navController)
     }
+    // Resona: map of similar artists, around one artist or the user's own.
+    composable(
+        route = moe.rukamori.archivetune.resona.artistmap.ARTIST_MAP_ROUTE,
+        arguments =
+            listOf(moe.rukamori.archivetune.resona.artistmap.ARTIST_MAP_ID, moe.rukamori.archivetune.resona.artistmap.ARTIST_MAP_NAME)
+                .map { name ->
+                    navArgument(name) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                },
+    ) {
+        moe.rukamori.archivetune.resona.artistmap.ArtistMapScreen(navController)
+    }
     composable("charts_screen") {
         ChartsScreen(navController)
     }
