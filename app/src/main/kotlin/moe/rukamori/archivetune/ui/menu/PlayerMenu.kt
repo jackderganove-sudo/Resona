@@ -11,7 +11,10 @@ package moe.rukamori.archivetune.ui.menu
 
 import moe.rukamori.archivetune.constants.SliderStyleKey
 import moe.rukamori.archivetune.constants.SliderStyle
+import moe.rukamori.archivetune.resona.extras.SongTreeKey
 import moe.rukamori.archivetune.resona.similar.navigateToSimilarSongs
+import moe.rukamori.archivetune.resona.songtree.SongTreeRoutes
+import moe.rukamori.archivetune.resona.songtree.navigateToSongTree
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -174,6 +177,7 @@ fun PlayerMenu(
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (aodFeatureEnabled, onAodFeatureEnabledChange) = rememberPreference(AodModeEnabledKey, defaultValue = false)
+    val (songTreeEnabled) = rememberPreference(SongTreeKey, defaultValue = true)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
     val (archiveTuneCanvasEnabled) = rememberPreference(ArchiveTuneCanvasKey, defaultValue = false)
     val playerDesignStyle by rememberEnumPreference(PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V4)
@@ -603,6 +607,18 @@ fun PlayerMenu(
                         onDismiss()
                         playerBottomSheetState.collapseSoft()
                         navController.navigateToSimilarSongs(mediaMetadata.id, mediaMetadata.title)
+                    },
+                )
+            }
+            if (songTreeEnabled && SongTreeRoutes.supports(mediaMetadata.id, mediaMetadata.artists.firstOrNull()?.name)) {
+                action(
+                    title = stringResource(R.string.resona_tree_title),
+                    icon = R.drawable.resona_family_tree,
+                    navigates = true,
+                    onClick = {
+                        onDismiss()
+                        playerBottomSheetState.collapseSoft()
+                        navController.navigateToSongTree(mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.duration)
                     },
                 )
             }

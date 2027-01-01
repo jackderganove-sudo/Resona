@@ -583,4 +583,28 @@
         <item quantity="other">%1$d new releases by your artists</item>
     </plurals>
     <string name="resona_radar_notification_line">%1$s – %2$s</string>
+    <string name="resona_tree_title">Song family tree</string>
+    <string name="resona_tree_desc">Who wrote and produced a song, what it samples and who covered it. You find it in the menu of a song</string>
+    <string name="resona_tree_written_by">Written by</string>
+    <string name="resona_tree_produced_by">Produced by</string>
+    <string name="resona_tree_earliest">Earliest known recording</string>
+    <string name="resona_tree_samples">Contains parts of</string>
+    <string name="resona_tree_sampled_by">Sampled in</string>
+    <string name="resona_tree_covers">Covers</string>
+    <string name="resona_tree_show_all">Show all %1$d</string>
+    <string name="resona_tree_open_tree">Open the family tree of this song</string>
+    <string name="resona_tree_all">All</string>
+    <string name="resona_tree_wrote">Written</string>
+    <string name="resona_tree_produced">Produced</string>
+    <string name="resona_tree_loading">Asking MusicBrainz. That can take a few seconds.</string>
+    <string name="resona_tree_loading_more">Looking for more…</string>
+    <string name="resona_tree_failed">MusicBrainz did not answer. Are you online?</string>
+    <string name="resona_tree_failed_partly">MusicBrainz stopped answering, so something may be missing here.</string>
+    <string name="resona_tree_unknown_song">MusicBrainz does not know this song yet.</string>
+    <string name="resona_tree_empty">MusicBrainz knows this song, but not yet who was involved.</string>
+    <string name="resona_tree_person_empty">MusicBrainz lists no songs for this name.</string>
+    <string name="resona_tree_not_on_youtube">Not found directly, here is the search</string>
+    <string name="resona_tree_open_failed">The song could not be opened</string>
+    <string name="resona_tree_source">The details come from MusicBrainz, where volunteers collect them. Something can be missing.</string>
+    <string name="resona_tree_open_source">View or add details at MusicBrainz</string>
 </resources>
