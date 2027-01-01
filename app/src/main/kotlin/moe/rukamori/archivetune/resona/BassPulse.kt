@@ -215,12 +215,12 @@ object ResonaBassMeter {
         return (current + (measured - current) * weight).toLong()
     }
 
-    /** Loudest bass of all players, as heard now. */
-    fun level(nowMs: Long): Float {
+    /** Loudest bass of all players, as heard now (or [aheadMs] later, for an output that reacts slowly). */
+    fun level(nowMs: Long, aheadMs: Long = 0L): Float {
         calibrate(nowMs)
         val latency = latencyMs
         var best = 0f
-        for (ref in envelopes) best = max(best, ref.get()?.levelAt(nowMs, latency) ?: 0f)
+        for (ref in envelopes) best = max(best, ref.get()?.levelAt(nowMs + aheadMs, latency) ?: 0f)
         return best
     }
 

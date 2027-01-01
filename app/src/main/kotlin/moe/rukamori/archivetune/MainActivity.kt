@@ -2509,6 +2509,7 @@ class MainActivity : ComponentActivity() {
 
                                             // Resona: shake for other next songs; the bar is at the top, free in every state of the player.
                                             playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.extras.BassVibration(connection)
                                                 moe.rukamori.archivetune.resona.extras.ShakeForNewSongs(
                                                     connection = connection,
                                                     modifier =
