@@ -250,7 +250,6 @@ import moe.rukamori.archivetune.resona.testmode.TestMode
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.PureBlackKey
 import moe.rukamori.archivetune.constants.RemindAfterKey
 import moe.rukamori.archivetune.constants.SYSTEM_DEFAULT
@@ -1320,10 +1319,7 @@ class MainActivity : ComponentActivity() {
                         key = PlayerBackgroundStyleKey,
                         defaultValue = PlayerBackgroundStyle.DEFAULT,
                     )
-                    val playerDesignStyle by rememberEnumPreference(
-                        key = PlayerDesignStyleKey,
-                        defaultValue = PlayerDesignStyle.V4,
-                    )
+                    val playerDesignStyle by moe.rukamori.archivetune.resona.retro.rememberShownPlayerDesign()
 
                     val aodModeEnabled by remember(playerConnection) {
                         playerConnection?.aodModeEnabled ?: MutableStateFlow(false)

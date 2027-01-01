@@ -775,6 +775,21 @@ fun PlayerSlider(
     onValueChange: (Long) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
+    // Resona: the metal wheel takes the place of every slider style (Einstellungen > Extras).
+    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
+    if (metalWheel) {
+        moe.rukamori.archivetune.resona.retro.SeekWheel(
+            sliderPosition = sliderPosition,
+            position = position,
+            duration = duration,
+            color = textButtonColor,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
+        )
+        return
+    }
+
     val safeDuration = if (duration <= 0L) 0f else duration.toFloat()
     val safeValue = (sliderPosition ?: position).toFloat().coerceIn(0f, maxOf(0f, safeDuration))
 
@@ -2919,19 +2934,31 @@ private fun V8PlaybackProgress(
 ) {
     val safeDuration = if (duration <= 0L || duration == C.TIME_UNSET) 0f else duration.toFloat()
     val safeValue = (sliderPosition ?: position).toFloat().coerceIn(0f, safeDuration.coerceAtLeast(0f))
+    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        V8FlatSlider(
-            value = safeValue,
-            valueRange = 0f..safeDuration.coerceAtLeast(0f),
-            activeColor = foreground.copy(alpha = 0.88f),
-            inactiveColor = foreground.copy(alpha = 0.32f),
-            trackHeight = 9.dp,
-            onValueChange = { onSliderValueChange(it.toLong()) },
-            onValueChangeFinished = onSliderValueChangeFinished,
-            enabled = safeDuration > 0f,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (metalWheel) {
+            moe.rukamori.archivetune.resona.retro.SeekWheel(
+                sliderPosition = sliderPosition,
+                position = position,
+                duration = duration,
+                color = foreground,
+                onValueChange = onSliderValueChange,
+                onValueChangeFinished = onSliderValueChangeFinished,
+            )
+        } else {
+            V8FlatSlider(
+                value = safeValue,
+                valueRange = 0f..safeDuration.coerceAtLeast(0f),
+                activeColor = foreground.copy(alpha = 0.88f),
+                inactiveColor = foreground.copy(alpha = 0.32f),
+                trackHeight = 9.dp,
+                onValueChange = { onSliderValueChange(it.toLong()) },
+                onValueChangeFinished = onSliderValueChangeFinished,
+                enabled = safeDuration > 0f,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         Box(
             modifier =
@@ -3958,25 +3985,37 @@ private fun V9PlaybackProgress(
         isVisible = true
     )
 
+    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
     Column(modifier = Modifier.fillMaxWidth()) {
-        WavySliderExpressive(
-            value = { smoothProgressFraction.value },
-            onValueChange = { fraction ->
-                onSliderValueChange((fraction * duration.coerceAtLeast(0L)).toLong())
-            },
-            onValueCommit = { fraction ->
-                onSliderValueChangeFinished()
-            },
-            enabled = duration > 0L,
-            activeTrackColor = activeColor,
-            inactiveTrackColor = inactiveColor,
-            thumbColor = activeColor,
-            isPlaying = isPlaying,
-            isVisible = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(36.dp),
-        )
+        if (metalWheel) {
+            moe.rukamori.archivetune.resona.retro.SeekWheel(
+                sliderPosition = sliderPosition,
+                position = position,
+                duration = duration,
+                color = activeColor,
+                onValueChange = onSliderValueChange,
+                onValueChangeFinished = onSliderValueChangeFinished,
+            )
+        } else {
+            WavySliderExpressive(
+                value = { smoothProgressFraction.value },
+                onValueChange = { fraction ->
+                    onSliderValueChange((fraction * duration.coerceAtLeast(0L)).toLong())
+                },
+                onValueCommit = { fraction ->
+                    onSliderValueChangeFinished()
+                },
+                enabled = duration > 0L,
+                activeTrackColor = activeColor,
+                inactiveTrackColor = inactiveColor,
+                thumbColor = activeColor,
+                isPlaying = isPlaying,
+                isVisible = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp),
+            )
+        }
 
         Row(
             modifier =
@@ -5090,34 +5129,46 @@ fun V10PlayerContent(
                         cap = StrokeCap.Round
                     )
 
-                    Box(contentAlignment = Alignment.Center) {
-                        LinearWavyProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(14.dp),
+                    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
+                    if (metalWheel) {
+                        moe.rukamori.archivetune.resona.retro.SeekWheel(
+                            sliderPosition = sliderPosition,
+                            position = position,
+                            duration = duration,
                             color = accent,
-                            trackColor = accent.copy(alpha = 0.35f),
-                            stroke = lineStroke,
-                            trackStroke = lineStroke,
-                            amplitude = { if (isPlaying) 1f else 0f }
+                            onValueChange = onSliderValueChange,
+                            onValueChangeFinished = onSliderValueChangeFinished,
                         )
-                        Slider(
-                            value = scrubPosition ?: (sliderPosition ?: position).toFloat(),
-                            onValueChange = { scrubPosition = it },
-                            onValueChangeFinished = {
-                                scrubPosition?.let { onSliderValueChange(it.toLong()) }
-                                onSliderValueChangeFinished()
-                                scrubPosition = null
-                            },
-                            valueRange = 0f..(duration.toFloat().coerceAtLeast(1f)),
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color.Transparent,
-                                activeTrackColor = Color.Transparent,
-                                inactiveTrackColor = Color.Transparent
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    } else {
+                        Box(contentAlignment = Alignment.Center) {
+                            LinearWavyProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(14.dp),
+                                color = accent,
+                                trackColor = accent.copy(alpha = 0.35f),
+                                stroke = lineStroke,
+                                trackStroke = lineStroke,
+                                amplitude = { if (isPlaying) 1f else 0f }
+                            )
+                            Slider(
+                                value = scrubPosition ?: (sliderPosition ?: position).toFloat(),
+                                onValueChange = { scrubPosition = it },
+                                onValueChangeFinished = {
+                                    scrubPosition?.let { onSliderValueChange(it.toLong()) }
+                                    onSliderValueChangeFinished()
+                                    scrubPosition = null
+                                },
+                                valueRange = 0f..(duration.toFloat().coerceAtLeast(1f)),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = Color.Transparent,
+                                    activeTrackColor = Color.Transparent,
+                                    inactiveTrackColor = Color.Transparent
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
 
                     Row(

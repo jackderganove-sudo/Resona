@@ -175,7 +175,6 @@ import moe.rukamori.archivetune.constants.PlayerCustomBrightnessKey
 import moe.rukamori.archivetune.constants.PlayerCustomContrastKey
 import moe.rukamori.archivetune.constants.PlayerCustomImageUriKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.QueuePeekHeight
 import moe.rukamori.archivetune.constants.ShowCodecOnPlayerKey
 import moe.rukamori.archivetune.constants.ShowPlayerVolumeBarKey
@@ -269,10 +268,7 @@ fun BottomSheetPlayer(
                 }
             }
         }
-    val playerDesignStyle by rememberEnumPreference(
-        key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V4,
-    )
+    val playerDesignStyle by moe.rukamori.archivetune.resona.retro.rememberShownPlayerDesign()
     val showPlayerVolumeBar by rememberPreference(
         key = ShowPlayerVolumeBarKey,
         defaultValue = true,
@@ -1209,6 +1205,18 @@ fun BottomSheetPlayer(
             val seekEnabled = duration > 0L && duration != C.TIME_UNSET
             val updatedOnSliderValueChange by rememberUpdatedState(onSliderValueChange)
             val updatedOnSliderValueChangeFinished by rememberUpdatedState(onSliderValueChangeFinished)
+            // Resona: for the record player and the cassette; keyed like the position states above.
+            val retroPlayback =
+                remember(mediaMetadata?.id) {
+                    moe.rukamori.archivetune.resona.retro.RetroPlayback(
+                        positionMs = { position },
+                        durationMs = { duration },
+                        scrubMs = { sliderPosition },
+                        visible = { state.isExpanded && !isLyricsScreenVisible && !queueVisible && !aodModeEnabled },
+                        onSeek = { updatedOnSliderValueChange(it) },
+                        onSeekFinished = { updatedOnSliderValueChangeFinished() },
+                    )
+                }
 
             val nextUpMetadata =
                 remember(queue) {
@@ -1719,6 +1727,7 @@ fun BottomSheetPlayer(
                                         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isLyricsScreenVisible && moe.rukamori.archivetune.resona.ResonaLyricsBlur.hideBelow) 0f else 1f },
                                         isPlayerExpanded = state.isExpanded,
                                         applyStatusBarPadding = false,
+                                        retroPlayback = retroPlayback,
                                     )
                                 },
                                 controls = {
@@ -2024,6 +2033,7 @@ fun BottomSheetPlayer(
                                         sliderPositionProvider = { sliderPosition },
                                         modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection).graphicsLayer { alpha = if (isLyricsScreenVisible && moe.rukamori.archivetune.resona.ResonaLyricsBlur.hideBelow) 0f else 1f },
                                         isPlayerExpanded = state.isExpanded,
+                                        retroPlayback = retroPlayback,
                                     )
                                 }
 
