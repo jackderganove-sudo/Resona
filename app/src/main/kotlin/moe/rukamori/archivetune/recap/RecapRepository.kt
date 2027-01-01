@@ -84,8 +84,8 @@ class RecapRepository @Inject constructor(private val database: MusicDatabase) {
                 RecapSnapshot(
                     firstTimestamp = dao.firstTimestamp(),
                     totals = dao.totals(from, until),
-                    songs = dao.songs(from, until),
-                    artists = dao.artists(from, until),
+                    songs = dao.songs(from, until, limit = 5),
+                    artists = dao.artists(from, until, limit = 5),
                     albums = dao.albums(from, until),
                     dayHours = dao.dayHours(from, until),
                     monthlyArtists = dao.monthlyArtists(from, until),

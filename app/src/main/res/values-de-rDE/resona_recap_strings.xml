@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recap extras: year comparison, trading cards, receipt (resona/recap) -->
+<resources>
+    <string name="resona_recap_compare_title">Rückblick: Jahresvergleich</string>
+    <string name="resona_recap_compare_desc">Dein Musikjahr neben dem Vorjahr, auch Monat für Monat</string>
+    <string name="resona_recap_cards_title">Rückblick: Sammelkarten</string>
+    <string name="resona_recap_cards_desc">Zwölf Karten pro Jahr zum Sammeln, von Bronze bis Holo</string>
+    <string name="resona_recap_receipt_title">Rückblick: Kassenbon</string>
+    <string name="resona_recap_receipt_desc">Deine Top-Songs als Kassenbon zum Teilen</string>
+    <string name="resona_recap_compare_heading">Im Vergleich zu %1$s</string>
+    <string name="resona_recap_compare_more">%1$s %% mehr Musik als %2$s</string>
+    <string name="resona_recap_compare_less">%1$s %% weniger Musik als %2$s</string>
+    <string name="resona_recap_compare_times">%1$s-mal so viel Musik wie %2$s</string>
+    <string name="resona_recap_compare_same">Genauso viel Musik wie %1$s</string>
+    <string name="resona_recap_compare_through">Beide Jahre bis zum %1$s gezählt</string>
+    <string name="resona_recap_compare_before">%1$s: %2$s</string>
+    <string name="resona_recap_compare_month">%1$s: %2$s, %3$s: %4$s</string>
+    <string name="resona_recap_compare_nothing">Für %1$s ist nichts aufgezeichnet, deshalb gibt es keinen Vergleich.</string>
+    <string name="resona_recap_compare_gap">Dein Hörverlauf beginnt erst am %1$s.</string>
+    <string name="resona_recap_compare_artists">Deine Top-Künstler gegen %1$s</string>
+    <string name="resona_recap_estimated">Die Hörzeit importierter Songs ist geschätzt.</string>
+    <string name="resona_recap_measure_time">Hörzeit</string>
+    <string name="resona_recap_measure_plays">Wiedergaben</string>
+    <string name="resona_recap_measure_tracks">Verschiedene Titel</string>
+    <string name="resona_recap_measure_artists">Verschiedene Künstler</string>
+    <string name="resona_recap_measure_days">Tage mit Musik</string>
+    <string name="resona_recap_delta_more">+%1$s %%</string>
+    <string name="resona_recap_delta_less">−%1$s %%</string>
+    <string name="resona_recap_delta_times">%1$s-mal so viel</string>
+    <string name="resona_recap_delta_same">unverändert</string>
+    <string name="resona_recap_move_new">Neu</string>
+    <string name="resona_recap_move_same">Gleich</string>
+    <string name="resona_recap_move_new_description">%1$s nicht gehört</string>
+    <string name="resona_recap_move_description">%2$s auf Platz %1$s</string>
+    <string name="resona_recap_cards_heading">Deine Sammelkarten %1$s</string>
+    <string name="resona_recap_cards_count">%1$d von %2$d gesammelt</string>
+    <string name="resona_recap_card_locked">Noch nicht gesammelt</string>
+    <string name="resona_recap_card_goal">%1$s ab: %2$s</string>
+    <string name="resona_recap_card_first_year">Zählt ab deinem zweiten Jahr</string>
+    <string name="resona_recap_card_time">Hörzeit</string>
+    <string name="resona_recap_card_marathon">Marathon</string>
+    <string name="resona_recap_card_streak">Dauerläufer</string>
+    <string name="resona_recap_card_night">Nachteule</string>
+    <string name="resona_recap_card_morning">Frühaufsteher</string>
+    <string name="resona_recap_card_loop">Dauerschleife</string>
+    <string name="resona_recap_card_loyal">Treue Seele</string>
+    <string name="resona_recap_card_discovery">Entdecker</string>
+    <string name="resona_recap_card_variety">Bunte Mischung</string>
+    <string name="resona_recap_card_artist_desc">Der Künstler, den du am längsten gehört hast</string>
+    <string name="resona_recap_card_song_desc">Der Song, den du am längsten gehört hast</string>
+    <string name="resona_recap_card_album_desc">Das Album, das du am längsten gehört hast</string>
+    <string name="resona_recap_card_time_desc">Die ganze Musik dieses Jahres</string>
+    <string name="resona_recap_card_marathon_desc">Dein längster Tag mit Musik</string>
+    <string name="resona_recap_card_streak_desc">Tage mit Musik am Stück</string>
+    <string name="resona_recap_card_night_desc">Musik zwischen 0 und 5 Uhr</string>
+    <string name="resona_recap_card_morning_desc">Musik zwischen 5 und 9 Uhr</string>
+    <string name="resona_recap_card_loop_desc">Ein Song, am öftesten an einem Tag</string>
+    <string name="resona_recap_card_loyal_desc">Der Künstler, den du in den meisten Monaten gehört hast</string>
+    <string name="resona_recap_card_discovery_desc">Zum ersten Mal gehörte Künstler</string>
+    <string name="resona_recap_card_variety_desc">Verschiedene Titel in diesem Jahr</string>
+    <string name="resona_recap_tier_bronze">Bronze</string>
+    <string name="resona_recap_tier_silver">Silber</string>
+    <string name="resona_recap_tier_gold">Gold</string>
+    <string name="resona_recap_tier_holo">Holo</string>
+    <string name="resona_recap_receipt_section">Dein Kassenbon</string>
+    <string name="resona_recap_receipt_heading">Deine Musik %1$s</string>
+    <string name="resona_recap_receipt_quantity">ANZ.</string>
+    <string name="resona_recap_receipt_item">TITEL</string>
+    <string name="resona_recap_receipt_price">STD:MIN</string>
+    <string name="resona_recap_receipt_others">%1$s weitere Titel</string>
+    <string name="resona_recap_receipt_total">SUMME</string>
+    <string name="resona_recap_receipt_night">Inkl. Nachtzuschlag (0–5 Uhr)</string>
+    <string name="resona_recap_receipt_served">Es bediente dich</string>
+    <string name="resona_recap_receipt_thanks">Danke fürs Zuhören!\nUmtausch von Ohrwürmern ausgeschlossen.</string>
+    <plurals name="resona_recap_months">
+        <item quantity="one">%1$d Monat</item>
+        <item quantity="other">%1$d Monate</item>
+    </plurals>
+    <plurals name="resona_recap_artists">
+        <item quantity="one">%1$s Künstler</item>
+        <item quantity="other">%1$s Künstler</item>
+    </plurals>
+    <plurals name="resona_recap_tracks">
+        <item quantity="one">%1$s Titel</item>
+        <item quantity="other">%1$s Titel</item>
+    </plurals>
+</resources>
