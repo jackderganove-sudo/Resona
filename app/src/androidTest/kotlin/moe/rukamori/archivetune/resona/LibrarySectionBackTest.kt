@@ -57,12 +57,16 @@ class LibrarySectionBackTest {
     }
 
     private fun openAndReturn(section: Int, item: String) {
-        // Two swipes reach the last chip. No more than that: while the row still springs back
-        // from its end, the chips are missing from the accessibility tree.
-        var chipSwipes = 0
+        // Two swipes reach the last chip. After a swipe against its end the chips can be missing from
+        // the accessibility tree although they are on the screen; moving the row a little back
+        // brings them in again.
+        var tries = 0
         tap("section ${context.getString(section)}") {
             sectionChip(section) ?: run {
-                if (chipSwipes++ < 2) swipeChips()
+                when (tries++) {
+                    0, 1 -> swipeChips()
+                    in 2..5 -> nudgeChipsBack()
+                }
                 null
             }
         }
@@ -124,6 +128,12 @@ class LibrarySectionBackTest {
     private fun swipeChips() {
         val row = chips()?.visibleBounds ?: return
         device.swipe(row.right - row.width() / 5, row.centerY(), row.left + row.width() / 5, row.centerY(), 30)
+        settle()
+    }
+
+    private fun nudgeChipsBack() {
+        val row = chips()?.visibleBounds ?: return
+        device.swipe(row.centerX(), row.centerY(), row.centerX() + row.width() / 8, row.centerY(), 30)
         settle()
     }
 
