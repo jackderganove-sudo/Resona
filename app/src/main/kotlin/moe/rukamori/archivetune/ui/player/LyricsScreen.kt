@@ -1169,12 +1169,14 @@ private fun AppleMusicLyricsPane(
     backdropHazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
+    // Resona: delay of the headphone or speaker in use, on top of the song's own offset.
+    val deviceDelayMs by moe.rukamori.archivetune.resona.devices.DeviceProfiles.lyricsDelayMs.collectAsStateWithLifecycle()
     LyricsContent(
         lyricsMode = lyricsMode,
         lyricsState = lyricsState,
         sliderPositionProvider = sliderPositionProvider,
         sourceLabel = sourceLabel,
-        lyricsSyncOffset = lyricsSyncOffset,
+        lyricsSyncOffset = lyricsSyncOffset - deviceDelayMs,
         backdropHazeState = backdropHazeState,
         modifier =
             modifier

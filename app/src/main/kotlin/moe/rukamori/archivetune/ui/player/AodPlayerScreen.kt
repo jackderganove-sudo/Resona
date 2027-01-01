@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -277,9 +278,10 @@ fun AodPlayerScreen(
     val (proximityBlackoutEnabled) = rememberPreference(AodProximityBlackoutKey, false)
 
     val lyricsTickerData = remember(lyricsText) { parseAodLyricsTickerData(lyricsText) }
+    val deviceDelayMs by moe.rukamori.archivetune.resona.devices.DeviceProfiles.lyricsDelayMs.collectAsState()
     val lyricsTickerText =
-        remember(lyricsTickerData, position, sliderPosition) {
-            lyricsTickerData.textAt(sliderPosition ?: position)
+        remember(lyricsTickerData, position, sliderPosition, deviceDelayMs) {
+            lyricsTickerData.textAt((sliderPosition ?: position) - deviceDelayMs)
         }
 
     var isLocked by remember { mutableStateOf(touchLockEnabled) }

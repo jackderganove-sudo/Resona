@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resona: "My devices" (resona/devices). -->
+<resources>
+    <string name="resona_devices">My devices</string>
+    <string name="resona_devices_desc">Own lyrics delay, buttons and autostart for each headphone or speaker</string>
+    <string name="resona_devices_set_up">Set up devices</string>
+    <string name="resona_devices_set_up_desc">Your paired headphones and speakers</string>
+    <string name="resona_devices_allow">Show paired devices</string>
+    <string name="resona_devices_allow_desc">Resona needs the Bluetooth permission for this. Without it you only see the device that is connected</string>
+    <string name="resona_devices_none">No headphones or speakers yet. Connect one or switch on Bluetooth, then it appears here.</string>
+    <string name="resona_devices_open">Open</string>
+    <string name="resona_devices_closed">Closed</string>
+    <string name="resona_devices_wired">Wired headphones</string>
+    <string name="resona_devices_summary_none">No settings of its own</string>
+    <string name="resona_devices_summary_lyrics">Lyrics %1$s</string>
+    <string name="resona_devices_summary_buttons">Own buttons</string>
+    <string name="resona_devices_summary_autostart_on">Starts by itself</string>
+    <string name="resona_devices_summary_autostart_off">Does not start by itself</string>
+    <string name="resona_devices_delay">Lyrics delay</string>
+    <string name="resona_devices_delay_desc">If the sound arrives late on this device, let the lyrics wait as well. Is added to the offset of a song</string>
+    <string name="resona_devices_later">%1$d ms later</string>
+    <string name="resona_devices_earlier">%1$d ms earlier</string>
+    <string name="resona_devices_on_time">unchanged</string>
+    <string name="resona_devices_step_earlier">%1$d ms earlier</string>
+    <string name="resona_devices_step_later">%1$d ms later</string>
+    <string name="resona_devices_preview_none">Play a song with synced lyrics, then the current line appears here for adjusting.</string>
+    <string name="resona_devices_next">“Next” button</string>
+    <string name="resona_devices_previous">“Back” button</string>
+    <string name="resona_devices_action_default">Normal (%1$s)</string>
+    <string name="resona_devices_action_next">Next song</string>
+    <string name="resona_devices_action_previous">Previous song</string>
+    <string name="resona_devices_action_forward">Skip forward a bit</string>
+    <string name="resona_devices_action_back">Skip back a bit</string>
+    <string name="resona_devices_action_like">Like the song or take the like back</string>
+    <string name="resona_devices_action_shuffle">Shuffle on or off</string>
+    <string name="resona_devices_action_nothing">Do nothing</string>
+    <string name="resona_devices_autostart">Autostart</string>
+    <string name="resona_devices_autostart_desc">Continue the music when this device connects, as long as Resona is still running</string>
+    <string name="resona_devices_autostart_default_on">As for all devices (on)</string>
+    <string name="resona_devices_autostart_default_off">As for all devices (off)</string>
+    <string name="resona_devices_autostart_on">Always</string>
+    <string name="resona_devices_autostart_off">Never</string>
+    <string name="resona_devices_reset">Reset this device</string>
+</resources>

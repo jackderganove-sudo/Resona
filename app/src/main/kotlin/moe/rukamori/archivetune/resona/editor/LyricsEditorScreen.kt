@@ -127,7 +127,7 @@ fun ResonaLyricsEditor(
     LaunchedEffect(Unit) {
         while (true) {
             val p = player()
-            positionMs = p?.currentPosition ?: 0L
+            positionMs = p?.let { heardPosition(it.currentPosition) } ?: 0L
             playing = p?.isPlaying == true
             delay(50)
         }
@@ -169,7 +169,7 @@ fun ResonaLyricsEditor(
 
     fun tap() {
         val p = player() ?: return
-        val now = p.currentPosition
+        val now = heardPosition(p.currentPosition)
         if (lines.isEmpty()) return
         if (!wordMode) {
             edit(LyricsEditModel.stampLine(lines, selected, now))
@@ -426,3 +426,7 @@ fun ResonaLyricsEditor(
         )
     }
 }
+
+/** What is heard right now: a device whose sound arrives late (Meine Geräte) is behind the player. */
+private fun heardPosition(playerMs: Long): Long =
+    (playerMs - moe.rukamori.archivetune.resona.devices.DeviceProfiles.lyricsDelayMs.value).coerceAtLeast(0L)

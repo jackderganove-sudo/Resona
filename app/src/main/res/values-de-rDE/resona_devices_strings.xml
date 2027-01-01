@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resona: "My devices" (resona/devices). -->
+<resources>
+    <string name="resona_devices">Meine Geräte</string>
+    <string name="resona_devices_desc">Eigene Songtext-Verzögerung, Tasten und Autostart für jeden Kopfhörer oder Lautsprecher</string>
+    <string name="resona_devices_set_up">Geräte einstellen</string>
+    <string name="resona_devices_set_up_desc">Deine gekoppelten Kopfhörer und Lautsprecher</string>
+    <string name="resona_devices_allow">Gekoppelte Geräte zeigen</string>
+    <string name="resona_devices_allow_desc">Dafür braucht Resona die Bluetooth-Erlaubnis. Ohne sie siehst du nur das Gerät, das gerade verbunden ist</string>
+    <string name="resona_devices_none">Noch keine Kopfhörer oder Lautsprecher. Verbinde ein Gerät oder schalte Bluetooth ein, dann erscheint es hier.</string>
+    <string name="resona_devices_open">Aufgeklappt</string>
+    <string name="resona_devices_closed">Zugeklappt</string>
+    <string name="resona_devices_wired">Kabel-Kopfhörer</string>
+    <string name="resona_devices_summary_none">Nichts Eigenes eingestellt</string>
+    <string name="resona_devices_summary_lyrics">Songtext %1$s</string>
+    <string name="resona_devices_summary_buttons">Eigene Tasten</string>
+    <string name="resona_devices_summary_autostart_on">Startet von selbst</string>
+    <string name="resona_devices_summary_autostart_off">Startet nicht von selbst</string>
+    <string name="resona_devices_delay">Songtext-Verzögerung</string>
+    <string name="resona_devices_delay_desc">Kommt der Ton auf diesem Gerät zu spät an, wartet der Songtext mit. Wird zum Versatz eines Songs dazugerechnet</string>
+    <string name="resona_devices_later">%1$d ms später</string>
+    <string name="resona_devices_earlier">%1$d ms früher</string>
+    <string name="resona_devices_on_time">unverändert</string>
+    <string name="resona_devices_step_earlier">%1$d ms früher</string>
+    <string name="resona_devices_step_later">%1$d ms später</string>
+    <string name="resona_devices_preview_none">Spiel einen Song mit synchronem Songtext, dann steht hier die aktuelle Zeile zum Abgleichen.</string>
+    <string name="resona_devices_next">Taste „Weiter“</string>
+    <string name="resona_devices_previous">Taste „Zurück“</string>
+    <string name="resona_devices_action_default">Normal (%1$s)</string>
+    <string name="resona_devices_action_next">Nächster Song</string>
+    <string name="resona_devices_action_previous">Voriger Song</string>
+    <string name="resona_devices_action_forward">Ein Stück vorspulen</string>
+    <string name="resona_devices_action_back">Ein Stück zurückspulen</string>
+    <string name="resona_devices_action_like">Song liken oder Like entfernen</string>
+    <string name="resona_devices_action_shuffle">Zufallswiedergabe an oder aus</string>
+    <string name="resona_devices_action_nothing">Nichts tun</string>
+    <string name="resona_devices_autostart">Autostart</string>
+    <string name="resona_devices_autostart_desc">Musik weiterspielen, wenn sich dieses Gerät verbindet, solange Resona noch läuft</string>
+    <string name="resona_devices_autostart_default_on">Wie bei allen Geräten (an)</string>
+    <string name="resona_devices_autostart_default_off">Wie bei allen Geräten (aus)</string>
+    <string name="resona_devices_autostart_on">Immer</string>
+    <string name="resona_devices_autostart_off">Nie</string>
+    <string name="resona_devices_reset">Gerät zurücksetzen</string>
+</resources>

@@ -194,7 +194,8 @@ fun LyricsMenu(
     if (showTapSync && tapSyncPlayer != null) {
         moe.rukamori.archivetune.resona.ResonaTapSyncDialog(
             lyrics = lyricsProvider()?.lyrics.orEmpty(),
-            positionMs = { tapSyncPlayer.player.currentPosition },
+            // Resona: taps follow what is heard, so a late device's delay does not end up in the lyrics.
+            positionMs = { tapSyncPlayer.player.currentPosition - moe.rukamori.archivetune.resona.devices.DeviceProfiles.lyricsDelayMs.value },
             onSave = {
                 val metadata = mediaMetadataProvider()
                 moe.rukamori.archivetune.resona.editor.OwnLyricsStore.updateIfPresent(metadata.id, it)

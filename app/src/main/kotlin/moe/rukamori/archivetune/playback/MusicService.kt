@@ -132,6 +132,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
 import moe.rukamori.archivetune.resona.boost.VolumeBoost
+import moe.rukamori.archivetune.resona.devices.DeviceAutostart
+import moe.rukamori.archivetune.resona.devices.DeviceProfileRules
+import moe.rukamori.archivetune.resona.devices.DeviceProfiles
 import moe.rukamori.archivetune.resona.extras.NextSongsRepick
 import moe.rukamori.archivetune.resona.queue.GoneSong
 import moe.rukamori.archivetune.resona.queue.GoneSongs
@@ -1737,12 +1740,14 @@ class MusicService :
                 deviceMutePlaybackRecoveryVolumePercent = percent
             }
 
-        dataStore.data
-            .map { it[AutoStartOnBluetoothKey] ?: false }
-            .distinctUntilChanged()
-            .collectLatest(scope) { enabled ->
+        // Resona: single devices can have their own autostart ("My devices").
+        combine(
+            dataStore.data.map { it[AutoStartOnBluetoothKey] ?: false }.distinctUntilChanged(),
+            DeviceProfiles.effective,
+        ) { enabled, profiles -> enabled to profiles }
+            .collectLatest(scope) { (enabled, profiles) ->
                 autoStartOnBluetoothEnabled = enabled
-                if (enabled) {
+                if (DeviceProfileRules.listensForDevices(profiles, enabled)) {
                     registerBluetoothReceiver()
                 } else {
                     unregisterBluetoothReceiver()
@@ -3780,9 +3785,11 @@ class MusicService :
                 intent: Intent,
             ) {
                 if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
-                if (!autoStartOnBluetoothEnabled) return
 
                 val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
+                val ownAutostart = DeviceProfileRules.autostart(DeviceProfiles.effective.value, bluetoothNames(device))
+                if (ownAutostart == DeviceAutostart.OFF) return
+                if (ownAutostart == DeviceAutostart.DEFAULT && !autoStartOnBluetoothEnabled) return
 
                 val isAudioDevice =
                     try {
@@ -3797,9 +3804,19 @@ class MusicService :
 
                 scope.launch {
                     delay(1500)
+                    // A device switched on by name starts only once the sound goes there, never on the phone's speaker.
+                    if (ownAutostart == DeviceAutostart.ON && !DeviceProfiles.awaitBluetoothOutput()) return@launch
                     handleBluetoothAutoStart()
                 }
             }
+        }
+
+    /** The device's own name and the one the user gave it in Android's settings. */
+    private fun bluetoothNames(device: BluetoothDevice): List<String> =
+        try {
+            listOfNotNull(device.name, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) device.alias else null)
+        } catch (_: SecurityException) {
+            emptyList()
         }
 
     private fun handleBluetoothAutoStart() {
