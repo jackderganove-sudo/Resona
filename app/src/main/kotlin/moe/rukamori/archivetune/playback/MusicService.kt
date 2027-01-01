@@ -1918,7 +1918,7 @@ class MusicService :
                 ResonaKaraoke.start(this@MusicService, createDataSourceFactory())
                 while (true) {
                     ResonaKaraoke.update(karaokePlayback())
-                    delay(500)
+                    delay(moe.rukamori.archivetune.resona.sing.SingMode.reportEveryMs)
                 }
             }
 
@@ -9796,7 +9796,18 @@ class MusicService :
         val player = localPlayer
         val current = player.currentMediaItem?.toKaraokeSong() ?: return null
         val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).toKaraokeSong() }
-        return KaraokePlayback(current, player.currentPosition, next, bitPerfectOutput.dacClaimed.value)
+        return KaraokePlayback(
+            song = current,
+            positionMs = player.currentPosition,
+            next = next,
+            bitPerfect = bitPerfectOutput.dacClaimed.value,
+            title = player.mediaMetadata.title?.toString().orEmpty(),
+            durationMs = player.duration.coerceAtLeast(0),
+            playing = player.isPlaying,
+            ended = player.playbackState == Player.STATE_ENDED,
+            speed = player.playbackParameters.speed,
+            pitch = player.playbackParameters.pitch,
+        )
     }
 
     private fun MediaItem.toKaraokeSong(): KaraokeSong? =

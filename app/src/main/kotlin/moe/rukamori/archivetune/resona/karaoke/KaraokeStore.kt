@@ -63,6 +63,19 @@ internal class KaraokeStore(file: File, val rate: Int, val frames: Long) {
         return (data.getShort(at) + data.getShort(at + 4) * level) / SCALE
     }
 
+    /** The vocals alone in mono from frame [start] on; silence outside the song. */
+    fun readVocals(start: Long, target: FloatArray) {
+        for (i in target.indices) {
+            val frame = start + i
+            target[i] = if (frame in 0 until frames) {
+                val at = (frame * FRAME_BYTES).toInt()
+                (data.getShort(at + 4) + data.getShort(at + 6)) / (2 * SCALE)
+            } else {
+                0f
+            }
+        }
+    }
+
     private fun pcm(value: Float): Short = (value * SCALE).roundToInt().coerceIn(-32_768, 32_767).toShort()
 
     companion object {

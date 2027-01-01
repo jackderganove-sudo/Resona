@@ -41,3 +41,6 @@ val ResumeLongKey = booleanPreferencesKey("resona_resume_long")
 
 /** "Sound path" in the player menu. */
 val SoundPathKey = booleanPreferencesKey("resona_sound_path")
+
+/** Sing mode in karaoke: notes, own voice and points. */
+val SingModeKey = booleanPreferencesKey("resona_sing_mode")

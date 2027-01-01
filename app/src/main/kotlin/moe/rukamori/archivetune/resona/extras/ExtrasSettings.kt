@@ -163,6 +163,14 @@ fun ExtrasSettings(navController: NavController) {
                     }
                     item {
                         ExtraSwitch(
+                            SingModeKey,
+                            R.string.resona_sing_title,
+                            R.string.resona_sing_desc,
+                            R.drawable.mic,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
                             ReleaseRadarKey,
                             R.string.resona_radar_title,
                             R.string.resona_radar_desc,
