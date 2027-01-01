@@ -38,6 +38,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
 import moe.rukamori.archivetune.resona.queue.GuestDjFeatureKey
+import moe.rukamori.archivetune.resona.party.PartyRequests
 import moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker
 import moe.rukamori.archivetune.resona.shuffle.ShuffleChoiceKey
 import moe.rukamori.archivetune.ui.component.IconButton
@@ -157,6 +158,15 @@ fun ExtrasSettings(navController: NavController) {
                                     askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 }
                             },
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            PartyRequestsKey,
+                            R.string.resona_party_title,
+                            R.string.resona_party_desc,
+                            R.drawable.resona_party,
+                            onChange = { on -> if (!on) PartyRequests.stop() },
                         )
                     }
                 }

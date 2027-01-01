@@ -29,3 +29,6 @@ val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
 
 /** The notification of the release radar. */
 val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")
+
+/** Party guests request songs in their browser. Only this switch is in Extras, the rest is on the party page. */
+val PartyRequestsKey = booleanPreferencesKey("resona_party_requests")

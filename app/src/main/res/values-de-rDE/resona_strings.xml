@@ -1041,4 +1041,39 @@
         <item quantity="other">%1$d neue Veröffentlichungen</item>
     </plurals>
     <string name="resona_radar_notification_line">%1$s – %2$s</string>
+    <!-- Songwünsche auf der Party (resona/party) -->
+    <string name="resona_party_title">Party-Wünsche</string>
+    <string name="resona_party_desc">Gäste scannen einen QR-Code und wünschen sich Songs im Browser, ganz ohne App</string>
+    <string name="resona_party_intro">Deine Gäste scannen einen QR-Code und wünschen sich Songs im Browser. Sie brauchen keine App und kein Konto, nur dasselbe WLAN wie du. Die Wünsche kommen gleich nach dem aktuellen Song, in der Reihenfolge, in der sie eintreffen.</string>
+    <string name="resona_party_start">Party starten</string>
+    <string name="resona_party_end">Party beenden</string>
+    <string name="resona_party_failed">Die Seite für deine Gäste konnte nicht gestartet werden. Versuch es noch einmal.</string>
+    <string name="resona_party_no_wifi">Du bist gerade in keinem WLAN. Verbinde dich mit einem oder schalte deinen Hotspot ein.</string>
+    <string name="resona_party_permission">Ohne Zugriff auf Geräte in deinem WLAN können deine Gäste die Seite nicht öffnen. Erlaube ihn in den App-Einstellungen.</string>
+    <string name="resona_party_permission_open">App-Einstellungen öffnen</string>
+    <string name="resona_party_scan">Gäste im selben WLAN scannen diesen Code oder tippen die Adresse ein:</string>
+    <string name="resona_party_qr">QR-Code für deine Gäste</string>
+    <string name="resona_party_share">Link teilen</string>
+    <string name="resona_party_awake">Die Seite geht, solange Musik läuft oder Resona offen ist. Nach 12 Stunden endet die Party von selbst.</string>
+    <string name="resona_party_ask">Erst mich fragen</string>
+    <string name="resona_party_ask_desc">Wünsche kommen erst in die Warteschlange, wenn du Ja sagst</string>
+    <string name="resona_party_limit">Offene Wünsche pro Gast</string>
+    <string name="resona_party_no_limit">So viele sie wollen</string>
+    <string name="resona_party_waiting">Wartet auf dich</string>
+    <string name="resona_party_queue">In der Warteschlange</string>
+    <string name="resona_party_done">Erledigt</string>
+    <string name="resona_party_empty">Noch keine Wünsche.</string>
+    <string name="resona_party_accept">%1$s annehmen</string>
+    <string name="resona_party_decline">%1$s ablehnen</string>
+    <string name="resona_party_remove">%1$s aus der Warteschlange nehmen</string>
+    <string name="resona_party_not_possible">Dieser Song geht gerade nicht</string>
+    <string name="resona_party_from">von %1$s</string>
+    <string name="resona_party_playing">Läuft gerade</string>
+    <string name="resona_party_played">Gespielt</string>
+    <string name="resona_party_declined">Abgelehnt</string>
+    <string name="resona_party_removed">Nicht mehr in der Warteschlange</string>
+    <plurals name="resona_party_notification">
+        <item quantity="one">%1$d Songwunsch wartet auf dich</item>
+        <item quantity="other">%1$d Songwünsche warten auf dich</item>
+    </plurals>
 </resources>

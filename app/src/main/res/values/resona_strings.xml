@@ -585,4 +585,39 @@
         <item quantity="other">%1$d new releases by your artists</item>
     </plurals>
     <string name="resona_radar_notification_line">%1$s – %2$s</string>
+    <!-- Party requests (resona/party) -->
+    <string name="resona_party_title">Party requests</string>
+    <string name="resona_party_desc">Guests scan a QR code and request songs in their browser, without an app</string>
+    <string name="resona_party_intro">Your guests scan a QR code and request songs in their browser. They need no app and no account, only the same Wi-Fi as you. Requests play right after the current song, in the order they arrive.</string>
+    <string name="resona_party_start">Start party</string>
+    <string name="resona_party_end">End party</string>
+    <string name="resona_party_failed">The page for your guests could not be started. Try again.</string>
+    <string name="resona_party_no_wifi">You are not in a Wi-Fi network right now. Connect to one or turn on your hotspot.</string>
+    <string name="resona_party_permission">Without access to devices in your Wi-Fi your guests cannot open the page. Allow it in the app settings.</string>
+    <string name="resona_party_permission_open">Open app settings</string>
+    <string name="resona_party_scan">Guests in the same Wi-Fi scan this code or type the address:</string>
+    <string name="resona_party_qr">QR code for your guests</string>
+    <string name="resona_party_share">Share link</string>
+    <string name="resona_party_awake">The page works while music is playing or Resona is open. The party ends by itself after 12 hours.</string>
+    <string name="resona_party_ask">Ask me first</string>
+    <string name="resona_party_ask_desc">Requests only join the queue after you say yes</string>
+    <string name="resona_party_limit">Open requests per guest</string>
+    <string name="resona_party_no_limit">As many as they like</string>
+    <string name="resona_party_waiting">Waiting for you</string>
+    <string name="resona_party_queue">In the queue</string>
+    <string name="resona_party_done">Done</string>
+    <string name="resona_party_empty">No requests yet.</string>
+    <string name="resona_party_accept">Accept %1$s</string>
+    <string name="resona_party_decline">Decline %1$s</string>
+    <string name="resona_party_remove">Remove %1$s from the queue</string>
+    <string name="resona_party_not_possible">This song cannot be added right now</string>
+    <string name="resona_party_from">from %1$s</string>
+    <string name="resona_party_playing">Now playing</string>
+    <string name="resona_party_played">Played</string>
+    <string name="resona_party_declined">Declined</string>
+    <string name="resona_party_removed">No longer in the queue</string>
+    <plurals name="resona_party_notification">
+        <item quantity="one">%1$d song request is waiting for you</item>
+        <item quantity="other">%1$d song requests are waiting for you</item>
+    </plurals>
 </resources>
