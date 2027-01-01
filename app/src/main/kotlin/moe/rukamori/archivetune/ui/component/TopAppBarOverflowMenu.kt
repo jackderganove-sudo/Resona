@@ -77,6 +77,17 @@ fun TopAppBarOverflowMenu(
             onClick = remember(onSelect) { { onSelect(MainMenuDestination.Profile) } },
         )
         OverflowMenuDivider(modifier = Modifier.padding(vertical = 8.dp))
+        // Resona: drop feed (Settings > Extras).
+        val (dropFeed) = rememberPreference(moe.rukamori.archivetune.resona.dropfeed.DropFeedKey, true)
+        if (dropFeed) {
+            OverflowAction(
+                label = stringResource(R.string.resona_drop_feed_title),
+                iconRes = R.drawable.resona_drop_feed,
+                contentColor = contentColor,
+                onClick = remember(onSelect) { { onSelect(MainMenuDestination.DropFeed) } },
+            )
+            OverflowMenuDivider()
+        }
         // Resona: release radar (Settings > Extras).
         val (releaseRadar) = rememberPreference(ReleaseRadarKey, true)
         if (releaseRadar) {

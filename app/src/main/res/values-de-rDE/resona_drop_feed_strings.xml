@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resona: drop feed -->
+<resources>
+    <string name="resona_drop_feed_title">Drop-Feed</string>
+    <string name="resona_drop_feed_desc">Karten zum Wischen mit neuen Songs, die gleich an der besten Stelle starten. Zu finden auf der Startseite und im Menü</string>
+    <string name="resona_drop_feed_hint">Nach rechts wischen: gefällt mir. Nach links: weniger davon. Nach oben: nächster Song.</string>
+    <string name="resona_drop_feed_loading">Neue Songs für dich werden gesucht</string>
+    <string name="resona_drop_feed_empty">Noch keine neuen Songs gefunden. Höre oder like ein paar Songs, dann weiß der Feed, was dir gefällt.</string>
+    <string name="resona_drop_feed_failed">Der Feed konnte nicht geladen werden. Bist du online?</string>
+    <string name="resona_drop_feed_guest">Der Drop-Feed geht nicht, solange du bei jemand anderem mithörst.</string>
+    <string name="resona_drop_feed_ended">Gerade läuft etwas anderes.</string>
+    <string name="resona_drop_feed_start">Neuen Feed starten</string>
+    <string name="resona_drop_feed_song_failed">Dieser Song lässt sich nicht abspielen. Wische hoch zum nächsten.</string>
+    <string name="resona_drop_feed_take_back">„Weniger davon“ zurücknehmen</string>
+    <string name="resona_drop_feed_from_start">Von vorn abspielen</string>
+    <string name="resona_drop_feed_pause">Pause</string>
+</resources>
