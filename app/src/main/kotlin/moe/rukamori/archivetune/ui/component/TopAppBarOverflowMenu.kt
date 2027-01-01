@@ -44,6 +44,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.chrisbanes.haze.HazeState
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.extras.ArtistMapKey
 import moe.rukamori.archivetune.resona.extras.ReleaseRadarKey
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.MainMenuDestination
@@ -83,6 +84,17 @@ fun TopAppBarOverflowMenu(
                 iconRes = R.drawable.resona_radar,
                 contentColor = contentColor,
                 onClick = remember(onSelect) { { onSelect(MainMenuDestination.ReleaseRadar) } },
+            )
+            OverflowMenuDivider()
+        }
+        // Resona: map of similar artists (Settings > Extras).
+        val (artistMap) = rememberPreference(ArtistMapKey, true)
+        if (artistMap) {
+            OverflowAction(
+                label = stringResource(R.string.resona_artist_map_title),
+                iconRes = R.drawable.resona_artist_map,
+                contentColor = contentColor,
+                onClick = remember(onSelect) { { onSelect(MainMenuDestination.ArtistMap) } },
             )
             OverflowMenuDivider()
         }

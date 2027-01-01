@@ -1039,4 +1039,17 @@
         <item quantity="other">%1$d neue Veröffentlichungen</item>
     </plurals>
     <string name="resona_radar_notification_line">%1$s – %2$s</string>
+    <!-- Artist map -->
+    <string name="resona_artist_map_title">Künstler-Landkarte</string>
+    <string name="resona_artist_map_desc">Ähnliche Künstler als Karte zum Durchtippen, im Hauptmenü und auf jeder Künstlerseite</string>
+    <string name="resona_artist_map_entry">Ähnliche Künstler entdecken, von einem zum nächsten</string>
+    <string name="resona_artist_map_show_all">Ganze Karte zeigen</string>
+    <string name="resona_artist_map_restart">Von vorn beginnen</string>
+    <string name="resona_artist_map_hint">Tippe auf einen Künstler, dann kommen ähnliche dazu. Mit zwei Fingern kannst du zoomen.</string>
+    <string name="resona_artist_map_empty">Höre etwas Musik oder folge Künstlern, dann beginnt deine Landkarte hier. Du kannst sie auch auf jeder Künstlerseite öffnen.</string>
+    <string name="resona_artist_map_own">Gehört zu deinen Künstlern</string>
+    <string name="resona_artist_map_similar_to">Ähnlich wie %1$s</string>
+    <string name="resona_artist_map_loading">Ähnliche Künstler werden gesucht …</string>
+    <string name="resona_artist_map_failed">Das hat nicht geklappt. Bist du online? Tippe den Künstler noch einmal an.</string>
+    <string name="resona_artist_map_nobody">YouTube Music nennt hier gerade keine ähnlichen Künstler.</string>
 </resources>
