@@ -26,3 +26,6 @@ val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
 
 /** The notification of the release radar. */
 val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")
+
+/** Family tree of a song: who wrote, produced, sampled and covered it. */
+val SongTreeKey = booleanPreferencesKey("resona_song_tree")

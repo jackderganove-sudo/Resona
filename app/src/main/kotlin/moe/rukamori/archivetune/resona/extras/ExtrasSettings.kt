@@ -112,6 +112,14 @@ fun ExtrasSettings(navController: NavController) {
                     }
                     item {
                         ExtraSwitch(
+                            SongTreeKey,
+                            R.string.resona_tree_title,
+                            R.string.resona_tree_desc,
+                            R.drawable.resona_family_tree,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
                             ReleaseRadarKey,
                             R.string.resona_radar_title,
                             R.string.resona_radar_desc,
