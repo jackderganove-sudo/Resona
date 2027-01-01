@@ -63,7 +63,6 @@ import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.constants.ShowCodecOnPlayerKey
 import moe.rukamori.archivetune.ui.component.BottomSheetState
@@ -262,7 +261,7 @@ internal fun QueueFooter(
     val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
     val sleepTimerEnabled = chrome.sleepTimerEnabled
     val sleepTimerTimeLeft = chrome.sleepTimerTimeLeft
-    val playerDesignStyle by rememberEnumPreference(key = PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V4)
+    val playerDesignStyle by moe.rukamori.archivetune.resona.retro.rememberShownPlayerDesign()
     val (showCodecOnPlayer) = rememberPreference(ShowCodecOnPlayerKey, false)
 
     Box(

@@ -194,6 +194,7 @@ fun ExtrasSettings(navController: NavController) {
                         )
                     }
                 }
+                moe.rukamori.archivetune.resona.retro.RetroPlayerSettings()
             }
         }
     }

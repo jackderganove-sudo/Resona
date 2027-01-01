@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resona_retro_group">Player-Aussehen</string>
+    <string name="resona_record_player_title">Plattenspieler</string>
+    <string name="resona_record_player_desc">Das Cover liegt auf einer Platte. Der Tonarm zeigt die Position, Ziehen am Arm spult</string>
+    <string name="resona_cassette_player_title">Kassette</string>
+    <string name="resona_cassette_player_desc">Das Band wandert passend zum Song von einer Spule zur anderen</string>
+    <string name="resona_metal_wheel_title">Metallrad</string>
+    <string name="resona_metal_wheel_desc">Ein Rad zum Drehen statt der Regler für Position, Tempo und Tonhöhe</string>
+</resources>

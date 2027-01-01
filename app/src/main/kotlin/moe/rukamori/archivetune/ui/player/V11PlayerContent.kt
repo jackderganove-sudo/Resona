@@ -791,20 +791,32 @@ private fun V11SeekSection(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "v11TimeScale",
     )
+    val metalWheel by rememberPreference(moe.rukamori.archivetune.resona.retro.MetalWheelKey, false)
     Column(modifier = Modifier.fillMaxWidth()) {
-        WavySliderExpressive(
-            value = { smoothFraction.value },
-            onValueChange = { fraction -> onSliderValueChange((fraction * duration.coerceAtLeast(0L)).toLong()) },
-            onValueCommit = { onSliderValueChangeFinished() },
-            enabled = knownDuration,
-            activeTrackColor = palette.accent,
-            inactiveTrackColor = palette.onField.copy(alpha = 0.18f),
-            thumbColor = palette.accent,
-            isPlaying = isPlaying,
-            strokeWidth = 6.dp,
-            thumbRadius = 9.dp,
-            modifier = Modifier.fillMaxWidth().height(40.dp),
-        )
+        if (metalWheel) {
+            moe.rukamori.archivetune.resona.retro.SeekWheel(
+                sliderPosition = sliderPosition,
+                position = position,
+                duration = duration,
+                color = palette.accent,
+                onValueChange = onSliderValueChange,
+                onValueChangeFinished = onSliderValueChangeFinished,
+            )
+        } else {
+            WavySliderExpressive(
+                value = { smoothFraction.value },
+                onValueChange = { fraction -> onSliderValueChange((fraction * duration.coerceAtLeast(0L)).toLong()) },
+                onValueCommit = { onSliderValueChangeFinished() },
+                enabled = knownDuration,
+                activeTrackColor = palette.accent,
+                inactiveTrackColor = palette.onField.copy(alpha = 0.18f),
+                thumbColor = palette.accent,
+                isPlaying = isPlaying,
+                strokeWidth = 6.dp,
+                thumbRadius = 9.dp,
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
