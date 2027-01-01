@@ -37,6 +37,7 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.dropfeed.DropFeedKey
 import moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
@@ -78,6 +79,14 @@ fun ExtrasSettings(navController: NavController) {
         ) {
             Column(Modifier.fillMaxWidth().widthIn(max = SettingsDimensions.HubContentMaxWidth)) {
                 PreferenceGroup {
+                    item {
+                        ExtraSwitch(
+                            DropFeedKey,
+                            R.string.resona_drop_feed_title,
+                            R.string.resona_drop_feed_desc,
+                            R.drawable.resona_drop_feed,
+                        )
+                    }
                     item {
                         ExtraSwitch(
                             AlreadyInKey,
