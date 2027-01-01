@@ -104,6 +104,23 @@ fun ExtrasSettings(navController: NavController) {
                     }
                     item {
                         ExtraSwitch(
+                            BassVibrationKey,
+                            R.string.resona_bass_vibration_title,
+                            R.string.resona_bass_vibration_desc,
+                            R.drawable.graphic_eq,
+                            default = false,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            LyricsVideoKey,
+                            R.string.resona_lyrics_video_title,
+                            R.string.resona_lyrics_video_desc,
+                            R.drawable.slow_motion_video,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
                             NfcPlaylistsKey,
                             R.string.resona_nfc_title,
                             R.string.resona_nfc_desc,
@@ -146,9 +163,10 @@ private fun ExtraSwitch(
     @StringRes description: Int,
     @DrawableRes icon: Int,
     enabled: Boolean = true,
+    default: Boolean = true,
     onChange: (Boolean) -> Unit = {},
 ) {
-    val (checked, onCheckedChange) = rememberPreference(key, true)
+    val (checked, onCheckedChange) = rememberPreference(key, default)
     SwitchPreference(
         title = { Text(stringResource(title)) },
         description = stringResource(description),

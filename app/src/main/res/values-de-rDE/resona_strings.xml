@@ -981,6 +981,16 @@
     <string name="resona_shake_failed">Andere Songs konnten nicht geladen werden</string>
     <string name="resona_shake_not_casting">Neu mischen geht beim Streamen auf ein Gerät nicht</string>
     <string name="resona_shake_undo">Schütteln rückgängig</string>
+    <string name="resona_bass_vibration_title">Bass spüren</string>
+    <string name="resona_bass_vibration_desc">Das Handy tippt im Takt des Basses, solange Resona offen ist. Nur wenn die Musik auf diesem Handy läuft</string>
+    <string name="resona_lyrics_video_title">Songtext als Video</string>
+    <string name="resona_lyrics_video_desc">„Als Video teilen“ beim Teilen von Songtext: eine Zeile gedrückt halten, weitere auswählen, dann auf „Teilen“ tippen. Geht nur bei Songtext mit Zeitangaben</string>
+    <string name="resona_lyrics_video_share">Als Video teilen</string>
+    <string name="resona_lyrics_video_info">Video im Hochformat mit Ton, %1$d Sekunden</string>
+    <string name="resona_lyrics_video_shortened">Die Auswahl ist zu lang, deshalb nur die ersten %1$d Sekunden</string>
+    <string name="resona_lyrics_video_rendering">Video wird erstellt …</string>
+    <string name="resona_lyrics_video_failed">Das Video konnte nicht erstellt werden. Versuch es nochmal</string>
+    <string name="resona_lyrics_video_other_song">Das geht nur, solange der Song gerade dran ist</string>
     <string name="resona_nfc_title">NFC-Aufkleber</string>
     <string name="resona_nfc_desc">Handy an den Aufkleber halten, und seine Playlist startet. Beschreiben kannst du Aufkleber im Menü einer Playlist</string>
     <string name="resona_nfc_write">Auf NFC-Aufkleber schreiben</string>

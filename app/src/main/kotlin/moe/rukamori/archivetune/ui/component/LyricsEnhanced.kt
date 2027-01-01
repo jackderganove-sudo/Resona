@@ -209,6 +209,9 @@ fun LyricsEnhanced(
     var showShareDialog by remember { mutableStateOf(false) }
     var shareDialogData by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var showShareImageDialog by remember { mutableStateOf(false) }
+    // Resona: the selected lines as video; null without timed lines.
+    var lyricsVideoClip by remember { mutableStateOf<moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoClip?>(null) }
+    var showLyricsVideo by remember { mutableStateOf(false) }
 
     val showTranslations =
         preparedLyrics?.hasTranslations == true && preferences?.showTranslations == true
@@ -485,6 +488,17 @@ fun LyricsEnhanced(
                     .filter { line -> line.selectionId in selectedLineKeySet }
                     .joinToString("\n") { line -> line.text }
             if (selectedLyricsText.isNotBlank()) {
+                lyricsVideoClip =
+                    if (isSynced) {
+                        moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoClip.of(
+                            metadata.id,
+                            lyricsEntries,
+                            syncedLyrics.lines.filter { it.selectionKey() in selectedLineKeySet }.map { it.start.toLong() },
+                            lyricsSyncOffset,
+                        )
+                    } else {
+                        null
+                    }
                 shareDialogData =
                     Triple(
                         selectedLyricsText,
@@ -774,6 +788,10 @@ fun LyricsEnhanced(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
+                    moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoShareRow(lyricsVideoClip) {
+                        showLyricsVideo = true
+                        showShareDialog = false
+                    }
                     Row(
                         modifier =
                             Modifier
@@ -795,6 +813,10 @@ fun LyricsEnhanced(
                 }
             }
         }
+    }
+
+    lyricsVideoClip?.takeIf { showLyricsVideo }?.let { clip ->
+        moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoDialog(clip, mediaMetadata) { showLyricsVideo = false }
     }
 
     if (showShareImageDialog && shareDialogData != null) {
