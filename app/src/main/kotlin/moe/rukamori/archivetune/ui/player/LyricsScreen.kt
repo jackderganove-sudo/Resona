@@ -173,6 +173,8 @@ import moe.rukamori.archivetune.ui.theme.rememberArchiveTuneLyricsFontFamily
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.resona.karaoke.KaraokeLyricsBar
+import moe.rukamori.archivetune.resona.sing.SingResultCard
+import moe.rukamori.archivetune.resona.sing.SingStage
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LyricsRenderScreenState
 import moe.rukamori.archivetune.viewmodels.LyricsRenderViewModel
@@ -687,6 +689,12 @@ fun LyricsScreen(
                             }
                         }
                     }
+                    SingStage(
+                        foregroundColor = foregroundColor,
+                        shown = backHandlerEnabled,
+                        isPlaying = isPlaying,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 36.dp),
+                    )
                 } else {
                     AppleMusicLyricsPane(
                         lyricsMode = lyricsMode,
@@ -701,6 +709,13 @@ fun LyricsScreen(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .lyricsStageEntrance(transitionProgress, LYRICS_STAGE_START, LYRICS_STAGE_END, LyricsStageTravel, LYRICS_STAGE_SCALE_FROM),
+                    )
+
+                    SingStage(
+                        foregroundColor = foregroundColor,
+                        shown = backHandlerEnabled,
+                        isPlaying = isPlaying,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                     )
 
                     AnimatedVisibility(
@@ -770,6 +785,7 @@ fun LyricsScreen(
                 }
             }
         }
+        SingResultCard(modifier = Modifier.align(Alignment.Center).padding(24.dp))
     }
 }
 

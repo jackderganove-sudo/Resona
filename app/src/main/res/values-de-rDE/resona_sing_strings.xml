@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resona_sing_title">Sing-Modus mit Punkten</string>
+    <string name="resona_sing_desc">Karaoke zeigt unter dem Songtext die Noten, hört deine Stimme und gibt am Ende Punkte. Deine Stimme wird nicht gespeichert.</string>
+    <string name="resona_sing_toggle">Mitsingen</string>
+    <string name="resona_sing_points">%1$s Punkte</string>
+    <string name="resona_sing_waiting">Die Noten kommen, sobald der Gesang getrennt ist.</string>
+    <string name="resona_sing_denied">Ohne Mikrofon gibt es keine Punkte. Du kannst es in den Android-Einstellungen von Resona erlauben.</string>
+    <string name="resona_sing_no_microphone">Das Mikrofon ist gerade nicht verfügbar.</string>
+    <string name="resona_sing_headphones">Mit Kopfhörern zählt nur deine Stimme.</string>
+    <string name="resona_sing_hit">%1$d %% der Noten getroffen</string>
+    <string name="resona_sing_first">Dein erstes Ergebnis bei diesem Song</string>
+    <string name="resona_sing_record">Neuer Rekord! Vorher: %1$s</string>
+    <string name="resona_sing_best">Dein Rekord: %1$s</string>
+    <string name="resona_sing_praise_1">Weiter üben!</string>
+    <string name="resona_sing_praise_2">Guter Anfang</string>
+    <string name="resona_sing_praise_3">Gut gesungen</string>
+    <string name="resona_sing_praise_4">Richtig stark!</string>
+    <string name="resona_sing_praise_5">Reif für die Bühne!</string>
+</resources>
