@@ -84,9 +84,12 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.flyingcover.flyingCoverHeader
 import moe.rukamori.archivetune.resona.flyingcover.OpenedCoverPicture
+import moe.rukamori.archivetune.resona.shuffle.resonaShuffleChoice
+import moe.rukamori.archivetune.resona.shuffle.startShuffled
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -466,11 +469,13 @@ fun ImmersivePrimaryActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onShuffle != null) {
+            val connection = LocalPlayerConnection.current
             ImmersiveCircleAction(
                 icon = R.drawable.shuffle,
                 contentDescription = R.string.shuffle,
                 colors = colors,
-                onClick = onShuffle,
+                onClick = { connection?.startShuffled(onShuffle) ?: onShuffle() },
+                modifier = Modifier.resonaShuffleChoice(startList = onShuffle),
             )
         } else if (onToggleAdd != null) {
             Spacer(modifier = Modifier.size(ImmersiveCircleActionSize))

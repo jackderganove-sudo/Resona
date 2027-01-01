@@ -148,6 +148,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.canvas.CanvasSource
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.resona.shuffle.resonaShuffleChoice
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
@@ -1194,6 +1195,7 @@ fun PlayerPlaybackControls(
                             Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(10.dp))
+                                .resonaShuffleChoice()
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
@@ -1385,7 +1387,8 @@ fun PlayerPlaybackControls(
                             modifier =
                                 Modifier
                                     .resonaPlayerGlass(RoundedCornerShape(smallRadius), selected = shuffleModeEnabled)
-                                    .size(small),
+                                    .size(small)
+                                    .resonaShuffleChoice(),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1861,7 +1864,7 @@ fun PlayerPlaybackControls(
                             } else {
                                 textBackgroundColor.copy(alpha = 0.08f)
                             },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(40.dp).resonaShuffleChoice(),
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -4038,7 +4041,7 @@ private fun V9BottomToggleRow(
             val commonModifier = Modifier.weight(1f)
 
             ToggleSegmentButton(
-                modifier = commonModifier,
+                modifier = commonModifier.resonaShuffleChoice(),
                 active = shuffleModeEnabled,
                 activeColor = activeColor,
                 activeCornerRadius = 60.dp,

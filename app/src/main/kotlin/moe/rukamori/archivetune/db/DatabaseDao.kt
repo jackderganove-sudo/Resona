@@ -684,6 +684,10 @@ interface DatabaseDao {
     @Query("SELECT songId, COUNT(*) AS plays FROM event WHERE skipped = 0 GROUP BY songId")
     suspend fun playsPerSong(): List<SongPlays>
 
+    /** Resona: position of each song in its album, for shuffling whole albums. */
+    @Query("SELECT * FROM song_album_map")
+    suspend fun albumPositions(): List<SongAlbumMap>
+
     /** Resona: play history of an artist's songs, one row per song ("You and this artist"). */
     @Query(
         """

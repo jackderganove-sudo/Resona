@@ -548,7 +548,8 @@ private fun QueueSongRow(
             }
         } else null,
         supportingContent = {
-            val metadata = remember(entry.artists, entry.duration) { joinByBullet(entry.artists, entry.duration) }
+            val guest = if (entry.guestDj) stringResource(R.string.resona_guest_dj) else null
+            val metadata = remember(guest, entry.artists, entry.duration) { joinByBullet(guest, entry.artists, entry.duration) }
             Text(
                 metadata,
                 style = MaterialTheme.typography.bodyMedium,

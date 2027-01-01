@@ -29,6 +29,7 @@ data class QueueEntryUi(
     val current: Boolean,
     val recommended: Boolean,
     val selected: Boolean = false,
+    val guestDj: Boolean = false,
 )
 
 @Immutable

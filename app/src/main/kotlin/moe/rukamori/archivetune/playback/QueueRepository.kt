@@ -35,6 +35,7 @@ import moe.rukamori.archivetune.extensions.metadata
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.extensions.toggleRepeatMode
 import moe.rukamori.archivetune.models.MediaMetadata
+import moe.rukamori.archivetune.resona.queue.isGuestDjSong
 import moe.rukamori.archivetune.together.ControlAction
 import moe.rukamori.archivetune.together.TogetherRole
 import moe.rukamori.archivetune.together.TogetherSessionState
@@ -44,7 +45,7 @@ import java.time.LocalDateTime
 import java.util.UUID
 import javax.inject.Inject
 
-data class QueueEntryData(val id: String, val metadata: MediaMetadata, val current: Boolean, val recommended: Boolean)
+data class QueueEntryData(val id: String, val metadata: MediaMetadata, val current: Boolean, val recommended: Boolean, val guestDj: Boolean = false)
 
 data class QueuePlaybackData(
     val entries: List<QueueEntryData>, val playing: Boolean, val repeat: Int, val shuffle: Boolean,
@@ -113,7 +114,7 @@ class QueueRepository @Inject constructor(@ApplicationContext private val contex
                 QueuePlaybackData(
                     windows.mapIndexedNotNull { index, window ->
                         window.mediaItem.metadata?.let {
-                            QueueEntryData(key(window), it, index == current, window.mediaItem.isQueueRecommendation)
+                            QueueEntryData(key(window), it, index == current, window.mediaItem.isQueueRecommendation, window.mediaItem.isGuestDjSong)
                         }
                     }, playing, repeat, shuffle,
                 )
