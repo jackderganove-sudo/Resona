@@ -26,3 +26,6 @@ val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
 
 /** The notification of the release radar. */
 val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")
+
+/** Sing mode in karaoke: notes, own voice and points. */
+val SingModeKey = booleanPreferencesKey("resona_sing_mode")

@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.KaraokeEnabledKey
 import moe.rukamori.archivetune.constants.KaraokeVocalLevelKey
+import moe.rukamori.archivetune.resona.sing.SingToggle
 import moe.rukamori.archivetune.ui.component.MenuRowIcon
 import moe.rukamori.archivetune.ui.component.MenuRowTone
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
@@ -119,6 +120,7 @@ fun KaraokeLyricsBar(foregroundColor: Color, modifier: Modifier = Modifier) {
             karaokeMessage(status)?.let {
                 Text(text = it, style = MaterialTheme.typography.bodySmall, color = foregroundColor.copy(alpha = 0.7f))
             }
+            SingToggle(status = status, foregroundColor = foregroundColor, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

@@ -91,6 +91,7 @@ You can control a significant amount of privacy-related behavior from the app an
 - You can choose whether to sign in to YouTube or YouTube Music.
 - You can enable or disable Last.fm scrobbling, ListenBrainz sync, Discord Rich Presence, lyrics providers, and Together features.
 - You can grant or deny Android runtime permissions such as media access, notifications, and microphone access.
+- Sing mode uses the microphone only while you switched it on and the lyrics are on screen. The app measures the pitch on the device; it neither stores nor sends the recording. The best score per song stays on the device (or in an Android backup).
 - You can configure or disable proxy-related settings.
 - The codebase includes settings to pause search history and listening history.
 - You can create a local backup export.

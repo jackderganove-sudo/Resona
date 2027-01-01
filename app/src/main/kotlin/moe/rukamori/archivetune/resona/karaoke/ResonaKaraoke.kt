@@ -13,6 +13,7 @@ import androidx.media3.datasource.DataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import moe.rukamori.archivetune.resona.sing.SingMode
 import timber.log.Timber
 import java.io.File
 import java.util.concurrent.Executors
@@ -46,6 +47,15 @@ internal data class KaraokePlayback(
     val positionMs: Long,
     val next: KaraokeSong?,
     val bitPerfect: Boolean,
+    // For the sing mode:
+    val title: String = "",
+    val durationMs: Long = 0,
+    val playing: Boolean = false,
+    val ended: Boolean = false,
+    val speed: Float = 1f,
+    val pitch: Float = 1f,
+    /** When [positionMs] was read. */
+    val nanos: Long = System.nanoTime(),
 )
 
 /**
@@ -98,11 +108,13 @@ object ResonaKaraoke {
         worker?.stopped = true
         worker = null
         playback = null
+        SingMode.stop()
         _status.value = KaraokeStatus.Off
     }
 
     internal fun update(state: KaraokePlayback?) {
         playback = state
+        SingMode.onPlayback(state)
     }
 
     private class Song(val id: String, val decoder: SongDecoder, val store: KaraokeStore, val startUs: Long) {
