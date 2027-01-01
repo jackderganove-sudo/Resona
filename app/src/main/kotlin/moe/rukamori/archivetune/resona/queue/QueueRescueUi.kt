@@ -54,6 +54,8 @@ import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.resona.DropdownMenu
+import moe.rukamori.archivetune.resona.shuffle.GuestDjChip
+import moe.rukamori.archivetune.resona.shuffle.rememberGuestDjOffered
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.YouTubeListItem
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -87,7 +89,8 @@ fun QueueRescueChips(
     // Songs shaken away: the bar at the top is hidden behind the queue sheet.
     val repick by connection.service.nextSongsRepick.collectAsStateWithLifecycle()
     val undoRepick = repick?.undo?.takeIf { enabled }
-    if (offered.isEmpty() && goneOffered.isEmpty() && undoRepick == null) return
+    val guestDj = rememberGuestDjOffered(connection, enabled)
+    if (offered.isEmpty() && goneOffered.isEmpty() && undoRepick == null && !guestDj) return
 
     var menuOpen by remember { mutableStateOf(false) }
     var replacing by remember { mutableStateOf<GoneSong?>(null) }
@@ -118,6 +121,7 @@ fun QueueRescueChips(
                 },
             )
         }
+        if (guestDj) GuestDjChip()
         offered.firstOrNull()?.let { previous ->
             AssistChip(
                 onClick = { connection.service.restorePreviousQueue(previous) },

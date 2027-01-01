@@ -37,7 +37,9 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.resona.Scaffold
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.queue.GuestDjFeatureKey
 import moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker
+import moe.rukamori.archivetune.resona.shuffle.ShuffleChoiceKey
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
@@ -100,6 +102,22 @@ fun ExtrasSettings(navController: NavController) {
                             R.string.resona_shake_title,
                             R.string.resona_shake_desc,
                             R.drawable.vibration,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            ShuffleChoiceKey,
+                            R.string.resona_shuffle_choice_setting,
+                            R.string.resona_shuffle_choice_desc,
+                            R.drawable.shuffle,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            GuestDjFeatureKey,
+                            R.string.resona_guest_dj,
+                            R.string.resona_guest_dj_desc,
+                            R.drawable.resona_guest_dj,
                         )
                     }
                     item {

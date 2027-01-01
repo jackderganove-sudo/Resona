@@ -18,6 +18,7 @@ import moe.rukamori.archivetune.playback.queues.Queue
 import moe.rukamori.archivetune.playback.queues.YouTubeAlbumRadio
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.playback.withQueueEntry
+import moe.rukamori.archivetune.resona.queue.withGuestDj
 
 fun Queue.toPersistQueue(
     title: String?,
@@ -103,6 +104,7 @@ fun PersistQueue.toQueue(): Queue {
         val entry = entryMetadata?.getOrNull(index)
         val id = entry?.id?.takeIf { it.isNotBlank() && identities.add(it) } ?: java.util.UUID.randomUUID().toString().also(identities::add)
         item.toMediaItem().withQueueEntry(recommended = entry?.recommended == true, id = id)
+            .let { if (entry?.guestDj == true) it.withGuestDj() else it }
     }
     return ListQueue(title = title, items = restored, startIndex = mediaItemIndex, position = position)
 }

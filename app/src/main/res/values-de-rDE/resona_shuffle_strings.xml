@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shuffle-Arten und Gast-DJ -->
+    <string name="resona_shuffle_choice_title">Wie mischen?</string>
+    <string name="resona_shuffle_choice_setting">Shuffle mit Wahl</string>
+    <string name="resona_shuffle_choice_desc">Langer Druck auf Shuffle bietet echten Zufall, weniger Wiederholungen, selten Gehörtes und ganze Alben an</string>
+    <string name="resona_shuffle_random">Echter Zufall</string>
+    <string name="resona_shuffle_random_desc">Jeder Song kann als Nächstes kommen</string>
+    <string name="resona_shuffle_fewer">Weniger Wiederholungen</string>
+    <string name="resona_shuffle_fewer_desc">Gerade Gehörtes kommt zuletzt, und derselbe Künstler selten zweimal hintereinander</string>
+    <string name="resona_shuffle_rare">Selten Gehörtes</string>
+    <string name="resona_shuffle_rare_desc">Songs, die du kaum gehört hast, kommen zuerst</string>
+    <string name="resona_shuffle_albums">Ganze Alben</string>
+    <string name="resona_shuffle_albums_desc">Die Alben werden gemischt, ihre Songs bleiben zusammen</string>
+    <string name="resona_shuffle_not_casting">Beim Streamen auf ein Gerät geht nur echter Zufall</string>
+    <string name="resona_guest_dj">Gast-DJ</string>
+    <string name="resona_guest_dj_desc">Deine Playlist läuft weiter, nach je drei Songs kommt ein passender neuer dazu. Einschalten in der Warteschlange</string>
+    <string name="resona_guest_dj_row_desc">Mischt nach je drei Songs einer Playlist einen passenden neuen dazu</string>
+</resources>

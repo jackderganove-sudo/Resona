@@ -131,6 +131,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.MainActivity
+import moe.rukamori.archivetune.resona.queue.GuestDj
+import moe.rukamori.archivetune.resona.queue.GuestDjFeatureKey
+import moe.rukamori.archivetune.resona.queue.GuestDjOnKey
+import moe.rukamori.archivetune.resona.queue.GuestDjRules
+import moe.rukamori.archivetune.resona.queue.isGuestDjSong
+import moe.rukamori.archivetune.resona.shuffle.ShuffleChoiceKey
+import moe.rukamori.archivetune.resona.shuffle.ShuffleFacts
+import moe.rukamori.archivetune.resona.shuffle.ShuffleMode
+import moe.rukamori.archivetune.resona.shuffle.ShuffleModeKey
+import moe.rukamori.archivetune.resona.shuffle.ShuffleOrders
+import moe.rukamori.archivetune.resona.shuffle.ShuffleSong
 import moe.rukamori.archivetune.resona.boost.VolumeBoost
 import moe.rukamori.archivetune.resona.extras.NextSongsRepick
 import moe.rukamori.archivetune.resona.queue.GoneSong
@@ -959,6 +970,12 @@ class MusicService :
     /** Songs shaken away in this queue; they do not come back with the next shake. */
     private val repickedAway = HashSet<String>()
     private var goneSongWatchJob: Job? = null
+
+    // Resona: the picked way to shuffle, and the guest DJ.
+    private var shuffleMode = ShuffleMode.RANDOM
+    private var shuffleFacts = ShuffleFacts()
+    private var startingShuffled = false
+    private val guestDj by lazy { GuestDj(guestDjHost) }
     private lateinit var castPlaybackRepository: CastPlaybackRepository
     private lateinit var mediaSession: MediaLibrarySession
 
@@ -1495,6 +1512,14 @@ class MusicService :
                     ?: moe.rukamori.archivetune.resona.DEFAULT_PLAY_PAUSE_FADE_MS
             }.distinctUntilChanged()
             .collect(scope) { ms -> playPauseFadeMs = ms.coerceIn(0, 2_000).toLong() }
+        dataStore.data
+            .map { if (it[ShuffleChoiceKey] ?: true) ShuffleMode.of(it[ShuffleModeKey]) else ShuffleMode.RANDOM }
+            .distinctUntilChanged()
+            .collect(scope) { shuffleMode = it }
+        dataStore.data
+            .map { (it[GuestDjFeatureKey] ?: true) && (it[GuestDjOnKey] ?: false) }
+            .distinctUntilChanged()
+            .collect(scope) { guestDj.setOn(it) }
         widgetUpdater =
             MusicServiceWidgetUpdater(
                 service = this,
@@ -4724,6 +4749,8 @@ class MusicService :
         currentQueue = queue
         queueTitle = null
         queueSourceRoute = null
+        guestDj.restart()
+        val arrangeStart = startingShuffled && shuffleMode != ShuffleMode.RANDOM
         val permanentShuffle = dataStore.get(PermanentShuffleKey, false) && queue !== recapAudioQueue
         if (!permanentShuffle) {
             player.shuffleModeEnabled = false
@@ -4799,6 +4826,13 @@ class MusicService :
                 recommendationQueue = queue
                 queueRecommendations.value = QueueRecommendations(chips = queue.chips)
                 currentQueue = EmptyQueue
+            }
+            // Resona: the shuffle button of a page already mixed the songs, now in the picked way.
+            if (arrangeStart && preloadItem == null && !queue.isRadio && initialStatus.mediaItemIndex == 0) {
+                if (shuffleMode.needsDatabase) shuffleFacts = loadShuffleFacts()
+                if (currentQueue !== queue) return@launch
+                val (suggested, own) = initialStatus.items.partition { it.isQueueRecommendation }
+                initialStatus = initialStatus.copy(items = inShuffleOrder(own, current = null) { it } + suggested)
             }
             initialStatus = initialStatus.copy(items = initialStatus.items.map {
                 it.withQueueEntry(recommended = queue.isRadio, id = java.util.UUID.randomUUID().toString())
@@ -4881,6 +4915,7 @@ class MusicService :
     private fun applyCurrentFirstShuffleOrder() {
         val count = player.mediaItemCount
         if (count <= 1) return
+        if (applyPickedShuffleOrder()) return
         val currentIndex = player.currentMediaItemIndex.coerceIn(0, count - 1)
         val shuffledIndices = IntArray(count) { it }
         shuffledIndices.shuffle()
@@ -4891,6 +4926,131 @@ class MusicService :
         shuffledIndices[0] = currentIndex
         localPlayer.setShuffleOrder(DefaultShuffleOrder(shuffledIndices, System.currentTimeMillis()))
     }
+
+    /**
+     * Resona: the order of the picked way to shuffle, suggested songs stay behind the own ones and
+     * the guest DJ's songs are spread again. False when the usual random order is enough.
+     */
+    private fun applyPickedShuffleOrder(mayLoad: Boolean = true): Boolean {
+        val queuePlayer = queueEditPlayer() as? ExoPlayer ?: return false
+        val timeline = queuePlayer.currentTimeline
+        val currentIndex = queuePlayer.currentMediaItemIndex
+        if (currentIndex !in 0 until timeline.windowCount) return false
+        val windows = (0 until timeline.windowCount).map { timeline.getWindow(it, Timeline.Window()) }
+        val (guests, others) = (windows - windows[currentIndex]).partition { it.mediaItem.isGuestDjSong }
+        if (shuffleMode == ShuffleMode.RANDOM && guests.isEmpty()) return false
+        val (suggested, own) = others.partition { it.mediaItem.isQueueRecommendation }
+        val upcoming =
+            GuestDjRules.spread(inShuffleOrder(own, windows[currentIndex].mediaItem) { it.mediaItem }, guests) + suggested
+        val order = (listOf(windows[currentIndex]) + upcoming).map { it.uid }
+        applyQueueTraversal(queuePlayer, order)
+        guestDj.restart()
+        guestDj.refresh()
+        val mode = shuffleMode
+        if (mayLoad && mode.needsDatabase && System.currentTimeMillis() - shuffleFacts.loadedAtMs > SHUFFLE_FACTS_MAX_AGE_MS) {
+            scope.launch(SilentHandler) {
+                shuffleFacts = loadShuffleFacts()
+                // Only if nobody changed the order in the meantime (a restored queue, a dragged song).
+                val untouched =
+                    shuffleMode == mode && queueEditPlayer() === queuePlayer && queuePlayer.shuffleModeEnabled &&
+                        queuePlayer.getCurrentQueueIndex() == 0 &&
+                        queuePlayer.getQueueWindows().map { it.uid }.take(order.size) == order
+                if (untouched) applyPickedShuffleOrder(mayLoad = false)
+            }
+        }
+        return true
+    }
+
+    private fun <T> inShuffleOrder(songs: List<T>, current: MediaItem?, item: (T) -> MediaItem): List<T> =
+        ShuffleOrders.order(
+            songs = songs,
+            mode = shuffleMode,
+            describe = { item(it).toShuffleSong() },
+            facts = shuffleFacts,
+            lastPlayedMs =
+                if (shuffleMode == ShuffleMode.FEWER_REPEATS) {
+                    moe.rukamori.archivetune.resona.radio.RadioNoRepeat.history().associate { it.id to it.atMs }
+                } else {
+                    emptyMap()
+                },
+            nowMs = System.currentTimeMillis(),
+            current = current?.toShuffleSong(),
+        )
+
+    private fun MediaItem.toShuffleSong(): ShuffleSong {
+        val metadata = metadata ?: return ShuffleSong(mediaId)
+        return ShuffleSong(
+            id = mediaId,
+            artist = metadata.artists.firstOrNull()?.let { it.id ?: it.name },
+            album = metadata.album?.id,
+            disc = metadata.discNumber,
+            track = metadata.trackNumber,
+        )
+    }
+
+    private suspend fun loadShuffleFacts(): ShuffleFacts =
+        withContext(Dispatchers.IO) {
+            ShuffleFacts(
+                plays = database.playsPerSong().associate { it.songId to it.plays },
+                // Track numbers start at 1, positions at 0.
+                albumPositions = database.albumPositions().associate { it.songId to it.index + 1 },
+                loadedAtMs = System.currentTimeMillis(),
+            )
+        }
+
+    /** Resona: [start] plays a page's list shuffled; it is put in the picked way to shuffle. */
+    fun startShuffled(start: () -> Unit) {
+        startingShuffled = true
+        try {
+            start()
+        } finally {
+            startingShuffled = false
+        }
+    }
+
+    /** Resona: picks a way to shuffle and uses it at once, for a page's list or the running queue. */
+    fun shuffleWith(mode: ShuffleMode, startList: (() -> Unit)? = null) {
+        ensureScopesActive()
+        shuffleMode = mode
+        scope.launch { dataStore.edit { it[ShuffleModeKey] = mode.name } }
+        if (startList != null) {
+            startShuffled(startList)
+            return
+        }
+        if (mode != ShuffleMode.RANDOM && queueEditPlayer() !is ExoPlayer) {
+            Toast.makeText(this, R.string.resona_shuffle_not_casting, Toast.LENGTH_SHORT).show()
+        }
+        if (!player.shuffleModeEnabled) {
+            player.shuffleModeEnabled = true
+        } else if (!isTogetherGuestSession()) {
+            applyCurrentFirstShuffleOrder()
+            scope.launch { saveQueueToDisk() }
+        }
+    }
+
+    private val guestDjHost =
+        object : GuestDj.Host {
+            override val scope get() = this@MusicService.scope
+
+            override fun editablePlayer(): ExoPlayer? {
+                if (isTogetherGuestSession() || recapQueueActive.value || isRestoringPersistentState || isHydratingRestoredQueue) return null
+                if (initialQueueJob?.isActive == true || previousQueueRestoreJob?.isActive == true) return null
+                return queueEditPlayer() as? ExoPlayer
+            }
+
+            override fun blockedIds() = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.blockedNow(resonaNoRepeatConfig())
+
+            override suspend fun allowed(items: List<MediaItem>) =
+                items.filterPlaybackContent(dataStore.get(HideExplicitKey, false), dataStore.get(HideVideoKey, false))
+
+            override fun applyOrder(player: ExoPlayer, uids: List<Any>) = applyQueueTraversal(player, uids)
+
+            override fun remove(player: ExoPlayer, windows: List<Timeline.Window>) = removeQueueWindows(player, windows)
+
+            override fun changed() {
+                this@MusicService.scope.launch { saveQueueToDisk() }
+            }
+        }
 
     private fun buildPlayNextShuffleOrder(
         currentIndex: Int,
@@ -5228,7 +5388,7 @@ class MusicService :
         if (metadata.isPodcast) return false
         val queuePlayer = queueEditPlayer()
         val suggested = upcomingSuggestions(queuePlayer).mapTo(HashSet()) { it.uid }
-        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested }
+        val own = upcomingWindows(queuePlayer).filterNot { it.uid in suggested || it.mediaItem.isGuestDjSong }
         if (own.size >= 2) {
             offerRepick(reshuffleUpcoming(queuePlayer, own))
         } else {
@@ -5261,7 +5421,7 @@ class MusicService :
         if (queuePlayer !is ExoPlayer) return NextSongsRepick(R.string.resona_shake_not_casting)
         val before = queuePlayer.getQueueWindows().map { it.uid }
         val wasShuffled = queuePlayer.shuffleModeEnabled
-        val mixed = own.map { it.uid }.shuffled().iterator()
+        val mixed = inShuffleOrder(own, queuePlayer.currentMediaItem) { it.mediaItem }.map { it.uid }.iterator()
         val ownUids = own.mapTo(HashSet()) { it.uid }
         val after = before.map { if (it in ownUids) mixed.next() else it }
         // Mixes everything on its own, so the order is set afterwards.
@@ -8293,6 +8453,7 @@ class MusicService :
             )
         ) {
             requestOfficialAudioSubstitution()
+            guestDj.refresh()
         }
         val currentMediaId = player.currentMediaItem?.mediaId
         if (currentMediaId == null && currentHistoryMediaId != null) {
@@ -9975,7 +10136,7 @@ class MusicService :
         ).copy(
             sourceRoute = queueSourceRoute,
             entryMetadata = entrySnapshot.map { (_, item) ->
-                moe.rukamori.archivetune.models.PersistQueueEntry(item.queueEntryId ?: java.util.UUID.randomUUID().toString(), item.isQueueRecommendation)
+                moe.rukamori.archivetune.models.PersistQueueEntry(item.queueEntryId ?: java.util.UUID.randomUUID().toString(), item.isQueueRecommendation, item.isGuestDjSong)
             },
             recommendationData = recommendationQueue?.let { queue ->
                 moe.rukamori.archivetune.models.QueueData.YouTubeData(
@@ -10484,6 +10645,7 @@ class MusicService :
         const val PRIMARY_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_500
         const val MIN_AUDIBLE_EFFECTIVE_VOLUME = 0.01f
         const val STUCK_MUTED_VOLUME_EPSILON = 0.001f
+        const val SHUFFLE_FACTS_MAX_AGE_MS = 5 * 60_000L
         const val AUDIBLE_PLAYBACK_VOLUME_CHECK_MS = 2_000L
     }
 }
