@@ -6,6 +6,7 @@
 package moe.rukamori.archivetune.resona
 
 import android.content.Intent
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -157,6 +158,10 @@ class LibrarySectionBackTest {
             } catch (_: StaleObjectException) {
             }
             Thread.sleep(500)
+            // Android 14 may keep an old copy of the row without its chips: ask the app itself next time.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            }
         }
         // The app closes with the test, so keep what it showed.
         device.executeShellCommand("screencap -p $FAILURE_PICTURE")
