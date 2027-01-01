@@ -49,6 +49,7 @@ import moe.rukamori.archivetune.db.entities.ListeningBySlot
 import moe.rukamori.archivetune.db.entities.ListeningTotals
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.db.entities.LyricsSyncOffsetEntity
+import moe.rukamori.archivetune.db.entities.LyricsVersion
 import moe.rukamori.archivetune.db.entities.LocalMusicAlias
 import moe.rukamori.archivetune.db.entities.PlayCountEntity
 import moe.rukamori.archivetune.db.entities.Playlist
@@ -906,6 +907,18 @@ interface DatabaseDao {
     @Transaction
     @Query("SELECT * FROM lyrics WHERE id IN (:ids)")
     suspend fun getLyricsByIds(ids: List<String>): List<LyricsEntity>
+
+    /** Resona lyrics search: stored lyrics of the songs in the library and in playlists. */
+    @Query(
+        "SELECT lyrics.id AS id, lyrics.updatedAt AS updatedAt, LENGTH(lyrics.lyrics) AS length FROM lyrics JOIN song ON song.id = lyrics.id WHERE lyrics.lyrics != 'LYRICS_NOT_FOUND' AND (song.inLibrary IS NOT NULL OR song.isLocal = 1 OR song.id IN (SELECT songId FROM playlist_song_map))",
+    )
+    suspend fun searchableLyrics(): List<LyricsVersion>
+
+    @Transaction
+    @Query(
+        "SELECT * FROM song WHERE isPodcast = 0 AND duration <= :maxSeconds AND NOT EXISTS (SELECT 1 FROM lyrics WHERE lyrics.id = song.id) AND (song.inLibrary IS NOT NULL OR song.isLocal = 1 OR song.id IN (SELECT songId FROM playlist_song_map)) ORDER BY totalPlayTime DESC",
+    )
+    suspend fun songsWithoutLyrics(maxSeconds: Int): List<Song>
 
     @Query("SELECT offsetMs FROM lyrics_sync_offset WHERE songId = :songId")
     fun lyricsSyncOffset(songId: String): Flow<Int?>

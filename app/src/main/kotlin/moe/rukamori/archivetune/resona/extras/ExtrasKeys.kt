@@ -32,3 +32,12 @@ val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")
 
 /** Party guests request songs in their browser. Only this switch is in Extras, the rest is on the party page. */
 val PartyRequestsKey = booleanPreferencesKey("resona_party_requests")
+
+/** Finds songs of the library by a scrap of their lyrics. */
+val LyricsSearchKey = booleanPreferencesKey("resona_lyrics_search")
+
+/** Long mixes and podcasts go on where they were stopped. */
+val ResumeLongKey = booleanPreferencesKey("resona_resume_long")
+
+/** "Sound path" in the player menu. */
+val SoundPathKey = booleanPreferencesKey("resona_sound_path")

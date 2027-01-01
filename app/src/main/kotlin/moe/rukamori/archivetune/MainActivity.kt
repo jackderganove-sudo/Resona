@@ -2522,6 +2522,18 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
 
+                                            // Resona: long mixes and podcasts go on where they were stopped.
+                                            playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.resume.ResumeBar(
+                                                    connection = connection,
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.TopCenter)
+                                                            .windowInsetsPadding(WindowInsets.statusBars)
+                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                )
+                                            }
+
                                             if (useRail) return@Box
 
                                             val navSlideDistance =
