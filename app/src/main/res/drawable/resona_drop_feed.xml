@@ -1,0 +1,17 @@
+<!-- Resona: stacked cards with a bolt (own drawing) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:pathData="M7.5,6.5h9a2,2 0,0 1,2 2v11a2,2 0,0 1,-2 2h-9a2,2 0,0 1,-2 -2v-11a2,2 0,0 1,2 -2zM8,3h8"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M13,9l-4,5.6h2.5l-0.5,4.4l4,-5.6h-2.5z" />
+</vector>

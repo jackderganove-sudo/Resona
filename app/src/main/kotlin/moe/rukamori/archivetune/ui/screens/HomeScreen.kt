@@ -353,6 +353,7 @@ private fun HomeContent(
     val currentQuickPickId = remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val saveQuickPicksButton: @Composable () -> Unit = {
+        moe.rukamori.archivetune.resona.dropfeed.DropFeedButton(navController)
         IconButton(
             onClick = {
                 menuState.show {

@@ -266,6 +266,10 @@ fun NavGraphBuilder.navigationBuilder(
     composable("new_release") {
         NewReleaseScreen(navController, scrollBehavior)
     }
+    // Resona: cards to swipe, each starting at the best part of a new song.
+    composable(moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE) {
+        moe.rukamori.archivetune.resona.dropfeed.DropFeedScreen(navController)
+    }
     // Resona: new releases of the user's own artists.
     composable(moe.rukamori.archivetune.resona.radar.RELEASE_RADAR_ROUTE) {
         moe.rukamori.archivetune.resona.radar.ReleaseRadarScreen(navController)

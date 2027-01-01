@@ -1163,7 +1163,10 @@ class MainActivity : ComponentActivity() {
                     val isYearInMusicStory = if (isYearInMusicScreen) {
                         navBackStackEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
                             ?.collectAsStateWithLifecycle()?.value == true
-                    } else false
+                    } else {
+                        // Resona: the cards of the drop feed fill the screen, so no mini player there either.
+                        currentRoute == moe.rukamori.archivetune.resona.dropfeed.DROP_FEED_ROUTE
+                    }
 
                     val navigationItems =
                         remember(isTvDevice) {
