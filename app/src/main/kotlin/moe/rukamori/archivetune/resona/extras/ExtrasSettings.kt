@@ -102,6 +102,14 @@ fun ExtrasSettings(navController: NavController) {
                     }
                     item {
                         ExtraSwitch(
+                            ArtistMapKey,
+                            R.string.resona_artist_map_title,
+                            R.string.resona_artist_map_desc,
+                            R.drawable.resona_artist_map,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
                             ShakeForNewSongsKey,
                             R.string.resona_shake_title,
                             R.string.resona_shake_desc,

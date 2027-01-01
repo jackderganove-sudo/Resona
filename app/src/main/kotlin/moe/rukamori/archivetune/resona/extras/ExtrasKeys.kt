@@ -47,3 +47,6 @@ val SoundPathKey = booleanPreferencesKey("resona_sound_path")
 
 /** Sing mode in karaoke: notes, own voice and points. */
 val SingModeKey = booleanPreferencesKey("resona_sing_mode")
+
+/** The map of similar artists: entry in the main menu and on the artist page. */
+val ArtistMapKey = booleanPreferencesKey("resona_artist_map")

@@ -63,6 +63,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import moe.rukamori.archivetune.resona.TopAppBar
+import moe.rukamori.archivetune.resona.artistmap.ArtistMapEntry
+import moe.rukamori.archivetune.resona.artistmap.artistMapRoute
+import moe.rukamori.archivetune.resona.extras.ArtistMapKey
 import moe.rukamori.archivetune.resona.extras.ArtistStoryCard
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -187,6 +190,7 @@ fun ArtistScreen(
     val loadedLibraryAlbums by viewModel.libraryAlbums.collectAsStateWithLifecycle()
     val blockState by viewModel.blockState.collectAsStateWithLifecycle()
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
+    val artistMapEnabled by rememberPreference(key = ArtistMapKey, defaultValue = true)
     val isArtistBlocked = (blockState as? ArtistBlockState.Success)?.isBlocked == true
     val artistPage =
         remember(loadedArtistPage, isArtistBlocked) {
@@ -534,6 +538,25 @@ fun ArtistScreen(
                                 artistPage?.artist?.title ?: libraryArtist?.artist?.name ?: stringResource(R.string.unknown_artist),
                             colors = immersiveColors,
                             onPlay = playerConnection::playQueue,
+                        )
+                    }
+                }
+
+                // Resona: map of similar artists; only YouTube Music knows them.
+                val isOnYouTube =
+                    libraryArtist?.artist?.let { !it.isLocal && it.isYouTubeArtist && !it.isPrivatelyOwnedArtist } ?: (artistPage != null)
+                if (artistMapEnabled && isOnYouTube && !isArtistBlocked) {
+                    item(key = "resona_artist_map", contentType = "artist_map") {
+                        ArtistMapEntry(
+                            colors = immersiveColors,
+                            onClick = {
+                                navController.navigate(
+                                    artistMapRoute(
+                                        artistId = libraryArtist?.artist?.id ?: viewModel.artistId,
+                                        name = artistPage?.artist?.title ?: libraryArtist?.artist?.name.orEmpty(),
+                                    ),
+                                )
+                            },
                         )
                     }
                 }

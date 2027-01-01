@@ -620,4 +620,17 @@
         <item quantity="one">%1$d song request is waiting for you</item>
         <item quantity="other">%1$d song requests are waiting for you</item>
     </plurals>
+    <!-- Artist map -->
+    <string name="resona_artist_map_title">Artist map</string>
+    <string name="resona_artist_map_desc">Similar artists as a map to tap through, in the main menu and on every artist page</string>
+    <string name="resona_artist_map_entry">Discover similar artists, from one to the next</string>
+    <string name="resona_artist_map_show_all">Show the whole map</string>
+    <string name="resona_artist_map_restart">Start over</string>
+    <string name="resona_artist_map_hint">Tap an artist to bring up similar ones. Pinch to zoom.</string>
+    <string name="resona_artist_map_empty">Listen to some music or follow artists and your map starts here. You can also open it from any artist page.</string>
+    <string name="resona_artist_map_own">One of your artists</string>
+    <string name="resona_artist_map_similar_to">Similar to %1$s</string>
+    <string name="resona_artist_map_loading">Looking for similar artists…</string>
+    <string name="resona_artist_map_failed">That did not work. Are you online? Tap the artist again.</string>
+    <string name="resona_artist_map_nobody">YouTube Music names no similar artists here right now.</string>
 </resources>
