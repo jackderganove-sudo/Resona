@@ -43,6 +43,9 @@ import moe.rukamori.archivetune.resona.devices.DEVICES_SETTINGS_ROUTE
 import moe.rukamori.archivetune.resona.dropfeed.DropFeedKey
 import moe.rukamori.archivetune.resona.radar.ReleaseRadarWorker
 import moe.rukamori.archivetune.resona.shuffle.ShuffleChoiceKey
+import moe.rukamori.archivetune.resona.recap.RecapCardsKey
+import moe.rukamori.archivetune.resona.recap.RecapComparisonKey
+import moe.rukamori.archivetune.resona.recap.RecapReceiptKey
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
@@ -115,6 +118,30 @@ fun ExtrasSettings(navController: NavController) {
                             R.string.resona_artist_map_title,
                             R.string.resona_artist_map_desc,
                             R.drawable.resona_artist_map,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            RecapComparisonKey,
+                            R.string.resona_recap_compare_title,
+                            R.string.resona_recap_compare_desc,
+                            R.drawable.stats,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            RecapCardsKey,
+                            R.string.resona_recap_cards_title,
+                            R.string.resona_recap_cards_desc,
+                            R.drawable.style,
+                        )
+                    }
+                    item {
+                        ExtraSwitch(
+                            RecapReceiptKey,
+                            R.string.resona_recap_receipt_title,
+                            R.string.resona_recap_receipt_desc,
+                            R.drawable.list,
                         )
                     }
                     item {
