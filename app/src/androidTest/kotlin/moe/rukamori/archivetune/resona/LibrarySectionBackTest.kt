@@ -83,7 +83,8 @@ class LibrarySectionBackTest {
             }
         }
         settle()
-        if (checkedChip(section) != null) fail("$item did not open; on screen: ${visibleTexts()}")
+        // A slow emulator may still be on its way to the page.
+        waitFor("$item did not open") { if (checkedChip(section) == null) item else null }
         device.pressBack()
         settle()
         expectSection(section, "going back from $item")
