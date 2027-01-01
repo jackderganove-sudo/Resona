@@ -97,7 +97,9 @@ import moe.rukamori.archivetune.ui.component.downloadAction
 import moe.rukamori.archivetune.ui.component.menuEntrance
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
 import moe.rukamori.archivetune.resona.boost.VolumeBoostCard
+import moe.rukamori.archivetune.resona.extras.SoundPathKey
 import moe.rukamori.archivetune.resona.karaoke.KaraokeCard
+import moe.rukamori.archivetune.resona.soundpath.SoundPathSheet
 import moe.rukamori.archivetune.ui.component.toMenuAction
 import moe.rukamori.archivetune.ui.player.rememberDeviceMusicVolumeController
 import moe.rukamori.archivetune.ui.player.rememberSmoothVolumeFraction
@@ -321,6 +323,10 @@ fun PlayerMenu(
             onDismiss = { showPitchTempoDialog = false },
         )
     }
+
+    val soundPathEnabled by rememberPreference(SoundPathKey, true)
+    var showSoundPath by rememberSaveable { mutableStateOf(false) }
+    if (showSoundPath) SoundPathSheet(onDismiss = { showSoundPath = false })
 
     var showEqualizerDialog by rememberSaveable {
         mutableStateOf(false)
@@ -725,6 +731,14 @@ fun PlayerMenu(
                         "x${formatMultiplier(playbackParameters.speed)} • x${formatMultiplier(playbackParameters.pitch)}",
                     onClick = { showPitchTempoDialog = true },
                 )
+                if (soundPathEnabled) {
+                    action(
+                        title = stringResource(R.string.resona_sound_path_title),
+                        supporting = stringResource(R.string.resona_sound_path_menu),
+                        icon = R.drawable.graphic_eq,
+                        onClick = { showSoundPath = true },
+                    )
+                }
             }
         }
     }

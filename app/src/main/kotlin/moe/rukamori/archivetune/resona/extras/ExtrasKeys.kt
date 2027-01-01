@@ -26,3 +26,12 @@ val ReleaseRadarKey = booleanPreferencesKey("resona_release_radar")
 
 /** The notification of the release radar. */
 val ReleaseRadarNotifyKey = booleanPreferencesKey("resona_release_radar_notify")
+
+/** Finds songs of the library by a scrap of their lyrics. */
+val LyricsSearchKey = booleanPreferencesKey("resona_lyrics_search")
+
+/** Long mixes and podcasts go on where they were stopped. */
+val ResumeLongKey = booleanPreferencesKey("resona_resume_long")
+
+/** "Sound path" in the player menu. */
+val SoundPathKey = booleanPreferencesKey("resona_sound_path")

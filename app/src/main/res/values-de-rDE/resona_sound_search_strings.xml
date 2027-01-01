@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lyrics search, resume long tracks, sound path: each with a switch in Settings > Extras -->
+    <string name="resona_lyrics_search_title">In Songtexten suchen</string>
+    <string name="resona_lyrics_search_desc">Die Suche in deiner Bibliothek findet Songs auch über ein Stück Songtext, selbst wenn ein Wort nicht stimmt</string>
+    <string name="resona_lyrics_search_filter">Songtexte</string>
+    <string name="resona_lyrics_search_header">Im Songtext gefunden</string>
+    <string name="resona_lyrics_search_play_line">Ab dieser Zeile abspielen</string>
+    <string name="resona_lyrics_search_reading">Deine Songtexte werden durchsucht …</string>
+    <string name="resona_lyrics_search_load">Laden</string>
+    <string name="resona_lyrics_search_stop">Stopp</string>
+    <string name="resona_lyrics_search_loading">Songtexte werden geladen: %1$d von %2$d, %3$d gefunden</string>
+    <string name="resona_lyrics_search_failed">Das Laden der Songtexte wurde abgebrochen. Bist du online? Es fehlen noch: %1$d</string>
+    <plurals name="resona_lyrics_search_missing">
+        <item quantity="one">Von %1$d Song ist der Songtext noch nicht geladen, deshalb fehlt er hier</item>
+        <item quantity="other">Von %1$d Songs ist der Songtext noch nicht geladen, deshalb fehlen sie hier</item>
+    </plurals>
+    <string name="resona_resume_title">Lange Titel fortsetzen</string>
+    <string name="resona_resume_desc">Podcasts und Mixe ab 20 Minuten laufen dort weiter, wo du aufgehört hast</string>
+    <string name="resona_resume_notice">Weiter bei %1$s</string>
+    <string name="resona_resume_restart">Von vorn</string>
+    <string name="resona_sound_path_title">Klangweg</string>
+    <string name="resona_sound_path_desc">Im Player-Menü unter Klang: alles, was den Klang zwischen Quelle und Kopfhörer verändert</string>
+    <string name="resona_sound_path_menu">Was den Klang gerade verändert</string>
+    <string name="resona_sound_path_file">Datei auf dem Handy</string>
+    <string name="resona_sound_path_downloaded">heruntergeladen</string>
+    <string name="resona_sound_path_lossy">verlustbehaftet komprimiert</string>
+    <string name="resona_sound_path_decoded">Entpackt</string>
+    <string name="resona_sound_path_mono">%1$s, Mono</string>
+    <string name="resona_sound_path_stereo">%1$s, Stereo</string>
+    <string name="resona_sound_path_channels">%1$s, %2$d Kanäle</string>
+    <string name="resona_sound_path_karaoke_detail">Gesang auf %1$d %%</string>
+    <string name="resona_sound_path_autoeq">Kopfhörer-Korrektur (AutoEq)</string>
+    <string name="resona_sound_path_autoeq_detail">%1$s, Stärke %2$d %%</string>
+    <string name="resona_sound_path_silence_detail">Stille Stellen werden herausgeschnitten</string>
+    <string name="resona_sound_path_tempo_detail">Tempo ×%1$s, Tonhöhe ×%2$s</string>
+    <string name="resona_sound_path_quieter">Dieser Song wird leiser: %1$s</string>
+    <string name="resona_sound_path_louder">Lauter: %1$s</string>
+    <string name="resona_sound_path_app_volume">Lautstärke in Resona</string>
+    <string name="resona_sound_path_eq_detail">Bänder von %1$s bis %2$s</string>
+    <string name="resona_sound_path_eq_level">Pegel %1$s</string>
+    <string name="resona_sound_path_bass">Bassverstärkung</string>
+    <string name="resona_sound_path_surround">Raumklang-Effekt</string>
+    <string name="resona_sound_path_crossfade">Überblendung</string>
+    <string name="resona_sound_path_crossfade_detail">Nur zwischen zwei Songs, %1$d s</string>
+    <string name="resona_sound_path_system_volume">Lautstärke des Handys</string>
+    <string name="resona_sound_path_system_volume_detail">Stufe %1$d von %2$d</string>
+    <string name="resona_sound_path_resampled">Von Android umgerechnet</string>
+    <string name="resona_sound_path_resampled_detail">Von %1$s auf %2$s</string>
+    <string name="resona_sound_path_bitperfect">Bitgenau zum USB-Gerät</string>
+    <string name="resona_sound_path_bitperfect_detail">Umgeht alle Effekte</string>
+    <string name="resona_sound_path_bitperfect_padded">Umgeht alle Effekte, das Format musste aber angepasst werden</string>
+    <string name="resona_sound_path_bluetooth">Bluetooth komprimiert den Klang noch einmal. Mit welchem Codec, verrät Android den Apps nicht</string>
+    <string name="resona_sound_path_speaker">Ausgabe dieses Handys</string>
+    <string name="resona_sound_path_cast">Ein anderes Gerät spielt ab</string>
+    <string name="resona_sound_path_cast_detail">Es bekommt den Song direkt, ohne die Effekte dieses Handys</string>
+    <string name="resona_sound_path_off">Aus oder ohne Wirkung: %1$s</string>
+    <string name="resona_sound_path_summary_cast">Die Effekte dieses Handys wirken hier nicht</string>
+    <string name="resona_sound_path_summary_untouched">Unterwegs verändert nichts den Klang</string>
+    <plurals name="resona_sound_path_summary">
+        <item quantity="one">%1$d Station verändert den Klang</item>
+        <item quantity="other">%1$d Stationen verändern den Klang</item>
+    </plurals>
+</resources>
