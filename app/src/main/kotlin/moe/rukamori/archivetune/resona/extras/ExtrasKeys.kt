@@ -7,7 +7,7 @@ package moe.rukamori.archivetune.resona.extras
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
 
-/** Every small extra has its own switch in Einstellungen > Extras (Emil's rule); all start switched on. */
+/** Every small extra has its own switch in Einstellungen > Extras (Emil's rule); all but the bass vibration start switched on. */
 
 /** "Already in: …" in the dialog that adds a song to a playlist. */
 val AlreadyInKey = booleanPreferencesKey("resona_already_in")
@@ -20,6 +20,12 @@ val ShakeForNewSongsKey = booleanPreferencesKey("resona_shake_new_songs")
 
 /** The tapped cover glides from the list into the page it opens, and back. */
 val FlyingCoversKey = booleanPreferencesKey("resona_flying_covers")
+
+/** The bass as a fine vibration; off at first, because a vibrating phone would surprise. */
+val BassVibrationKey = booleanPreferencesKey("resona_bass_vibration")
+
+/** "Share as video" for a piece of the lyrics. */
+val LyricsVideoKey = booleanPreferencesKey("resona_lyrics_video")
 
 /** NFC stickers that start a playlist: writing them and reacting to them. */
 val NfcPlaylistsKey = booleanPreferencesKey("resona_nfc_playlists")

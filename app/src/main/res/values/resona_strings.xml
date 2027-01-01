@@ -527,6 +527,16 @@
     <string name="resona_shake_undo">Undo shaking</string>
     <string name="resona_flying_covers_title">Flying covers</string>
     <string name="resona_flying_covers_desc">The cover glides from the list into the album, playlist or artist you open, and back again</string>
+    <string name="resona_bass_vibration_title">Feel the bass</string>
+    <string name="resona_bass_vibration_desc">The phone taps along with the bass while Resona is open. Only when the music plays on this phone</string>
+    <string name="resona_lyrics_video_title">Lyrics as video</string>
+    <string name="resona_lyrics_video_desc">Adds “Share as video” when you share lyrics: touch and hold a timed line, select more, then Share</string>
+    <string name="resona_lyrics_video_share">Share as video</string>
+    <string name="resona_lyrics_video_info">Portrait video with sound, %1$d seconds</string>
+    <string name="resona_lyrics_video_shortened">Longer than a video may be, so only the first %1$d seconds</string>
+    <string name="resona_lyrics_video_rendering">Making the video…</string>
+    <string name="resona_lyrics_video_failed">The video could not be made. Please try again</string>
+    <string name="resona_lyrics_video_other_song">This works only while the song is the current one</string>
     <string name="resona_nfc_title">NFC stickers</string>
     <string name="resona_nfc_desc">Hold the phone to a sticker and its playlist starts. You write stickers from a playlist’s menu</string>
     <string name="resona_nfc_write">Write to NFC sticker</string>

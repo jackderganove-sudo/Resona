@@ -403,6 +403,7 @@ jobs:
           script: |
             bash .github/scripts/resona-smoke.sh
             bash .github/scripts/resona-onboarding-test.sh
+            bash .github/scripts/resona-lyrics-video-test.sh
             adb shell getprop ro.build.version.sdk > sdk.txt
             adb shell monkey -p dev.jackderganove.resona.debug -c android.intent.category.LAUNCHER 1; sleep 20; adb exec-out screencap -p > home-api30.png
 
@@ -418,6 +419,8 @@ jobs:
             onboarding-logcat.txt
             home-api30.png
             sdk.txt
+            lyrics-video-test.txt
+            lyrics-video/
           if-no-files-found: ignore
 
   release:

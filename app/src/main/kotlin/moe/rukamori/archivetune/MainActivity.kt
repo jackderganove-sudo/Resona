@@ -2512,6 +2512,7 @@ class MainActivity : ComponentActivity() {
                                             // Resona: two messages at the top, free in every state of the player: shaking for other
                                             // next songs, and long mixes and podcasts that go on where they were stopped.
                                             playerConnection?.let { connection ->
+                                                moe.rukamori.archivetune.resona.extras.BassVibration(connection)
                                                 Column(
                                                     horizontalAlignment = Alignment.CenterHorizontally,
                                                     verticalArrangement = Arrangement.spacedBy(8.dp),

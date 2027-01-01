@@ -9838,6 +9838,13 @@ class MusicService :
         )
     }
 
+    /** Resona lyrics video: how to read the playing song's sound; null if another song plays by now. */
+    internal fun lyricsVideoSound(songId: String): moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoSound? =
+        localPlayer.currentMediaItem
+            ?.takeIf { it.mediaId == songId }
+            ?.toKaraokeSong()
+            ?.let { moe.rukamori.archivetune.resona.lyricsvideo.LyricsVideoSound(createDataSourceFactory(), it) }
+
     private fun MediaItem.toKaraokeSong(): KaraokeSong? =
         localConfiguration?.let { KaraokeSong(mediaId, it.uri.toString(), it.customCacheKey ?: mediaId) }
 

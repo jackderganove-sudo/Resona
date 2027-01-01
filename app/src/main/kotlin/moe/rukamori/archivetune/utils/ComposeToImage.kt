@@ -498,7 +498,7 @@ object ComposeToImage {
             return@withContext bitmap
         }
 
-    private fun blurBitmap(
+    internal fun blurBitmap(
         source: Bitmap,
         radius: Float,
     ): Bitmap {
