@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15101f">
+<title>Resona Party</title>
+<style>
+:root{color-scheme:dark;--bg:#15101f;--card:#221a31;--line:#3a2f4f;--text:#f4effb;--soft:#b9adcc;--accent:#c9a6ff;--on:#24113f;--bad:#ffb4ab}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:0 0 16px}
+h2{font-size:17px;margin:28px 0 8px}
+p{margin:8px 0;color:var(--soft)}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0 6px}
+input{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+.song{display:flex;align-items:center;gap:12px;padding:8px 0}
+.song img,.song .none{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
+.words{flex:1;min-width:0}
+.words div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title{font-weight:600}
+.artist,.info{font-size:14px;color:var(--soft)}
+.words .info{white-space:normal}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--accent);color:var(--on);cursor:pointer;flex:none}
+button.quiet{background:transparent;color:var(--accent);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+#found{margin-top:8px}
+#now{background:var(--card);border-radius:16px;padding:6px 12px}
+#say{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--text);color:var(--bg);border-radius:12px;padding:14px 16px;font-weight:500}
+#offline{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1 data-t="head"></h1>
+<p id="offline" role="status" data-t="offline" hidden></p>
+<div id="nowBox" hidden><h2 data-t="now"></h2><div id="now"></div></div>
+<label for="name" data-t="name"></label>
+<input id="name" maxlength="24" autocomplete="nickname">
+<label for="q" data-t="search"></label>
+<input id="q" type="search" maxlength="100" autocomplete="off" enterkeyhint="search">
+<p id="hint" role="status" hidden></p>
+<ul id="found"></ul>
+<h2 data-t="wishes"></h2>
+<p id="none" data-t="none"></p>
+<ul id="wishes"></ul>
+<p id="rule"></p>
+</main>
+<div id="say" role="status" aria-live="polite" hidden></div>
+<script>
+"use strict";
+const T = {
+  de: {head:"Wünsch dir einen Song", offline:"Keine Verbindung. Bist du noch im WLAN? Vielleicht ist die Party auch zu Ende.",
+    now:"Läuft gerade", name:"Dein Name (wenn du magst)", search:"Song oder Künstler suchen", wishes:"Wünsche", none:"Noch hat sich niemand etwas gewünscht.",
+    wish:"Wünschen", back:"Zurücknehmen", searching:"Suche läuft …", nothing:"Nichts gefunden.", failed:"Die Suche hat nicht geklappt. Versuch es gleich noch einmal.",
+    fast:"Das war etwas schnell. Warte kurz.", ADDED:"Dein Song ist in der Warteschlange.", ASKED:"Dein Wunsch ist angekommen und wartet auf ein Ja.",
+    TOO_MANY:"Gerade sind genug Wünsche offen. Warte, bis einer gespielt wurde.", ALREADY_WISHED:"Den Song hat sich schon jemand gewünscht.",
+    NOT_POSSIBLE:"Dieser Song geht hier leider nicht.", DONE:"Wunsch zurückgenommen.", TOO_LATE:"Dafür ist es zu spät.",
+    WAITING:"Wartet auf ein Ja", PLAYING:"Läuft gerade", PLAYED:"Wurde gespielt", DECLINED:"Diesmal leider nicht", REMOVED:"Nicht mehr in der Warteschlange",
+    next:"Kommt als Nächstes", one:"Noch 1 Song davor", many:n=>"Noch "+n+" Songs davor", from:n=>"von "+n, you:"von dir",
+    limit:n=>n===1?"Jeder kann einen offenen Wunsch haben.":"Jeder kann "+n+" offene Wünsche haben."},
+  en: {head:"Request a song", offline:"No connection. Are you still on the Wi-Fi? The party may also be over.",
+    now:"Now playing", name:"Your name (if you like)", search:"Search for a song or artist", wishes:"Requests", none:"Nobody has requested anything yet.",
+    wish:"Request", back:"Take back", searching:"Searching …", nothing:"Nothing found.", failed:"The search did not work. Try again in a moment.",
+    fast:"That was a bit fast. Wait a moment.", ADDED:"Your song is in the queue.", ASKED:"Your request arrived and waits for a yes.",
+    TOO_MANY:"Enough requests are open right now. Wait until one has played.", ALREADY_WISHED:"Somebody already requested this song.",
+    NOT_POSSIBLE:"This song does not work here, sorry.", DONE:"Request taken back.", TOO_LATE:"It is too late for that.",
+    WAITING:"Waiting for a yes", PLAYING:"Now playing", PLAYED:"Has been played", DECLINED:"Not this time, sorry", REMOVED:"No longer in the queue",
+    next:"Up next", one:"1 song before it", many:n=>n+" songs before it", from:n=>"from "+n, you:"from you",
+    limit:n=>n===1?"Everyone can have one open request.":"Everyone can have "+n+" open requests."}
+};
+const lang = (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+const t = T[lang], $ = id => document.getElementById(id);
+document.documentElement.lang = lang;
+document.title = t.head;
+document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t[e.dataset.t]; });
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } }
+};
+let guest = store.get("guest");
+if (!/^[A-Za-z0-9]{8,40}$/.test(guest || "")) {
+  guest = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  store.set("guest", guest);
+}
+const base = location.pathname.replace(/\/+$/, "") + "/";
+$("name").value = store.get("name") || "";
+$("name").addEventListener("input", () => store.set("name", $("name").value));
+
+async function ask(path, body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+  try {
+    const r = await fetch(base + path, body
+      ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body), signal: stop.signal}
+      : {signal: stop.signal});
+    if (!r.ok) throw Object.assign(new Error("http"), {status: r.status});
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+let sayTimer;
+function say(text) {
+  $("say").textContent = text;
+  $("say").hidden = false;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { $("say").hidden = true; }, 4000);
+}
+const problem = e => say(e.status === 429 ? t.fast : e.status ? t.failed : t.offline);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function row(tag, song, info, button) {
+  const r = el(tag, "song");
+  if (song.cover && song.cover.startsWith("https://")) {
+    const i = el("img");
+    i.alt = ""; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; i.src = song.cover;
+    i.onerror = () => i.replaceWith(el("div", "none"));
+    r.append(i);
+  } else r.append(el("div", "none"));
+  const w = el("div", "words");
+  w.append(el("div", "title", song.title), el("div", "artist", song.artist));
+  if (info) w.append(el("div", "info", info));
+  r.append(w);
+  if (button) r.append(button);
+  return r;
+}
+const time = s => s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
+
+let shown = "";
+function show(s) {
+  const key = JSON.stringify(s);
+  if (key === shown) return;
+  shown = key;
+  $("nowBox").hidden = !s.now;
+  $("now").replaceChildren(...(s.now ? [row("div", s.now)] : []));
+  $("none").hidden = s.wishes.length > 0;
+  $("rule").textContent = s.limit > 0 ? t.limit(s.limit) : "";
+  $("wishes").replaceChildren(...s.wishes.map(w => {
+    const place = w.state !== "QUEUED" || w.before == null ? t[w.state] || ""
+      : w.before === 0 ? t.next : w.before === 1 ? t.one : t.many(w.before);
+    const who = w.mine ? t.you : w.name ? t.from(w.name) : "";
+    let b = null;
+    if (w.mine && (w.state === "WAITING" || w.state === "QUEUED")) {
+      b = el("button", "quiet", t.back);
+      b.setAttribute("aria-label", t.back + ": " + w.song.title);
+      b.onclick = async () => {
+        b.disabled = true;
+        try { say(t[(await ask("back", {guest, wish: w.id})).answer]); } catch (e) { problem(e); b.disabled = false; }
+        update();
+      };
+    }
+    return row("li", w.song, [place, who].filter(Boolean).join(" · "), b);
+  }));
+}
+
+let misses = 0, updating = false;
+async function update() {
+  if (updating) return;
+  updating = true;
+  try {
+    show(await ask("state?guest=" + guest));
+    misses = 0;
+  } catch { misses++; } finally { updating = false; }
+  $("offline").hidden = misses < 2;
+}
+setInterval(() => { if (!document.hidden) update(); }, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
+update();
+
+let typing, asked = 0;
+function hint(text) { $("hint").textContent = text || ""; $("hint").hidden = !text; }
+async function search() {
+  clearTimeout(typing);
+  const q = $("q").value.trim(), mine = ++asked;
+  if (q.length < 2) { $("found").replaceChildren(); hint(""); return; }
+  hint(t.searching);
+  try {
+    const {songs} = await ask("search?q=" + encodeURIComponent(q));
+    if (mine !== asked) return;
+    hint(songs.length ? "" : t.nothing);
+    $("found").replaceChildren(...songs.map(song => {
+      const b = el("button", "", t.wish);
+      b.setAttribute("aria-label", t.wish + ": " + song.title);
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          const {answer} = await ask("wish", {guest, name: $("name").value, song: song.id});
+          say(t[answer]);
+          if (answer === "ADDED" || answer === "ASKED") { $("q").value = ""; $("found").replaceChildren(); $("q").blur(); }
+          else if (answer === "TOO_MANY") b.disabled = false;
+        } catch (e) { problem(e); b.disabled = false; }
+        update();
+      };
+      return row("li", {...song, artist: [song.artist, time(song.seconds)].filter(Boolean).join(" · ")}, "", b);
+    }));
+  } catch (e) {
+    if (mine !== asked) return;
+    $("found").replaceChildren();
+    hint(e.status === 429 ? t.fast : e.status ? t.failed : t.offline);
+  }
+}
+$("q").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(search, 600); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("q").blur(); search(); } });
+</script>
+</body>
+</html>

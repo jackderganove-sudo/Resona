@@ -270,6 +270,10 @@ fun NavGraphBuilder.navigationBuilder(
     composable(moe.rukamori.archivetune.resona.radar.RELEASE_RADAR_ROUTE) {
         moe.rukamori.archivetune.resona.radar.ReleaseRadarScreen(navController)
     }
+    // Resona: party guests request songs in their browser.
+    composable(moe.rukamori.archivetune.resona.party.PARTY_ROUTE) {
+        moe.rukamori.archivetune.resona.party.PartyScreen(navController)
+    }
     composable("charts_screen") {
         ChartsScreen(navController)
     }
